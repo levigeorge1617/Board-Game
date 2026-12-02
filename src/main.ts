@@ -62,7 +62,12 @@ app.addEventListener('click', e => {
 const globalActs: Handlers = {
   menu: () => menu(),
   sound: (_a, el) => { el.textContent = audio.toggle() ? '🔊 Sound on' : '🔈 Sound off'; },
-  quit: () => { if (confirm('Quit this game? Scores will be lost.')) menu(); },
+  quit: (_a, el) => {
+    // Two-tap confirm (native dialogs are ugly and blocked in some webviews).
+    if (el.dataset.armed) return menu();
+    el.dataset.armed = '1'; el.textContent = 'Tap again to quit (scores are lost)';
+    setTimeout(() => { delete el.dataset.armed; el.textContent = 'Quit game'; }, 3000);
+  },
 };
 
 function toast(msg: string) {
