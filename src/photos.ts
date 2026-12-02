@@ -16,15 +16,31 @@ export async function loadPhotos(): Promise<Photo[]> {
   return all;
 }
 
-/** Draw n photos, preferring ones this device hasn't shown recently. */
-export function drawPhotos(n: number): Photo[] {
-  let seen: string[] = [];
-  try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]'); } catch {}
-  let fresh = all.filter(p => !seen.includes(p.id));
-  if (fresh.length < n) { seen = []; fresh = [...all]; }
-  const picked = shuffle(fresh).slice(0, n);
-  seen.push(...picked.map(p => p.id));
+export const photoCount = () => all.length;
+
+function readSeen(): string[] {
+  try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]'); } catch { return []; }
+}
+
+/** A photo only counts as used once someone actually flips it. */
+export function markSeen(id: string) {
+  const seen = readSeen().filter(s => s !== id);
+  seen.push(id);
   try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch {}
+}
+
+/** Draw n photos, preferring ones this device hasn't revealed yet; skip `exclude`. */
+export function drawPhotos(n: number, exclude: string[] = []): Photo[] {
+  const seen = new Set(readSeen());
+  const pool = all.filter(p => !exclude.includes(p.id));
+  const fresh = shuffle(pool.filter(p => !seen.has(p.id)));
+  // Not enough unseen photos left: top up with the ones seen longest ago.
+  if (fresh.length < n) {
+    const order = readSeen();
+    const old = pool.filter(p => seen.has(p.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    fresh.push(...old.slice(0, n - fresh.length));
+  }
+  const picked = fresh.slice(0, n);
   picked.forEach(p => { const i = new Image(); i.src = p.src; });
   return picked;
 }

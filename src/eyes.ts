@@ -24,14 +24,14 @@ export function eyesSVG(opts: { mouth?: boolean; id?: string } = {}): string {
   </g>
   <g class="eye eye-l">
     <path class="white" d="${LEFT_WHITE}" fill="var(--eye-white)"/>
-    <g clip-path="url(#${id}L)"><g class="pupil"><circle cx="172" cy="170" r="19" fill="var(--ink)"/><circle cx="178" cy="163" r="5" fill="#fff" opacity=".8"/></g>
+    <g clip-path="url(#${id}L)"><g class="pupil"><circle cx="172" cy="188" r="19" fill="var(--ink)"/><circle cx="178" cy="181" r="5" fill="#fff" opacity=".8"/></g>
       <g class="lid"><path d="M10,-80 H340 V156 Q175,146 10,134 Z" fill="currentColor"/>
         <path d="M30,137.6 Q175,146 320,156.4" stroke="var(--ink)" stroke-width="8" fill="none" stroke-linecap="round"/></g></g>
     <path d="${LEFT_WHITE}" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linejoin="round"/>
   </g>
   <g class="eye eye-r">
     <path class="white" d="${RIGHT_WHITE}" fill="var(--eye-white)"/>
-    <g clip-path="url(#${id}R)"><g class="pupil"><circle cx="578" cy="178" r="19" fill="var(--ink)"/><circle cx="584" cy="171" r="5" fill="#fff" opacity=".8"/></g>
+    <g clip-path="url(#${id}R)"><g class="pupil"><circle cx="578" cy="196" r="19" fill="var(--ink)"/><circle cx="584" cy="189" r="5" fill="#fff" opacity=".8"/></g>
       <g class="lid"><path d="M410,-80 H745 V154 Q578,158 410,164.4 Z" fill="currentColor"/>
         <path d="M424,164.3 Q578,158 732,153.8" stroke="var(--ink)" stroke-width="8" fill="none" stroke-linecap="round"/></g></g>
     <path d="${RIGHT_WHITE}" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linejoin="round"/>
@@ -42,7 +42,7 @@ export function eyesSVG(opts: { mouth?: boolean; id?: string } = {}): string {
 
 // Pupil offsets (x, y) in SVG units for each glance target.
 const GLANCES: Record<string, [number, number]> = {
-  left: [-118, 0], right: [112, 2], center: [0, 4], down: [-40, 52], downR: [40, 50],
+  left: [-118, 0], right: [112, 2], center: [0, 4], down: [-40, 30], downR: [40, 28],
 };
 
 /** Drives every .eyes SVG currently on the page. One loop, many faces. */

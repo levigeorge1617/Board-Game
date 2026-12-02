@@ -12,12 +12,27 @@ Built as a web app (Vite + TypeScript, no framework) and wrapped with
 1. Menu → **1 vs 1** or **Party Mode** (up to 10) → names, turns each, describe timer
 2. *Pass the phone to {Fibber}* → pick a tile on the 3×3 board (used tiles go dark)
 3. Photo appears → lock in **Truth** or **Fib**
-4. Describe it before the timer runs out (hold **👀 Peek** to re-check the photo)
-5. Time's up → phone passes around in turn order; each guesser votes **secretly**
-6. Back to the Fibber → **Reveal**: photo + TRUTH/FIB stamp + points
-7. After everyone's had their turns → final scores, crown, rematch
+4. Private briefing (only the Fibber sees it): Truth shows the photo big to study;
+   Fib offers a 🎲 fib-idea spinner if you're stuck
+5. Public describe screen: big timer, nothing secret on it, so the phone can sit
+   face-up on the table (hold **👀 Peek** to re-check the photo)
+6. Time's up → phone passes around in turn order; each guesser votes **secretly**
+7. Back to the Fibber → **Reveal**: photo + TRUTH/FIB stamp, who called what, points
+8. After everyone's had their turns → final scores, awards
+   (Smoothest fibber, Human lie detector), rematch with the next player going first
 
-Scoring: right guess **+1** · Fibber **+1 per guesser fooled** · fool everyone **+1 bonus**.
+Scoring: right guess **+1** · Fibber **+1 per guesser fooled** · fool everyone
+**+1 bonus** (3+ players only, so 1 vs 1 stays fair).
+
+A game in progress is saved at the start of every turn; if the app is closed,
+the menu offers **Resume**.
+
+## Native touches
+
+- Screen never sleeps during play (`MainActivity.java` / `AppDelegate.swift`)
+- Haptics on taps, lock-ins and the reveal (`@capacitor/haptics`; iPhone has no web vibration)
+- Android back button steps back, and needs a double press to quit a game (`@capacitor/app`)
+- Portrait-only on phones; edge-to-edge with safe-area padding
 
 ## Run it
 
