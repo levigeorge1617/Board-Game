@@ -34,6 +34,15 @@ the menu offers **Resume**.
 - Android back button steps back, and needs a double press to quit a game (`@capacitor/app`)
 - Portrait-only on phones; edge-to-edge with safe-area padding
 
+## Play it on the web
+
+This folder lives in the Board-Game repo. Its GitHub Pages workflow
+(`.github/workflows/deploy-pages.yml`) builds Foto Fibber on every push to `main`
+and serves it at **https://levigeorge1617.github.io/board-game/foto-fibber/**.
+Open that on a phone and "Add to Home Screen" for an app-like icon.
+
+All commands below run from this `foto-fibber/` folder.
+
 ## Run it
 
 ```bash
