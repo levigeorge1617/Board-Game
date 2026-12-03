@@ -102,7 +102,9 @@ function startTrack(t: Track) {
     src.buffer = buf; src.loop = true; src.connect(g); src.start(now);
     playing = { gain: g, rate: src.playbackRate, stop: at => { try { src.stop(at); } catch {} } };
   } else {
-    const seq = new Sequencer(SONGS[t], g);
+    // Each song has its own level so phases sound equally loud next to the recorded tracks.
+    const lvl = ctx.createGain(); lvl.gain.value = SONGS[t].gain ?? 1; lvl.connect(g);
+    const seq = new Sequencer(SONGS[t], lvl);
     playing = { gain: g, stop: at => seq.stop(at) };
   }
 }
@@ -125,7 +127,7 @@ export function duck(level: number, seconds: number) {
 // Small original loops for phases that don't have a composed track yet.
 // Swap any of these for a real recording later: add a file and map it above.
 type Voice = (time: number, step: number, out: AudioNode) => void;
-interface Song { bpm: number; steps: number; voices: Voice[]; }
+interface Song { bpm: number; steps: number; voices: Voice[]; gain?: number; }
 
 const N = (semi: number) => 220 * 2 ** (semi / 12); // A3-relative note helper
 
@@ -168,22 +170,36 @@ function kick(out: AudioNode, t: number, vol = 0.7) {
 }
 
 const SONGS: Record<'sneak' | 'tension' | 'celebrate', Song> = {
-  // Secret phase (picking a tile, locking in): tiptoeing pizzicato bass + brushed hats.
+  // Secret phase (pass the phone, pick a tile, lock in): tiptoeing pizzicato, woodblock, sly bells.
+  // Phone speakers play almost nothing below ~300 Hz, so the tune lives in the mid range and the
+  // low notes are only a doubling for headphones.
   sneak: {
-    bpm: 104, steps: 32,
+    bpm: 104, steps: 32, gain: 2.4,
     voices: [
-      (t, s, o) => { const line = [0, , , 3, , 5, , , 6, , 5, , 3, , , , 0, , , 3, , 5, , , 7, , 6, , 5, , 3, ,][s]; if (line !== undefined) pluck(o, t, N(line - 12), 0.16, 0.32, 'triangle', 900); },
-      (t, s, o) => { if (s % 4 === 2) noiseHit(o, t, 0.05, 0.05, 'highpass', 7000); },
-      (t, s, o) => { if (s === 14 || s === 30) pluck(o, t, N(s === 14 ? 15 : 18), 0.5, 0.06, 'sine', 4000); },
+      (t, s, o) => {
+        const line = [0, , , 3, , 5, , , 6, , 5, , 3, , , , 0, , , 3, , 5, , , 7, , 6, , 5, , 3, ,][s];
+        if (line === undefined) return;
+        pluck(o, t, N(line), 0.16, 0.34, 'triangle', 2400);        // the tune (220–390 Hz)
+        pluck(o, t, N(line + 12), 0.08, 0.06, 'square', 3000);     // bite, so it cuts through
+        pluck(o, t, N(line - 12), 0.18, 0.2, 'triangle', 700);     // bass doubling
+      },
+      // tiptoe chords on the off-beats
+      (t, s, o) => { if (s % 8 === 6) [12, 15, 19].forEach(n => pluck(o, t, N(n + (s >= 16 ? 2 : 0)), 0.07, 0.05, 'square', 2600)); },
+      // woodblock
+      (t, s, o) => { if (s % 8 === 0 || s === 11 || s === 27) noiseHit(o, t, 0.06, s % 8 ? 0.12 : 0.18, 'bandpass', s % 8 ? 1700 : 1150, 9); },
+      // brushed hats
+      (t, s, o) => { if (s % 4 === 2) noiseHit(o, t, 0.05, 0.09, 'highpass', 6500); },
+      // sly bell answer
+      (t, s, o) => { if (s === 14 || s === 30) { pluck(o, t, N(s === 14 ? 15 : 18), 0.6, 0.12, 'sine', 5000); pluck(o, t + 0.09, N(s === 14 ? 19 : 22), 0.5, 0.08, 'sine', 5000); } },
     ],
   },
   // Secret vote: clock ticks, low heartbeat pulse, a question-mark motif.
   tension: {
-    bpm: 92, steps: 32,
+    bpm: 92, steps: 32, gain: 3.4,
     voices: [
       (t, s, o) => { if (s % 4 === 0) noiseHit(o, t, 0.03, 0.09, 'bandpass', s % 8 ? 2600 : 3400, 8); },
       (t, s, o) => { if (s % 16 === 0 || s % 16 === 3) kick(o, t, 0.35); },
-      (t, s, o) => { const b = [0, , , , , , , , 1, , , , , , , , 0, , , , , , , , -1, , , , , , , ,][s]; if (b !== undefined) pluck(o, t, N(b - 24), 1.6, 0.22, 'sawtooth', 300); },
+      (t, s, o) => { const b = [0, , , , , , , , 1, , , , , , , , 0, , , , , , , , -1, , , , , , , ,][s]; if (b !== undefined) { pluck(o, t, N(b - 24), 1.6, 0.22, 'sawtooth', 300); pluck(o, t, N(b), 1.4, 0.07, 'sawtooth', 1400); } },
       (t, s, o) => { const m = [, , , , , , , , , , , , 12, , 15, , , , , , , , , , , , , , 13, , 11, ,][s]; if (m !== undefined) pluck(o, t, N(m), 0.6, 0.06, 'sine', 5000); },
     ],
   },
