@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- Photo review board. Run `npm run dev`, open http://localhost:5173/tools/review.html
+     Tap a photo: unreviewed -> KEEP (green) -> REJECT (red) -> unreviewed.
+     Then "Download curated.json", save it as tools/curated.json, run `npm run bundle-photos`. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photo Review</title>
+<style>
+  :root { --bg:#16002f; --fg:#f3eefe; --keep:#19b36b; --rej:#ff3d6e; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.4 system-ui, sans-serif; }
+  header { position:sticky; top:0; z-index:2; background:#22004b; padding:10px 14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; border-bottom:2px solid #000; }
+  header b { font-size:18px; } header .sp { flex:1; }
+  button, label.b { background:#6a0ce8; color:#fff; border:2px solid #000; border-radius:10px; padding:7px 12px; font:inherit; font-weight:600; cursor:pointer; }
+  select { font:inherit; padding:6px; border-radius:8px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px; padding:12px; }
+  figure { margin:0; position:relative; border-radius:10px; overflow:hidden; border:4px solid #3a2a55; cursor:pointer; background:#000; }
+  figure img { width:100%; aspect-ratio:3/4; object-fit:cover; display:block; }
+  figure figcaption { position:absolute; inset:auto 0 0 0; padding:4px 6px; font-size:12px; background:linear-gradient(transparent,#000c); }
+  figure.keep { border-color:var(--keep); } figure.reject { border-color:var(--rej); } figure.reject img { opacity:.3; }
+  figure.keep::after, figure.reject::after { position:absolute; top:6px; right:6px; font-weight:800; padding:2px 8px; border-radius:6px; }
+  figure.keep::after { content:'KEEP'; background:var(--keep); } figure.reject::after { content:'NOPE'; background:var(--rej); }
+  .rules { padding:0 14px; opacity:.8; font-size:13px; }
+</style></head><body>
+<header><b>Foto Fibber · photo review</b><span id="stats"></span><span class="sp"></span>
+  <select id="filter"><option value="all">All</option><option value="todo">Unreviewed</option><option value="keep">Keep</option><option value="reject">Rejected</option></select>
+  <label class="b">Load curated.json<input id="imp" type="file" accept=".json" hidden></label>
+  <button id="exp">Download curated.json</button></header>
+<p class="rules">Keep it if: it's a <b>real</b> photo, it's clearly <b>safe for work</b> (no nudity, gore, cruelty, kids as the subject, brands as the subject), and it would make someone say <i>"no way, you made that up."</i> Reject boring, blurry, AI-looking, or text-heavy images.</p>
+<div class="grid" id="grid"></div>
+<script type="module">
+const KEY='ff.review';
+const meta = await (await fetch('./.candidates/candidates.json')).json();
+let st = JSON.parse(localStorage.getItem(KEY) || '{}');
+const grid = document.getElementById('grid'), filter = document.getElementById('filter');
+const save = () => { localStorage.setItem(KEY, JSON.stringify(st)); stats(); };
+function stats(){ const v=Object.values(st); document.getElementById('stats').textContent =
+  `${v.filter(x=>x==='keep').length} keep · ${v.filter(x=>x==='reject').length} rejected · ${Object.keys(meta).length} total`; }
+function draw(){
+  const f = filter.value;
+  grid.innerHTML = Object.values(meta).filter(m => f==='all' || (f==='todo' ? !st[m.id] : st[m.id]===f)).map(m =>
+    `<figure data-id="${m.id}" class="${st[m.id]||''}"><img loading="lazy" src="./.candidates/${m.id}.jpg"><figcaption>${(m.title||'').slice(0,60)} · <i>${m.query}</i></figcaption></figure>`).join('');
+}
+grid.onclick = e => { const f=e.target.closest('figure'); if(!f) return; const id=f.dataset.id;
+  st[id] = !st[id] ? 'keep' : st[id]==='keep' ? 'reject' : undefined; if(!st[id]) delete st[id];
+  f.className = st[id]||''; save(); };
+filter.onchange = draw;
+document.getElementById('exp').onclick = () => {
+  const keep = Object.keys(st).filter(k=>st[k]==='keep'), reject = Object.keys(st).filter(k=>st[k]==='reject');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({keep,reject},null,1)],{type:'application/json'}));
+  a.download='curated.json'; a.click(); };
+document.getElementById('imp').onchange = async e => { const d = JSON.parse(await e.target.files[0].text());
+  st = {}; d.keep?.forEach(k=>st[k]='keep'); d.reject?.forEach(k=>st[k]='reject'); save(); draw(); };
+stats(); draw();
+</script></body></html>

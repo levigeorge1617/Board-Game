@@ -27,6 +27,21 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      # Foto Fibber is a Vite app: build it, then swap its folder for the built game
+      # so it's served at /<repo>/foto-fibber/. (Only changes this CI checkout.)
+      - name: Set up Node (Foto Fibber)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: foto-fibber/package-lock.json
+      - name: Build Foto Fibber
+        working-directory: foto-fibber
+        run: |
+          npm ci
+          npm run build
+          mv dist ../.foto-fibber-build
+          cd .. && rm -rf foto-fibber && mv .foto-fibber-build foto-fibber
       - name: Upload site (repo root — it's a static site, no build)
         uses: actions/upload-pages-artifact@v3
         with:
