@@ -1,7 +1,9 @@
 import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
-// `npm run build`        -> dist/ for Capacitor (Android/iOS)
+// `npm run build`        -> dist/ for the web (GitHub Pages) and Capacitor (Android/iOS);
+//                           includes admin.html, the photo review page
 // `npm run build:single` -> dist-single/ one-file web preview (photos stay as files)
 export default defineConfig(({ mode }) => ({
   base: './',
@@ -9,6 +11,9 @@ export default defineConfig(({ mode }) => ({
   build: {
     outDir: mode === 'single' ? 'dist-single' : 'dist',
     assetsInlineLimit: mode === 'single' ? 100_000_000 : 4096,
+    rollupOptions: mode === 'single' ? {} : {
+      input: { main: resolve(__dirname, 'index.html'), admin: resolve(__dirname, 'admin.html') },
+    },
   },
   server: { host: true },
 }));

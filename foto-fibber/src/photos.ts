@@ -2,21 +2,43 @@
 export interface Photo {
   id: string; src: string; title: string; creator: string;
   license: string; license_version?: string; license_url?: string; landing_url?: string;
+  /** Player-submitted (community) photo: shown with "Submitted by". */
+  community?: boolean;
 }
 
 const SEEN_KEY = 'ff.seen';
+const HIDDEN_KEY = 'ff.hidden';
+let base: Photo[] = [];
+let extra: Photo[] = [];
 let all: Photo[] = [];
+const rebuild = () => { const h = hidden(); all = [...base, ...extra].filter(p => !h.has(p.id)); };
+function hidden(): Set<string> { try { return new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]')); } catch { return new Set(); } }
 
 export async function loadPhotos(): Promise<Photo[]> {
   const res = await fetch('photos/manifest.json');
   const data = await res.json();
-  all = (data.photos as any[]).map(p => ({ ...p, src: `photos/${p.file}` }));
+  base = (data.photos as any[]).map(p => ({ ...p, src: `photos/${p.file}` }));
+  rebuild();
   // Warm the cache so tiles flip instantly.
   all.slice(0, 12).forEach(p => { const i = new Image(); i.src = p.src; });
   return all;
 }
 
+/** Replace the community (player-submitted) part of the deck. */
+export function setCommunityPhotos(list: Photo[]) { extra = list; rebuild(); }
+export const communityCount = () => extra.length;
+
+/** Never show this photo again on this device (after a report). */
+export function hidePhoto(id: string) {
+  const h = hidden(); h.add(id);
+  try { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...h])); } catch {}
+  rebuild();
+}
+
 export const photoCount = () => all.length;
+export const allPhotos = () => all;
+/** Forget which photos this device has seen, so the whole deck feels fresh again. */
+export function resetSeen() { try { localStorage.removeItem(SEEN_KEY); } catch {} }
 
 function readSeen(): string[] {
   try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]'); } catch { return []; }
@@ -65,6 +87,10 @@ export function licenseLabel(p: Photo): string {
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 export function creditLine(p: Photo, long = false): string {
+  if (p.community) {
+    const cap = p.title ? `“${esc(p.title.slice(0, long ? 80 : 40))}” · ` : '';
+    return `${cap}Submitted by ${esc((p.creator || 'a player').slice(0, 30))}`;
+  }
   const title = p.title ? `“${esc(p.title.slice(0, long ? 80 : 40))}”` : 'Photo';
   const by = p.creator ? ` by ${esc(p.creator.slice(0, 40))}` : '';
   const lic = p.license_url ? `<a href="${esc(p.license_url)}" target="_blank" rel="noopener">${licenseLabel(p)}</a>` : licenseLabel(p);
