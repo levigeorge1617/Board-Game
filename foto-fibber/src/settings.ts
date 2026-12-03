@@ -5,7 +5,8 @@ export interface Settings {
   muted: boolean;
   haptics: boolean;
   fibIdeas: boolean;       // show the 🎲 fib idea spinner on the briefing screen
-  boardBonuses: boolean;   // claim tiles, three-in-a-row, golden and twist tiles
+  boardBonuses: boolean;   // mystery tiles: golden + hidden surprises (1 vs 1 also claims tiles)
+  powerUps: boolean;       // double down, lone wolf, hot streaks, double-points final round
   communityPhotos: boolean;// mix approved player-submitted photos into the deck
   reduceMotion: boolean;   // calmer animations, no confetti or screen shake
   showAdSlots: boolean;    // developer preview: show where ads would go (web build)
@@ -14,7 +15,7 @@ export interface Settings {
 const KEY = 'ff.settings';
 const DEFAULTS: Settings = {
   musicVol: 0.6, sfxVol: 0.8, muted: false, haptics: true, fibIdeas: true,
-  boardBonuses: true, communityPhotos: true,
+  boardBonuses: true, powerUps: true, communityPhotos: true,
   reduceMotion: matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
   showAdSlots: false,
 };

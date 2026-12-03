@@ -18,20 +18,42 @@ Built as a web app (Vite + TypeScript, no framework) and wrapped with
    face-up on the table (hold **👀 Peek** to re-check the photo)
 6. Time's up → phone passes around in turn order; each guesser votes **secretly**
 7. Back to the Fibber → **Reveal**: vote tally, drumroll, TRUTH/FIB stamp slam,
-   confetti, each call flips over, the tile gets claimed, points count up
+   confetti, each call flips over, surprise payouts, points count up
 8. After everyone's had their turns → final scores, awards
-   (Smoothest fibber, Human lie detector, Board boss), rematch with the next player going first
+   (Smoothest fibber, Human lie detector, Board boss, Hot streak, Lone wolf…), rematch with the next player going first
 
 Scoring: right guess **+1** · Fibber **+1 per guesser fooled** · fool everyone
 **+1 bonus** (3+ players only, so 1 vs 1 stays fair).
 
-**Board rules** (on by default, Settings → Board rules):
-- Fool at least half the guessers → you **claim** the tile (your colour). Otherwise it's **busted**.
-- Own **three in a row** → **+3**.
-- 2 **golden ★** tiles per board double every point scored that turn.
-- 1 hidden **twist** tile per board forces Truth, or forces Fib.
+**Two modes**
+- **1 vs 1 Showdown**: fool your rival (at least half the guessers) to **claim** the tile.
+  Three in a row is **+3**. The Tile thief surprise steals one of their tiles.
+- **Party (3–10)**: no tile claiming. Instead there's a podium, a **bounty** on the
+  sole leader (catch them for +1), the **lone wolf** bonus, and the **Heist** surprise.
 
-So picking a tile is a real choice: go for gold, build a line, or block someone's.
+**Surprise tiles** (Settings → Surprise tiles). Every tile looks the same; most hide a
+surprise you only see once you pick it. Each one changes the scoring to match what it
+does to you:
+
+| Kind | Surprise | What happens | Scoring |
+|---|---|---|---|
+| — | Golden photo | — | every point that turn ×2, for everyone |
+| Handicap | Twist | must tell the truth, or must fib | Fibber's points ×2 |
+| Handicap | Blind lock | pick Truth/Fib before seeing the photo | Fibber's points ×3 |
+| Handicap | Blurry clue | guessers get a blurry look at the real photo | Fibber's points ×2 |
+| Handicap | Speed round | 15 seconds to describe it | fool half the table: +2 |
+| Handicap | One sentence | one sentence, then yes/no answers only | fool half the table: +3 |
+| Handicap | In character | describe it as a given character | +2 per guesser fooled, not +1 |
+| Advantage | Pick one | Fibber chooses between two photos | each guesser who catches you takes 1 point from you |
+| Advantage | No questions | guessers can't ask anything | right calls +2, not +1 |
+| Gamble | Double or nothing | — | fool half: points ×2; fool nobody: −2 |
+| Gamble | Lucky box | — | +1 free |
+| Gamble | Tile thief (1 vs 1) | win it and steal a rival tile | can complete your three in a row |
+| Gamble | Heist (party) | — | fool half: steal 2 points from the leader |
+
+**Bonus rules** (Settings → Bonus rules): double down on your call (+2 if right, the
+Fibber gets +1 if wrong), streaks (+1 for every 3 right calls in a row), and the
+last round counts double.
 
 ## Sound
 
