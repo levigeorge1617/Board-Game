@@ -38,7 +38,7 @@ the menu offers **Resume**.
 
 This folder lives in the Board-Game repo. Its GitHub Pages workflow
 (`.github/workflows/deploy-pages.yml`) builds Foto Fibber on every push to `main`
-and serves it at **https://levigeorge1617.github.io/board-game/foto-fibber/**.
+and serves it at **https://levigeorge1617.github.io/Board-Game/foto-fibber/**.
 Open that on a phone and "Add to Home Screen" for an app-like icon.
 
 All commands below run from this `foto-fibber/` folder.
