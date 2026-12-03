@@ -4,4 +4,6 @@
     <string name="title_activity_main">Foto Fibber</string>
     <string name="package_name">com.fotofibber.app</string>
     <string name="custom_url_scheme">com.fotofibber.app</string>
+    <!-- Google's TEST AdMob app ID. Replace with your own from the AdMob console before release. -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
 </resources>

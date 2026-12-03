@@ -4,17 +4,20 @@ import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { App } from '@capacitor/app';
 import { ScreenOrientation } from '@capacitor/screen-orientation';
+import { settings } from './settings';
 
 export const isNative = Capacitor.isNativePlatform();
 const quiet = (p: Promise<unknown> | undefined) => { p?.catch(() => {}); };
 
 /** Taps, locks and verdicts you can feel. iPhone has no navigator.vibrate, so go native. */
+const on = () => settings.haptics;
 export const haptic = {
-  tap: () => isNative ? quiet(Haptics.impact({ style: ImpactStyle.Light })) : undefined,
-  lock: () => isNative ? quiet(Haptics.impact({ style: ImpactStyle.Heavy })) : vibrate(60),
-  good: () => isNative ? quiet(Haptics.notification({ type: NotificationType.Success })) : vibrate(40),
-  bad: () => isNative ? quiet(Haptics.notification({ type: NotificationType.Error })) : vibrate([60, 40, 60]),
-  alarm: () => isNative ? quiet(Haptics.notification({ type: NotificationType.Warning })) : vibrate([80, 60, 80]),
+  tap: () => !on() ? undefined : isNative ? quiet(Haptics.impact({ style: ImpactStyle.Light })) : undefined,
+  lock: () => !on() ? undefined : isNative ? quiet(Haptics.impact({ style: ImpactStyle.Heavy })) : vibrate(60),
+  thud: () => !on() ? undefined : isNative ? quiet(Haptics.impact({ style: ImpactStyle.Medium })) : vibrate(25),
+  good: () => !on() ? undefined : isNative ? quiet(Haptics.notification({ type: NotificationType.Success })) : vibrate(40),
+  bad: () => !on() ? undefined : isNative ? quiet(Haptics.notification({ type: NotificationType.Error })) : vibrate([60, 40, 60]),
+  alarm: () => !on() ? undefined : isNative ? quiet(Haptics.notification({ type: NotificationType.Warning })) : vibrate([80, 60, 80]),
 };
 function vibrate(p: number | number[]) { try { navigator.vibrate?.(p); } catch {} }
 
