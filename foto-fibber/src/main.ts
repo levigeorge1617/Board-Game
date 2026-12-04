@@ -584,12 +584,12 @@ function newBoard() {
 function standings() {
   if (G.mode === 'duel') {
     const [a, b] = G.players;
+    // One row: the board sits between the two scores (it *is* the versus).
     return `<div class="versus">
         <span class="vs-p" style="--c:${a.color}"><b>${esc(a.name)}</b><i>${a.score}</i></span>
-        <span class="vs-x">VS</span>
+        ${G.bonuses ? `<div class="mini-board pass-board">${G.board.map((t, i) => tileHTML(t, i)).join('')}</div>` : '<span class="vs-x">VS</span>'}
         <span class="vs-p" style="--c:${b.color}"><b>${esc(b.name)}</b><i>${b.score}</i></span>
-      </div>
-      ${G.bonuses ? `<div class="mini-board pass-board">${G.board.map((t, i) => tileHTML(t, i)).join('')}</div>` : ''}`;
+      </div>`;
   }
   if (!G.turn) return '';
   const top = [...G.players].sort((x, y) => y.score - x.score).slice(0, 3);
@@ -605,6 +605,7 @@ function passPhone() {
   if (finalStart) later(() => { sfx.fanfare(); confetti({ count: 60, y: 0.2 }); }, 300);
   screen({
     mood: 'shifty',
+    face: 'compact',
     panelClass: `center pass ${G.mode}`,
     music: 'sneak',
     ad: true,
@@ -616,7 +617,7 @@ function passPhone() {
       ${avatar(p, `<p class="sub">Everyone else… look away! 🙈</p>`)}
       <div class="spacer"></div>
       <button class="btn primary" data-act="ready">I'm ${esc(p.name)}</button>
-      <button class="btn ghost" data-act="quit">Quit game</button>`,
+      <button class="btn ghost slim" data-act="quit">Quit game</button>`,
     on: { ready: pickTile },
   });
 }
@@ -1050,7 +1051,7 @@ function revealResult() {
     panel: `
       <div class="photo-wrap reveal-photo"><img src="${ph.src}" alt="">
         <div class="stamp ${c}" id="stamp">${c === 'truth' ? 'TRUTH' : 'FIB!'}</div></div>
-      <p class="credit">${creditLine(ph)} · <button class="report" data-act="report" data-silent="1">⚑ Report</button></p>
+      <p class="credit split"><span>${creditLine(ph)}</span><button class="report" data-act="report" data-silent="1">⚑ Report</button></p>
       ${twist ? `<p class="banner-chip twist ${c} step">🌀 Twist tile: ${esc(fb.name)} <b>had to ${c === 'truth' ? 'tell the truth' : 'fib'}</b></p>` : ''}
       <div class="calls">${calls}</div>
       <p class="result-line step">${line}</p>
@@ -1081,7 +1082,9 @@ function revealResult() {
 
   let at = 1100;
   const step = (fn: () => void, gap: number) => { later(fn, at); at += gap; };
-  const show = (sel: string) => app.querySelector(sel)?.classList.add('in');
+  // On a crowded table the list can still be taller than the screen: follow along as things land.
+  const follow = (el: Element | null) => el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  const show = (sel: string) => { const el = app.querySelector(sel); el?.classList.add('in'); follow(el); };
 
   // Each guesser's call flips over, one at a time (faster with a big table).
   const callGap = gs.length > 5 ? 220 : 380;
@@ -1092,13 +1095,16 @@ function revealResult() {
   if (twist) step(() => { show('.banner-chip.twist'); sfx.twist(); }, 700);
   step(() => {
     show('.result-line');
+    // The photo has had its moment: shrink it so the points fit below.
+    app.querySelector('.panel.reveal')?.classList.add('shrunk');
+    app.querySelector('.face')?.classList.add('tiny');
     if (r.everyone) { sfx.cheer(); confetti({ count: 90, y: 0.6, spread: 1.4 }); haptic.good(); }
     else if (r.fooled === 0) sfx.aww();
     else sfx.ooh();
   }, 900);
   // Bonuses land one by one.
   app.querySelectorAll<HTMLElement>('.event').forEach((el, n) => step(() => {
-    el.classList.add('in');
+    el.classList.add('in'); follow(el);
     EVENT_SFX[r.events[n].kind]();
     if (['allin-win', 'heist-win', 'bounty', 'perk'].includes(r.events[n].kind)) { shake(app, 2, 400); confetti({ count: 60, y: 0.55 }); }
     haptic.thud();
@@ -1130,6 +1136,7 @@ function revealResult() {
       countUp(el, from, to, 140, () => sfx.coin(coin++));
     });
     app.querySelectorAll('.delta').forEach(d => d.classList.add('in'));
+    follow(app.querySelector('.panel.reveal .scores'));
   }, 900);
   step(() => {
     document.getElementById('stamp')?.classList.add('settled');
@@ -1153,7 +1160,7 @@ function reportPhoto(ph: Photo, el: HTMLElement) {
 
 function scoreList(deltas?: number[], before?: number[]) {
   const top = Math.max(...G.players.map(p => p.score));
-  const many = G.players.length > 5;
+  const many = G.players.length > 5 || (!!deltas && G.players.length === 2);
   return `<div class="scores ${many ? 'two' : ''}">${G.players
     .map((p, i) => ({ p, i }))
     .sort((a, b) => b.p.score - a.p.score)

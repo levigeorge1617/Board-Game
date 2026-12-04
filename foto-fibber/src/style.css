@@ -736,3 +736,41 @@ h2.heading {
 .event.cost { background: #ffe1e8; }
 .event.miss { background: #f1eef5; color: #555; }
 .score-note { font-size: 13px; opacity: .8; }
+
+/* ---------- fit on one screen: pass + reveal ---------- */
+.btn.ghost.slim { min-height: 32px; padding: 4px 10px; font-size: 15px; }
+.panel.pass { gap: 8px; }
+.panel.pass .name-big { font-size: clamp(30px, 9vw, 52px); margin: 0; }
+.panel.pass.duel .avatar, .panel.pass.party .avatar { width: min(30vw, 15vh); font-size: min(16vw, 8.5vh); margin: 2px auto 6px; }
+.versus .mini-board.pass-board { width: clamp(64px, 20vw, 84px); margin: 0; flex: none; }
+.versus .vs-p { align-self: stretch; justify-content: center; }
+
+/* Reveal: big photo for the verdict, then it shrinks to make room for points. */
+.panel.reveal { gap: 10px; }
+.panel.reveal .photo-wrap.reveal-photo { height: clamp(170px, 34vh, 420px); transition: height .5s cubic-bezier(.3,1.2,.5,1); }
+.panel.reveal.shrunk .photo-wrap.reveal-photo { height: clamp(90px, 15vh, 200px); }
+.panel.reveal .credit { margin-top: -6px; }
+.panel.reveal .step, .panel.reveal .scores { scroll-margin-bottom: 100px; }
+.panel.reveal .event { padding: 6px 10px; font-size: 15px; box-shadow: 0 2px 0 var(--ink); }
+.panel.reveal .event > span:first-child { font-size: 20px; }
+.panel.reveal .score-row { padding: 5px 10px; font-size: 17px; border-width: 2.5px; }
+.panel.reveal .score-row .pts { font-size: 22px; }
+.panel.reveal .score-row .dot { width: 18px; height: 18px; }
+.panel.reveal .claim .mini-board { width: 84px; }
+.panel.reveal .claim p { font-size: 16px; }
+.panel.reveal .result-line { font-size: 17px; }
+.panel.reveal .scores.two .score-row { padding: 5px 8px; font-size: 16px; }
+.panel.reveal .scores.two .pts { font-size: 20px; }
+.face .eyes { transition: max-height .5s cubic-bezier(.3,1.2,.5,1); }
+.face.compact.tiny .eyes { max-height: 7vh; }
+.face.tiny { padding-bottom: 8px; }
+.panel.reveal { gap: 8px; }
+.credit.split { display: flex; gap: 8px; justify-content: center; align-items: baseline; }
+.panel.reveal .credit.split > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.credit.split .report { flex: none; }
+@media (max-height: 640px) {
+  .panel.pass.duel .avatar, .panel.pass.party .avatar { width: min(26vw, 12vh); font-size: min(14vw, 7vh); }
+  .panel.pass h2.heading { font-size: 20px; }
+}
+.panel.reveal .calls { gap: 4px; }
+.panel.reveal .call { padding: 3px 9px; font-size: 14px; }
