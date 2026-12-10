@@ -2,7 +2,7 @@
 // - Pages and data: network first, so updates arrive right away; cache as fallback.
 // - Built assets, fonts, photos and icons: cache first (their names never change).
 // Bump VERSION to force everyone onto a fresh cache.
-const VERSION = 'ff-v3';
+const VERSION = 'ff-v4'; // v4: 110-photo pack, fresh photo list
 const CORE = ['./', './index.html', './manifest.webmanifest', './photos/manifest.json', './icons/icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -36,7 +36,8 @@ self.addEventListener('fetch', e => {
 async function networkFirst(req) {
   const c = await caches.open(VERSION);
   try {
-    const res = await fetch(req);
+    // Revalidate with the server (skip the 10-minute browser cache), so new photos show up right away.
+    const res = await fetch(req.mode === 'navigate' ? req : new Request(req, { cache: 'no-cache' }));
     if (res.ok) c.put(req, res.clone());
     return res;
   } catch {

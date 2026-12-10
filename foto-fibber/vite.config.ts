@@ -29,10 +29,13 @@ const tidy = (outDir: string, drop: string[], copy?: [string, string]): Plugin =
   },
 });
 
+/** Changes on every build, so data files (the photo list) are never served stale. */
+const define = { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) };
+
 export default defineConfig(({ mode }) => {
   const page = (f: string) => resolve(__dirname, f);
   if (mode === 'single') return {
-    base: './',
+    base: './', define,
     plugins: [viteSingleFile()],
     build: {
       outDir: adminSingle ? 'dist-single-admin' : 'dist-single',
@@ -41,7 +44,7 @@ export default defineConfig(({ mode }) => {
     },
   };
   if (mode === 'admin') return {
-    base: './',
+    base: './', define,
     // The moderation site: admin.html (also as index.html, so the bare address opens it) and the
     // photo manifest it needs to show reported pack photos. Not the game or its offline worker.
     plugins: [tidy('dist-admin', ['sw.js', 'manifest.webmanifest'], ['admin.html', 'index.html'])],
@@ -50,7 +53,7 @@ export default defineConfig(({ mode }) => {
   const app = mode === 'app';
   const withAdmin = !app && !live;
   return {
-    base: './',
+    base: './', define,
     plugins: withAdmin ? [] : [tidy(app ? 'dist-app' : 'dist', ['admin.webmanifest'])],
     build: {
       outDir: app ? 'dist-app' : 'dist',
