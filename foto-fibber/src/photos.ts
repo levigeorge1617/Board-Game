@@ -18,7 +18,9 @@ export function setBlocked(ids: string[]) { blocked = new Set(ids); rebuild(); }
 function hidden(): Set<string> { try { return new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]')); } catch { return new Set(); } }
 
 export async function loadPhotos(): Promise<Photo[]> {
-  const res = await fetch('photos/manifest.json');
+  // Always ask for the current photo list: a cached old copy would hide newly added photos.
+  // (?v= changes with every build; no-cache still revalidates within a build.)
+  const res = await fetch(`photos/manifest.json?v=${__BUILD_ID__}`, { cache: 'no-cache' });
   const data = await res.json();
   base = (data.photos as any[]).map(p => ({ ...p, src: `photos/${p.file}` }));
   rebuild();
