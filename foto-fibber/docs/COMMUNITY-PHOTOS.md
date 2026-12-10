@@ -10,7 +10,8 @@ Player (in the game)         Supabase (free tier)              You (admin.html)
    (shrunk, GPS removed)      │ table: submissions   │ ◀── review queue ── Approve / Reject
                               │   status = pending   │
  Game start ◀─ approved list ─│   status = approved  │
- Reveal → ⚑ Report ─────────▶ │ table: reports       │ 3 reports → back to "pending"
+ Reveal → ⚑ Report ─────────▶ │ table: reports       │ ◀── Reports tab ── Keep / Remove
+   (reason + details)         │ table: blocked_photos│ ──▶ removed for everyone at next launch
                               └──────────────────────┘
 ```
 
@@ -41,8 +42,35 @@ What the security rules allow:
 
 | Who | Can |
 |---|---|
-| Anyone with the app | upload a JPEG, create a *pending* submission, see *approved* photos, report a photo |
-| Admins (emails in `admins`) | see everything, approve / reject / delete |
+| Anyone with the app | upload a JPEG, create a *pending* submission, see *approved* photos and the blocklist, report any photo |
+| Admins (emails in `admins`) | see everything, approve / reject / delete, read and settle reports, block photos |
+
+## Reports
+
+Every photo, bundled or player-submitted, has **⚑ Report** on the reveal screen.
+The player picks a reason and can describe the problem:
+
+| Reason | |
+|---|---|
+| 🔞 Not safe for work | 🚫 Offensive or hateful |
+| 🙅 Shows a child, or someone who didn't agree | ©️ Stolen or not theirs to share |
+| 🤖 AI-made, edited or a meme | 😴 Not weird enough |
+| 🖼️ Broken, blurry or won't load | 💬 Something else (needs a few words) |
+
+- By default the photo is hidden for that player straight away (they can untick it).
+- One report per photo per device. Reports made offline are sent on the next launch.
+- In `admin.html`, the **Reports** tab groups reports by photo, most-reported first,
+  with every reason, description and time. Two buttons:
+  - **Keep photo**: dismisses the reports (a player photo goes back into the game).
+  - **Remove for everyone**: a player photo is rejected; a bundled photo is added to
+    `blocked_photos`, and every copy of the game drops it at the next launch. No app update needed.
+- Approving or rejecting a photo in **New photos** also settles its open reports.
+
+### Adding moderators
+
+Anyone in the `admins` table can review. For each moderator: create their login
+(**Authentication → Users → Add user**), then run
+`insert into public.admins (email) values ('their@email');`
 
 ## Moderation tips
 
@@ -61,7 +89,7 @@ want these for apps with player-submitted content. Status:
 | Requirement | Foto Fibber |
 |---|---|
 | Filter objectionable content before it's shown | ✅ every photo is reviewed before approval |
-| A way to report content | ✅ ⚑ Report on every reveal |
+| A way to report content | ✅ ⚑ Report on every reveal, with a reason and details |
 | Act on reports quickly | ✅ auto-hidden at 3 reports; you review |
 | A way to block abusive users | ✅ reported photos are hidden for that player; reject/delete removes them for all |
 | Published contact info | ⬜ set `config.contactEmail` and list it in the store listing |

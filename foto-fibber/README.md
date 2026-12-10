@@ -85,7 +85,15 @@ remove ads / restore purchase / ad privacy · privacy · (developer) preview ad 
 ## Player photos
 
 Players can submit photos (**📸 Add a photo**). You approve them on `admin.html`,
-and approved photos join everyone's deck. Every reveal has a **⚑ Report** link.
+and approved photos join everyone's deck.
+
+Every reveal has a **⚑ Report** link, for any photo (bundled ones too). Players pick a
+reason (not safe for work, offensive, privacy, stolen, AI or fake, boring, broken, other)
+and can describe the problem. Moderators see every report on the **Reports** tab of
+`admin.html`, next to new submissions, and either keep the photo or remove it for
+everyone (bundled photos are removed through a blocklist, no app update needed).
+In demo mode, Settings → **🛡️ Review photos & reports** opens the moderator page.
+
 Works on-device in demo mode now; set up Supabase (free) to go live:
 [`docs/COMMUNITY-PHOTOS.md`](docs/COMMUNITY-PHOTOS.md).
 
@@ -158,7 +166,7 @@ job. Review rules: real photo, clearly safe for work (no nudity/swimwear, gore,
 weapons, kids as the subject, trademarked characters, real politicians), and it
 should make people say *"no way, you made that up."*
 
-The starter pack has 57 photos. A good game wants 300+, so ideas for growing it:
+The pack has 110 photos (two rounds of review: 110 kept out of 730 candidates). A good game wants 300+, so ideas for growing it:
 - More/sharper queries in `tools/queries.txt` (the best hits were costumes,
   animals in odd places, art cars, upside-down houses, yarn bombing, festivals)
 - Free stock APIs (Pexels, Unsplash, Pixabay) — need free API keys, similar licenses

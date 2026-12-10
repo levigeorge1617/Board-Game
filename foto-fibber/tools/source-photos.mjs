@@ -44,7 +44,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Sources that are almost always mundane (map-grid survey photos, museum scans).
 const BORING = ['geographorguk', 'thorvaldsensmuseum', 'nappy'];
 const AI_WORDS = ['midjourney', 'stable diffusion', 'stablediffusion', 'dall-e', 'dalle', 'ai generated',
-  'ai-generated', 'aiart', 'ai art', 'generative', 'render', '3d model', 'blender', 'nsfw', 'sexy', 'lingerie', 'bikini'];
+  'ai-generated', 'aiart', 'ai art', 'generative', 'render', '3d model', 'blender', 'second life', 'secondlife', 'opensim', 'avatar', 'bento', 'nsfw', 'sexy', 'lingerie', 'bikini'];
 
 async function search(q) {
   const u = new URL('https://api.openverse.org/v1/images/');

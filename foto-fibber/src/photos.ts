@@ -11,7 +11,10 @@ const HIDDEN_KEY = 'ff.hidden';
 let base: Photo[] = [];
 let extra: Photo[] = [];
 let all: Photo[] = [];
-const rebuild = () => { const h = hidden(); all = [...base, ...extra].filter(p => !h.has(p.id)); };
+/** Removed for everyone by a moderator (fetched at launch, so it works without an app update). */
+let blocked = new Set<string>();
+const rebuild = () => { const h = hidden(); all = [...base, ...extra].filter(p => !h.has(p.id) && !blocked.has(p.id)); };
+export function setBlocked(ids: string[]) { blocked = new Set(ids); rebuild(); }
 function hidden(): Set<string> { try { return new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]')); } catch { return new Set(); } }
 
 export async function loadPhotos(): Promise<Photo[]> {
