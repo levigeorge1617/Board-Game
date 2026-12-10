@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "build:app": "tsc && vite build --mode app && rm -f dist-app/admin.webmanifest",
+    "build:app": "tsc && vite build --mode app",
+    "build:admin": "tsc && vite build --mode admin",
     "build:single": "vite build --mode single && FF_PAGE=admin vite build --mode single && cp dist-single-admin/admin.html dist-single/admin.html",
     "preview": "vite preview",
     "source-photos": "node tools/source-photos.mjs",

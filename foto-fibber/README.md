@@ -84,9 +84,8 @@ remove ads / restore purchase / ad privacy · privacy · (developer) preview ad 
 
 ## Player photos
 
-Players can submit photos (**📸 Add a photo**). Moderators approve them on the
-**moderation website** (`admin.html`, deployed with the web version), and approved
-photos join everyone's deck.
+Players can submit photos (**📸 Add a photo**). Moderators approve them on a
+**private moderation site** (`npm run build:admin`), and approved photos join everyone's deck.
 
 Every reveal has a **⚑ Report** link, for any photo (bundled ones too). Players pick a
 reason (not safe for work, offensive, privacy, stolen, AI or fake, boring, broken, other)
@@ -95,11 +94,13 @@ and can describe the problem. Moderators see every report on the **Reports** tab
 everyone (bundled photos are removed through a blocklist, no app update needed).
 In the web preview's demo mode, Settings → **🛡️ Review photos & reports** opens it.
 
-**Moderation is a website, never part of the store apps.** The app build leaves the
-admin page out entirely: no hidden admin area for App Review to question, nothing
-for players to stumble on, and moderators can review from any phone or computer
-(it can be added to a home screen as "FF Review"). The store apps also hide
-📸 Add a photo until the online photo service is connected.
+**Moderation is a private website, never in the store apps or the public site.**
+The app build never has the review page; the public web build only has it in demo
+mode and drops it once Supabase is set. The moderation site is built separately
+and goes behind an access gate (Cloudflare Access: allowed emails only) plus the
+moderator login, with Supabase sign-ups turned off. Setup:
+[`docs/COMMUNITY-PHOTOS.md`](docs/COMMUNITY-PHOTOS.md#where-moderation-happens-a-private-website).
+The store apps also hide 📸 Add a photo until the online photo service is connected.
 
 Works on-device in demo mode now; set up Supabase (free) to go live:
 [`docs/COMMUNITY-PHOTOS.md`](docs/COMMUNITY-PHOTOS.md).
@@ -187,7 +188,7 @@ src/audio.ts      music + synth SFX           src/photos.ts     photo deck + cre
 src/board.ts      board rules                 src/fx.ts         confetti, shake, count-up
 src/settings.ts   saved settings              src/config.ts     IDs & keys to fill in
 src/ads.ts        AdMob banners + video       src/premium.ts    Remove ads purchase
-src/community.ts  player photo backend        src/admin.ts      admin.html review page
+src/community.ts  player photo backend        src/admin.ts      admin.html review page (private site)
 src/style.css     all styling                 public/photos     bundled photo pack
 public/sw.js, manifest.webmanifest, icons/    home-screen install + offline
 supabase/         database setup for player photos
