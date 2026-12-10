@@ -120,3 +120,111 @@ phone booth aquarium
 bus in a tree
 plane in a field
 boat on a roof
+# Batch 2: more animals, odd jobs, strange places, contests and objects
+dog in a raincoat
+cat in a sink
+cat on a keyboard
+dog wearing goggles
+dog in a backpack
+goat in a tree
+cow on a beach
+sheep in a car
+horse in a costume
+pig in a pool
+duck in a hat
+owl in a box
+squirrel statue
+monkey on a bike
+tortoise race
+frog statue
+fish costume
+crab costume
+dog show grooming
+poodle sculpted fur
+cat show
+rabbit show jumping
+pig racing
+duck herding
+goose crossing
+alpaca haircut
+sheep shearing contest
+hairy pig
+hairless cat
+bald eagle costume
+giant fruit statue
+giant hamburger statue
+giant donut sign
+giant coffee pot
+giant fork sculpture
+giant fish statue
+giant lobster statue
+giant cowboy statue
+roadside attraction
+dinosaur statue roadside
+fiberglass animal
+muffler man
+world's largest
+tiny door
+fake shop front
+painted rock
+car shaped like a shoe
+car covered in toys
+bicycle covered in flowers
+flower parade float
+vegetable parade
+lemon festival
+onion festival
+garlic festival
+pumpkin chunkin
+pumpkin catapult
+egg toss contest
+pie eating contest
+watermelon seed spitting
+frog jumping contest
+cow pat
+outhouse race
+duct tape costume
+cardboard costume
+bubble wrap
+foam party
+paint festival
+snow sculpture festival
+lantern festival animal
+hot air balloon shaped
+kite festival giant
+inflatable animal pool
+inflatable costume race
+bed on a street
+sofa in the street
+piano in the street
+bathtub in a field
+boat in the street
+car on a roof
+car in a tree
+fridge in the woods
+phone booth in a field
+bus stop decorated
+shopping cart in a lake
+cake that looks like
+sushi art
+bento art
+pancake art
+latte art animal
+cookie sculpture
+gingerbread house giant
+chocolate sculpture
+cheese sculpture
+fruit carving
+vegetable carving
+balloon animal giant
+balloon sculpture
+lego sculpture giant
+domino art
+matchstick model
+bottle cap art
+license plate art
+hubcap collection
+traffic cone art
+mannequin costume shop
+wax figure
+taxidermy display

@@ -84,8 +84,23 @@ remove ads / restore purchase / ad privacy · privacy · (developer) preview ad 
 
 ## Player photos
 
-Players can submit photos (**📸 Add a photo**). You approve them on `admin.html`,
-and approved photos join everyone's deck. Every reveal has a **⚑ Report** link.
+Players can submit photos (**📸 Add a photo**). Moderators approve them on the
+**moderation website** (`admin.html`, deployed with the web version), and approved
+photos join everyone's deck.
+
+Every reveal has a **⚑ Report** link, for any photo (bundled ones too). Players pick a
+reason (not safe for work, offensive, privacy, stolen, AI or fake, boring, broken, other)
+and can describe the problem. Moderators see every report on the **Reports** tab of
+`admin.html`, next to new submissions, and either keep the photo or remove it for
+everyone (bundled photos are removed through a blocklist, no app update needed).
+In the web preview's demo mode, Settings → **🛡️ Review photos & reports** opens it.
+
+**Moderation is a website, never part of the store apps.** The app build leaves the
+admin page out entirely: no hidden admin area for App Review to question, nothing
+for players to stumble on, and moderators can review from any phone or computer
+(it can be added to a home screen as "FF Review"). The store apps also hide
+📸 Add a photo until the online photo service is connected.
+
 Works on-device in demo mode now; set up Supabase (free) to go live:
 [`docs/COMMUNITY-PHOTOS.md`](docs/COMMUNITY-PHOTOS.md).
 
@@ -127,7 +142,7 @@ npm run dev          # http://localhost:5173 (open on your phone via the LAN add
 Capacitor 9 needs **Node 24+**.
 
 ```bash
-npm run build && npx cap sync      # copy the web build into android/ and ios/
+npm run cap:sync                   # app build (game only, no admin page) → android/ and ios/
 npx cap open android               # Android Studio → Run / Build APK
 npx cap open ios                   # Xcode (Mac only) → Run / Archive
 ```
@@ -158,7 +173,7 @@ job. Review rules: real photo, clearly safe for work (no nudity/swimwear, gore,
 weapons, kids as the subject, trademarked characters, real politicians), and it
 should make people say *"no way, you made that up."*
 
-The starter pack has 57 photos. A good game wants 300+, so ideas for growing it:
+The pack has 110 photos (two rounds of review: 110 kept out of 730 candidates). A good game wants 300+, so ideas for growing it:
 - More/sharper queries in `tools/queries.txt` (the best hits were costumes,
   animals in odd places, art cars, upside-down houses, yarn bombing, festivals)
 - Free stock APIs (Pexels, Unsplash, Pixabay) — need free API keys, similar licenses

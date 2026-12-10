@@ -5,11 +5,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "build:single": "vite build --mode single",
+    "build:app": "tsc && vite build --mode app && rm -f dist-app/admin.webmanifest",
+    "build:single": "vite build --mode single && FF_PAGE=admin vite build --mode single && cp dist-single-admin/admin.html dist-single/admin.html",
     "preview": "vite preview",
     "source-photos": "node tools/source-photos.mjs",
     "bundle-photos": "node tools/bundle-photos.mjs",
-    "cap:sync": "npm run build && npx cap sync"
+    "cap:sync": "npm run build:app && npx cap sync"
   },
   "keywords": [],
   "author": "",

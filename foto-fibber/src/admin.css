@@ -28,3 +28,15 @@ main { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr
 .login h1 { color: var(--face); font-size: 26px; }
 .login input { font: inherit; padding: 12px; border: 3px solid var(--ink); border-radius: 12px; }
 .login button { background: var(--face); color: #fff; }
+nav { flex-wrap: wrap; }
+nav .count:not(:empty) { margin-left: 6px; background: var(--fib); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 13px; }
+.rep { color: var(--fib); font-weight: 600; font-size: 14px; margin: 0; }
+.link { font: inherit; background: none; border: 0; padding: 0; color: var(--face); text-decoration: underline; cursor: pointer; }
+.noimg { height: 240px; display: grid; place-items: center; background: var(--ink); color: #aaa; }
+.tally { display: flex; flex-wrap: wrap; gap: 4px; }
+.tally span { font-size: 12px; font-weight: 600; background: #ffe1e8; border: 2px solid var(--ink); border-radius: 999px; padding: 2px 8px; }
+.why { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto; }
+.why li { display: flex; gap: 8px; font-size: 14px; background: #fff; border: 2px solid #e2d8f0; border-radius: 10px; padding: 6px 8px; }
+.why small { display: block; opacity: .55; font-size: 11px; margin-top: 2px; }
+.acts button:disabled { opacity: .5; }
+.back { color: #d9c9ff; font-weight: 600; text-decoration: none; display: inline-block; margin: 2px 0 4px; }

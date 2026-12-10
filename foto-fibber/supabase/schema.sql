@@ -14,11 +14,24 @@ create table if not exists public.submissions (
 );
 create index if not exists submissions_status_idx on public.submissions (status, created_at desc);
 
+-- Reports about ANY photo: bundled pack photos (photo_id = the pack id) and player
+-- photos (photo_id = 'c-' || submission id, and submission_id is set).
 create table if not exists public.reports (
   id             bigint generated always as identity primary key,
-  submission_id  uuid not null references public.submissions (id) on delete cascade,
-  reason         text not null default '' check (char_length(reason) <= 200),
+  photo_id       text not null check (char_length(photo_id) <= 80),
+  submission_id  uuid references public.submissions (id) on delete cascade,
+  reason         text not null check (reason in ('nsfw', 'offensive', 'privacy', 'stolen', 'fake', 'boring', 'broken', 'other')),
+  details        text not null default '' check (char_length(details) <= 300),
+  status         text not null default 'open' check (status in ('open', 'kept', 'removed')),
   created_at     timestamptz not null default now()
+);
+create index if not exists reports_open_idx on public.reports (status, created_at desc);
+
+-- Photos a moderator removed for everyone. The game downloads this list at launch,
+-- so a bundled photo can be pulled without shipping an app update.
+create table if not exists public.blocked_photos (
+  photo_id    text primary key,
+  created_at  timestamptz not null default now()
 );
 
 -- Who may moderate. Add yourself after creating your login:
@@ -28,6 +41,7 @@ create table if not exists public.admins (email text primary key);
 -- ---------------------------------------------------------------- security
 alter table public.submissions enable row level security;
 alter table public.reports     enable row level security;
+alter table public.blocked_photos enable row level security;
 alter table public.admins      enable row level security;   -- no policies: invisible to the app
 
 create or replace function public.is_admin() returns boolean
@@ -51,14 +65,25 @@ create policy "admins delete" on public.submissions
   for delete to authenticated using (public.is_admin());
 
 create policy "players report photos" on public.reports
-  for insert to anon, authenticated with check (true);
+  for insert to anon, authenticated with check (status = 'open');
 create policy "admins read reports" on public.reports
   for select to authenticated using (public.is_admin());
+create policy "admins settle reports" on public.reports
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- 3 reports on an approved photo pull it out of the game and back into the review queue.
+create policy "everyone sees the blocklist" on public.blocked_photos
+  for select to anon, authenticated using (true);
+create policy "admins block photos" on public.blocked_photos
+  for insert to authenticated with check (public.is_admin());
+create policy "admins unblock photos" on public.blocked_photos
+  for delete to authenticated using (public.is_admin());
+
+-- 3 reports on an approved PLAYER photo pull it out of the game and back into the review queue.
+-- (Bundled photos stay until a moderator decides: they were all reviewed by hand already.)
 create or replace function public.on_report() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  if new.submission_id is null then return new; end if;
   update public.submissions
      set reports = reports + 1,
          status  = case when reports + 1 >= 3 and status = 'approved' then 'pending' else status end
@@ -83,3 +108,14 @@ create policy "players upload photos" on storage.objects
 create policy "admins delete photos" on storage.objects
   for delete to authenticated
   using (bucket_id = 'community' and public.is_admin());
+
+-- ---------------------------------------------------------------- upgrading
+-- Ran an earlier version of this file? Run this block once to add report reasons,
+-- details, statuses and the blocklist (then run the policies above that are new).
+--   alter table public.reports alter column submission_id drop not null;
+--   alter table public.reports add column if not exists photo_id text;
+--   update public.reports set photo_id = 'c-' || submission_id where photo_id is null;
+--   alter table public.reports alter column photo_id set not null;
+--   alter table public.reports add column if not exists details text not null default '';
+--   alter table public.reports add column if not exists status text not null default 'open';
+--   update public.reports set reason = 'other' where reason not in ('nsfw','offensive','privacy','stolen','fake','boring','broken','other');

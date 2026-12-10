@@ -6,7 +6,7 @@ import { eyes, eyesSVG, type Mood } from './eyes';
 import { music, musicRate, sfx, hold, type Track } from './audio';
 import {
   loadPhotos, drawPhotos, markSeen, photoCount, allPhotos, creditLine, setCommunityPhotos, communityCount,
-  hidePhoto, resetSeen, type Photo,
+  hidePhoto, resetSeen, setBlocked, type Photo,
 } from './photos';
 import { haptic, stayAwake, onBack, onPause, lockPortrait, isNative } from './native';
 import { fibIdea } from './fibs';
@@ -17,7 +17,7 @@ import {
 } from './board';
 import { ART, badge, surpriseCard, surpriseName, surpriseRule, surpriseScore, type Surprise } from './surprises';
 import { confetti, shake, flash, countUp } from './fx';
-import { community, prepareImage, RULES } from './community';
+import { community, prepareImage, RULES, REPORT_REASONS, sendReport, flushReports, alreadyReported, type ReportReason } from './community';
 import { adsOn, bannerHTML, banner, removeAll, gameStarted, gameFinished, betweenGames, privacyOptions } from './ads';
 import { premium } from './premium';
 import { config } from './config';
@@ -48,6 +48,10 @@ const COLORS = ['#ff3d6e', '#19b36b', '#ffb020', '#2fa8ff', '#b04dff', '#ff7a1a'
 const SETUP_KEY = 'ff.setup';
 const SAVE_KEY = 'ff.game';
 const DEV = import.meta.env.DEV || /[?&]dev\b/.test(location.search);
+// The store apps only offer photo submissions once the online photo service is connected
+// (demo mode keeps photos on one device, which only makes sense in the web preview).
+// Moderation is never in the app: it's the admin.html website.
+const canSubmit = community.kind !== 'demo' || !isNative;
 let G: Game;
 
 const app = document.getElementById('app')!;
@@ -122,6 +126,8 @@ window.addEventListener('ff:premium', () => premiumScreen(menu));
 
 // Android back button: step back where it makes sense, never lose a game by accident.
 onBack(() => {
+  const sheet = document.querySelector<HTMLElement>('.sheet-back');
+  if (sheet) { sheet.dispatchEvent(new Event('close')); return true; }
   if (typeof backMode === 'function') { sfx.back(); backMode(); return true; }
   if (backMode === 'exit') return false;
   if (backMode === 'menu') { sfx.back(); menu(); }
@@ -179,7 +185,7 @@ function menu() {
       </div>
       <div class="menu-foot">
         <button class="btn ghost" data-act="settings">⚙️ Settings</button>
-        <button class="btn ghost" data-act="submit">📸 Add a photo</button>
+        ${canSubmit ? `<button class="btn ghost" data-act="submit">📸 Add a photo</button>` : ''}
       </div>`,
     on: {
       setup: m => setup(m as Game['mode']),
@@ -310,8 +316,10 @@ function settingsScreen() {
       </section>
       <section><h3>Photos</h3>
         ${sw('communityPhotos', 'Player photos', 'Mix approved player-submitted photos into the deck')}
-        <button class="btn small" data-act="submit">📸 Submit a photo</button>
+        ${canSubmit ? `<button class="btn small" data-act="submit">📸 Submit a photo</button>` : ''}
         <div class="row"><button class="btn small" data-act="reseen">Reshuffle deck</button><button class="btn small" data-act="credits">Credits</button></div>
+        ${community.kind === 'demo' && !isNative ? `<button class="btn small" data-act="review">🛡️ Review photos &amp; reports</button>
+          <p class="sub small left">Demo: the moderator page, for submissions and reports made on this device.</p>` : ''}
       </section>
       ${showAds ? `<section><h3>Ads</h3>
         ${premium.active
@@ -341,6 +349,7 @@ function settingsScreen() {
         if (k === 'showAdSlots') settingsScreen();
       },
       reseen: () => { resetSeen(); toast('Deck reshuffled: every photo is fresh again'); },
+      review: () => { location.href = 'admin.html'; },
       credits: () => credits(settingsScreen),
       submit: () => submitScreen(settingsScreen),
       restore: async () => toast((await premium.restore()) ? 'Purchase restored. No more ads!' : 'No purchase found on this account'),
@@ -1145,17 +1154,59 @@ function revealResult() {
 }
 
 /** Two taps: report & hide this photo. Player photos also go back to the admin queue. */
+// Report sheet: pick a reason, say why (optional), send. Works on every photo, bundled ones too.
+// It's an overlay rather than a screen, so the reveal (and its timers) carries on underneath.
 function reportPhoto(ph: Photo, el: HTMLElement) {
-  if (el.dataset.armed !== '1') {
-    el.dataset.armed = '1'; el.textContent = 'Tap again to report & hide this photo';
-    later(() => { if (el.isConnected) { el.dataset.armed = ''; el.textContent = '⚑ Report'; } }, 3000);
-    return;
-  }
-  hidePhoto(ph.id);
-  if (ph.community) community.report(ph.id, 'inappropriate').catch(() => {});
-  el.textContent = 'Reported. You won’t see it again.';
-  (el as HTMLButtonElement).disabled = true;
-  sfx.toggle(false);
+  const done = () => { el.textContent = '⚑ Reported'; (el as HTMLButtonElement).disabled = true; };
+  if (alreadyReported(ph.id)) { done(); return; }
+  const back = document.createElement('div');
+  back.className = 'sheet-back';
+  back.innerHTML = `
+    <form class="sheet" role="dialog" aria-modal="true" aria-labelledby="rep-h" novalidate>
+      <div class="sheet-top">
+        <img src="${esc(ph.src)}" alt="">
+        <div><h2 id="rep-h">Report this photo</h2><p>What’s wrong with it?</p></div>
+      </div>
+      <div class="reasons">${REPORT_REASONS.map(r => `
+        <label class="reason"><input type="radio" name="reason" value="${r.id}"><span><i>${r.icon}</i>${r.label}</span></label>`).join('')}
+      </div>
+      <label class="details"><span>Tell us more <em>(optional)</em></span>
+        <textarea name="details" maxlength="300" rows="2" placeholder="e.g. there’s a face in the background who didn’t agree"></textarea>
+      </label>
+      <label class="check"><input type="checkbox" name="hide" checked><span>Don’t show it in my games again</span></label>
+      <p class="sheet-note">A moderator reviews every report.</p>
+      <div class="sheet-acts">
+        <button type="button" class="btn ghost" data-x>Cancel</button>
+        <button type="submit" class="btn primary" disabled>Send</button>
+      </div>
+    </form>`;
+  document.body.append(back);
+  const form = back.querySelector('form')!, send = form.querySelector<HTMLButtonElement>('[type=submit]')!;
+  const details = form.querySelector('textarea')!;
+  const reason = () => (form.querySelector<HTMLInputElement>('input[name=reason]:checked')?.value ?? '') as ReportReason | '';
+  // "Something else" needs a few words; every other reason can be sent as is.
+  const check = () => {
+    const r = reason();
+    send.disabled = !r || (r === 'other' && details.value.trim().length < 3);
+    details.placeholder = r === 'other' ? 'Please say what’s wrong' : 'e.g. there’s a face in the background who didn’t agree';
+  };
+  form.addEventListener('change', () => { check(); sfx.tap(); });
+  details.addEventListener('input', check);
+  const close = () => { back.classList.add('out'); setTimeout(() => back.remove(), 200); };
+  back.addEventListener('close', close);
+  back.addEventListener('click', e => { if (e.target === back || (e.target as HTMLElement).closest('[data-x]')) { sfx.back(); close(); } });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const r = reason();
+    if (!r || send.disabled) return;
+    const hide = form.querySelector<HTMLInputElement>('input[name=hide]')!.checked;
+    sendReport({ photoId: ph.id, community: !!ph.community, reason: r, details: details.value.trim() });
+    if (hide) hidePhoto(ph.id);
+    done(); close(); sfx.toggle(false); haptic.tap();
+    toast(hide ? 'Thanks. Reported, and you won’t see it again.' : 'Thanks. A moderator will take a look.');
+  });
+  sfx.whoosh();
+  setTimeout(() => form.querySelector<HTMLInputElement>('input[name=reason]')?.focus({ preventScroll: true }), 250);
 }
 
 function scoreList(deltas?: number[], before?: number[]) {
@@ -1240,6 +1291,8 @@ loadPhotos().then(() => {
   const fan = app.querySelector('.polaroids');
   if (fan) fan.innerHTML = polaroids(); // fill in the menu fan once photos arrive
   refreshCommunity();
+  community.blocked().then(setBlocked).catch(() => {});
+  flushReports().catch(() => {});
 }).catch(() => toast('Could not load photos. Check your connection and restart.'));
 
 // Installable web app: cache the game for offline play (web only; the native app bundles everything).

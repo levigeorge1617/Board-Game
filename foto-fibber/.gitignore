@@ -3,3 +3,5 @@ dist
 dist-single
 tools/.candidates
 .DS_Store
+dist-single-admin
+dist-app

@@ -36,12 +36,15 @@ const queries = WILDCARD
   : readList('queries.txt').slice(FROM, TO);
 
 const meta = fs.existsSync(metaFile) ? JSON.parse(fs.readFileSync(metaFile, 'utf8')) : {};
+// Photos already reviewed (kept or rejected) are never fetched again.
+const curated = JSON.parse(fs.readFileSync(path.join(root, 'curated.json'), 'utf8'));
+const reviewed = new Set([...(curated.keep ?? []), ...(curated.reject ?? [])]);
 const UA = 'FotoFibberAssetTool/0.1 (open-license photo curation)';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Sources that are almost always mundane (map-grid survey photos, museum scans).
 const BORING = ['geographorguk', 'thorvaldsensmuseum', 'nappy'];
 const AI_WORDS = ['midjourney', 'stable diffusion', 'stablediffusion', 'dall-e', 'dalle', 'ai generated',
-  'ai-generated', 'aiart', 'ai art', 'generative', 'render', '3d model', 'blender', 'nsfw', 'sexy', 'lingerie', 'bikini'];
+  'ai-generated', 'aiart', 'ai art', 'generative', 'render', '3d model', 'blender', 'second life', 'secondlife', 'opensim', 'avatar', 'bento', 'nsfw', 'sexy', 'lingerie', 'bikini'];
 
 async function search(q) {
   const u = new URL('https://api.openverse.org/v1/images/');
@@ -81,7 +84,7 @@ for (const q of queries) {
   try {
     for (const r of await search(q)) {
       if (got >= PER) break;
-      if (BORING.includes(r.source) || meta[r.id]) continue;
+      if (BORING.includes(r.source) || meta[r.id] || reviewed.has(r.id)) continue;
       if (r.width && r.height && Math.min(r.width, r.height) < 400) continue;
       const words = [r.title, ...(r.tags ?? []).map(t => t.name)].join(' ').toLowerCase();
       if (AI_WORDS.some(w => words.includes(w))) continue; // no AI renders
