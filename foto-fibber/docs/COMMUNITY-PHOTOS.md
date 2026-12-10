@@ -4,7 +4,7 @@ Players send in their own weird photos. You approve them. Approved photos join
 everyone's deck. That's how the game keeps itself fresh.
 
 ```
-Player (in the game)         Supabase (free tier)              You (admin.html)
+Player (in the app)          Supabase (free tier)              Moderators (website: admin.html)
  Settings / menu              ┌──────────────────────┐
  → 📸 Add a photo  ── upload ─▶ storage: community/   │
    (shrunk, GPS removed)      │ table: submissions   │ ◀── review queue ── Approve / Reject
@@ -15,6 +15,24 @@ Player (in the game)         Supabase (free tier)              You (admin.html)
                               └──────────────────────┘
 ```
 
+## Where moderation happens: a website, not the app
+
+The review page (`admin.html`) is a **website**, published with the web version of
+the game (GitHub Pages: `…/foto-fibber/admin.html`). It is **not** in the App Store
+or Google Play builds: `npm run cap:sync` builds the app with `npm run build:app`,
+which leaves it out. Why:
+
+- App Review frowns on hidden features and admin logins inside consumer apps.
+- Players never see or download moderation code they can't use.
+- Moderators (e.g. Damian) review from any phone or computer, no game install needed.
+  On a phone, open the page and **Add to Home Screen**: it installs as "FF Review".
+- Nothing about moderation needs an app update: approvals, rejections and removals
+  reach every player the next time their game starts.
+
+In the store apps, players only get the player side: **⚑ Report** on every reveal,
+and **📸 Add a photo** once Supabase is connected (it's hidden while the app is in
+demo mode, because demo photos never leave the phone).
+
 ## Right now: demo mode
 
 With no Supabase keys in `src/config.ts`, everything stays **on the device**
@@ -22,7 +40,8 @@ With no Supabase keys in `src/config.ts`, everything stays **on the device**
 
 1. In the game: **📸 Add a photo** → pick a photo → send.
 2. Open `admin.html` in the same browser (locally `http://localhost:5173/admin.html`;
-   on the web `…/foto-fibber/admin.html`) → **Approve**.
+   on the web `…/foto-fibber/admin.html`; in the web game, Settings →
+   **🛡️ Review photos & reports**) → **Approve**.
 3. Back in the game, the photo is in the deck, credited "Submitted by …".
 
 ## Going live (about 15 minutes, free)
@@ -35,8 +54,9 @@ With no Supabase keys in `src/config.ts`, everything stays **on the device**
 4. **Project Settings → API**: copy the **Project URL** and the **anon public** key into
    `src/config.ts` → `community.supabaseUrl` / `community.supabaseAnonKey`.
    (The anon key is meant to be public; the security rules decide what it can do.)
-5. Rebuild and redeploy (push to `main` for the web; `npm run cap:sync` for the apps).
-6. Open `admin.html` → sign in → review.
+5. Rebuild and redeploy (push to `main` for the web and the moderation site;
+   `npm run cap:sync` for the apps).
+6. Open the moderation site (`…/foto-fibber/admin.html`) → sign in → review.
 
 What the security rules allow:
 

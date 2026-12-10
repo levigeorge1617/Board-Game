@@ -87,7 +87,7 @@ Apple requires a visible **Restore purchase** button. It's in Settings and on th
 ## A separate paid edition instead
 
 ```bash
-VITE_EDITION=paid npm run build && npx cap sync
+VITE_EDITION=paid npm run cap:sync
 ```
 
 That build never shows ads or purchase buttons. You'd publish it as a second app

@@ -48,6 +48,10 @@ const COLORS = ['#ff3d6e', '#19b36b', '#ffb020', '#2fa8ff', '#b04dff', '#ff7a1a'
 const SETUP_KEY = 'ff.setup';
 const SAVE_KEY = 'ff.game';
 const DEV = import.meta.env.DEV || /[?&]dev\b/.test(location.search);
+// The store apps only offer photo submissions once the online photo service is connected
+// (demo mode keeps photos on one device, which only makes sense in the web preview).
+// Moderation is never in the app: it's the admin.html website.
+const canSubmit = community.kind !== 'demo' || !isNative;
 let G: Game;
 
 const app = document.getElementById('app')!;
@@ -181,7 +185,7 @@ function menu() {
       </div>
       <div class="menu-foot">
         <button class="btn ghost" data-act="settings">⚙️ Settings</button>
-        <button class="btn ghost" data-act="submit">📸 Add a photo</button>
+        ${canSubmit ? `<button class="btn ghost" data-act="submit">📸 Add a photo</button>` : ''}
       </div>`,
     on: {
       setup: m => setup(m as Game['mode']),
@@ -312,9 +316,9 @@ function settingsScreen() {
       </section>
       <section><h3>Photos</h3>
         ${sw('communityPhotos', 'Player photos', 'Mix approved player-submitted photos into the deck')}
-        <button class="btn small" data-act="submit">📸 Submit a photo</button>
+        ${canSubmit ? `<button class="btn small" data-act="submit">📸 Submit a photo</button>` : ''}
         <div class="row"><button class="btn small" data-act="reseen">Reshuffle deck</button><button class="btn small" data-act="credits">Credits</button></div>
-        ${community.kind === 'demo' ? `<button class="btn small" data-act="review">🛡️ Review photos &amp; reports</button>
+        ${community.kind === 'demo' && !isNative ? `<button class="btn small" data-act="review">🛡️ Review photos &amp; reports</button>
           <p class="sub small left">Demo: the moderator page, for submissions and reports made on this device.</p>` : ''}
       </section>
       ${showAds ? `<section><h3>Ads</h3>
