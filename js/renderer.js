@@ -44,21 +44,24 @@ class Renderer {
 
         const size = this.state.cellSize;
 
-        // 1. Paint Tileset Floor Textures
-        const tilesetColors = {
+        // 1. Floors — flat color plus a light pattern per material so indoor
+        //    floors read as tile / planks / flagstone (matches the printed look)
+        const tilesetColors = (typeof FLOOR_COLORS !== 'undefined') ? FLOOR_COLORS : {
             'grass': '#345e37', 'mud': '#5c4033', 'path': '#7a6b58',
-            'tile': '#8b2500', 'wood': '#a0522d', 'stone': '#555555'
+            'tile': '#94442a', 'wood': '#9a5a32', 'stone': '#5b5e62'
         };
 
         for (let r = 0; r < this.state.rows; r++) {
             for (let c = 0; c < this.state.cols; c++) {
                 const terrainType = this.state.floors[`${c},${r}`];
+                const x = c * size, y = r * size;
                 if (terrainType && tilesetColors[terrainType]) {
                     ctx.fillStyle = tilesetColors[terrainType];
-                    ctx.fillRect(c * size, r * size, size, size);
+                    ctx.fillRect(x, y, size, size);
+                    this.floorPattern(ctx, terrainType, x, y, size, c, r);
                 } else {
                     ctx.fillStyle = '#161a1d';
-                    ctx.fillRect(c * size, r * size, size, size);
+                    ctx.fillRect(x, y, size, size);
                 }
             }
         }
@@ -167,6 +170,35 @@ class Renderer {
         ctx.restore();
 
         this.drawLabels();
+    }
+
+    // Light surface detail drawn over a floor square's base color.
+    floorPattern(ctx, type, x, y, size, c, r) {
+        ctx.save();
+        if (type === 'tile') {                       // 2x2 checker of square tiles
+            ctx.fillStyle = 'rgba(0,0,0,0.13)';
+            const h = size / 2;
+            if ((c + r) % 2 === 0) { ctx.fillRect(x, y, h, h); ctx.fillRect(x + h, y + h, h, h); }
+            else { ctx.fillRect(x + h, y, h, h); ctx.fillRect(x, y + h, h, h); }
+            ctx.strokeStyle = 'rgba(255,230,200,0.10)'; ctx.lineWidth = 1;
+            ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
+        } else if (type === 'wood') {                // planks with staggered butt joints
+            ctx.strokeStyle = 'rgba(40,20,5,0.35)'; ctx.lineWidth = 1; ctx.beginPath();
+            for (let i = 1; i < 4; i++) { const py = y + Math.round(i * size / 4) + 0.5; ctx.moveTo(x, py); ctx.lineTo(x + size, py); }
+            for (let i = 0; i < 4; i++) {
+                const jx = x + ((c * 3 + r * 5 + i * 7) % 4 + 0.5) * size / 4;
+                ctx.moveTo(jx, y + i * size / 4); ctx.lineTo(jx, y + (i + 1) * size / 4);
+            }
+            ctx.stroke();
+        } else if (type === 'stone') {               // offset flagstones
+            ctx.strokeStyle = 'rgba(0,0,0,0.30)'; ctx.lineWidth = 1.5; ctx.beginPath();
+            const h = size / 2, off = (r % 2) ? h / 2 : 0;
+            ctx.moveTo(x, y + h); ctx.lineTo(x + size, y + h);
+            ctx.moveTo(x + h - off, y); ctx.lineTo(x + h - off, y + h);
+            ctx.moveTo(x + h / 2 + off, y + h); ctx.lineTo(x + h / 2 + off, y + size);
+            ctx.stroke();
+        }
+        ctx.restore();
     }
 
     // Where the column numbers / row letters sit on screen. Each set follows the

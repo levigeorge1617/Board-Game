@@ -48,9 +48,9 @@ hr { border: 0; border-top: 1px solid #444; margin: 4px 0; }
 #tool-floor-grass::before { background: #345e37; }
 #tool-floor-mud::before   { background: #5c4033; }
 #tool-floor-path::before  { background: #7a6b58; }
-#tool-floor-tile::before  { background: #8b2500; }
-#tool-floor-wood::before  { background: #a0522d; }
-#tool-floor-stone::before { background: #555555; }
+#tool-floor-tile::before  { background: #94442a; }
+#tool-floor-wood::before  { background: #9a5a32; }
+#tool-floor-stone::before { background: #5b5e62; }
 
 #tool-bucket-fill { background: #bc2bba !important; color: #fff !important; font-weight: bold; }
 
@@ -656,3 +656,14 @@ button:disabled, .ph-btn:disabled { opacity: .45; cursor: not-allowed; }
 .ph-team { padding: 2px; gap: 4px; }
 .ph-team .ph-chip { padding: 5px 8px; gap: 5px; }
 .ph-vs { padding: 0 3px; }
+
+/* prefab buildings shelf (Board mode) */
+.prefab-shelf { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.prefab-item { display: flex; flex-direction: column; align-items: center; gap: 3px; background: #333; border: 1px solid #4a4a4a;
+    border-radius: 6px; padding: 7px 4px 6px; cursor: pointer; color: #fff; }
+.prefab-item:hover { background: #3d3d3d; border-color: #007acc; }
+.prefab-item.selected { background: #0d4b73; border-color: #00ccff; box-shadow: 0 0 0 1px #00ccff; }
+.prefab-pic { height: 64px; display: flex; align-items: center; justify-content: center; }
+.prefab-thumb { display: block; max-height: 64px; width: auto; }
+.prefab-name { font-size: 12px; font-weight: bold; }
+.prefab-meta { font-size: 10px; color: #9aa7b5; }

@@ -119,6 +119,12 @@ Anything that occupies a space on the board is considered an object. This includ
 
  
 
+Heroes' turn:
+
+All heroes draw a card. Then each hero takes their turn — rolling their dice, moving, acting and playing cards — one hero at a time, in any order the team chooses. Talk it over: who goes first can matter (open a path, clear a minion, heal before someone steps into the open). A hero who has finished can't act again until the next heroes' turn.
+
+
+
 Monster's turn:
 
 Draw a card to start the turn, then take any of these actions, in any order (some more than once — read the monster's card):

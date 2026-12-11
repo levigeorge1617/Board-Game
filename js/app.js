@@ -115,6 +115,16 @@ class AppController {
         }
     }
 
+    // Arm a prefab building for stamping (a fresh copy, so rotate/flip never
+    // change the built-in definition).
+    selectPrefab(id) {
+        if (this.appMode !== 'design' || typeof PREFAB_BUILDINGS === 'undefined') return;
+        const p = PREFAB_BUILDINGS.find(b => b.id === id); if (!p) return;
+        this.activeTemplate = JSON.parse(JSON.stringify({ edges: p.edges, floors: p.floors, width: p.width, height: p.height }));
+        this.currentTool = 'stamp';
+        this.ui.setActiveTool('stamp');
+    }
+
     rotateTemplate() {
         if (!this.activeTemplate) return;
         let newEdges = {}; let newFloors = {};

@@ -502,7 +502,7 @@ class PlayController {
                 `<div class="ph-seats">${chips}</div>` +
                 `<div class="ph-bar-ctl">` +
                     scoreChip +
-                    `<button id="ph-next" class="ph-btn ${heroesTurn ? 'ph-turn-hero' : 'ph-turn-mon'}" title="${esc(heroesTurn ? 'Heroes\' turn: every hero draws a card, then moves & acts with their dice (attack costs an action). Flee to safety if struck. Tap to end the turn.' : 'Monster\'s turn: draw a card, then in any order — roll the grid to attack (sight), move to attack (reach), and use abilities. Tap to end the turn.')}">${heroesTurn ? "Heroes'" : "Monster's"} turn ▸ end</button>` +
+                    `<button id="ph-next" class="ph-btn ${heroesTurn ? 'ph-turn-hero' : 'ph-turn-mon'}" title="${esc(heroesTurn ? 'Heroes\' turn: every hero draws a card, then the heroes take their turns one at a time, in any order the team chooses — move & act with your dice (attack costs an action). Flee to safety if struck. Tap when every hero is done.' : 'Monster\'s turn: draw a card, then in any order — roll the grid to attack (sight), move to attack (reach), and use abilities. Tap to end the turn.')}">${heroesTurn ? "Heroes'" : "Monster's"} turn ▸ end</button>` +
                     `<div class="ph-more-wrap">` +
                         `<button id="ph-more" class="ph-btn" title="Table options">⋯</button>` +
                         `<div id="ph-more-menu" class="ph-more-menu" style="display:none">` +
