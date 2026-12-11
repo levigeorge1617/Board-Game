@@ -74,7 +74,7 @@ During the setup of the game, the monster player rolls the objective dice and pl
 
 x◆: this icon means it can be done every turn, once the objective count requirement has been reached. 
 
-X◇: this icon means it can be done only once, and triggers once the objective county requirement has been reached. 
+X◇: this icon means it can be done only once, and triggers once the objective count requirement has been reached. A MONSTER's ◇ trigger happens at the start of the monster's next turn, so the heroes always get one turn to react (hide, revive, or win first by taking the last objective). A hero's ◇ happens right away. 
 
  
 
@@ -89,6 +89,8 @@ Board:
 The board consists of a number / letter grid. A1 is considered the first space, A2 is the second space. The recommended board is a 36 x 24 city (columns 1-36, rows A-X, the size of a standard battle mat) with 8-12 buildings. 
 
  
+
+Rolling the grid with real dice: a 36 x 24 board doesn't fit one die, so roll two. COLUMN: roll a d6 for the block of six columns (1 = columns 1-6, 2 = 7-12 ... 6 = 31-36) and a d6 for the column inside that block. ROW: roll a d4 for the block of six rows (1 = A-F, 2 = G-L, 3 = M-R, 4 = S-X) and a d6 for the row inside it. Every square is equally likely. The app rolls this for you.
 
 Buildings are placed on the board by the player controlling the monster. 
 
@@ -105,9 +107,11 @@ Heroes: Collect all Objective dice. Use 8 objective dice (the ability ladders to
 
 Collecting Objectives: 
 
-To collect an objective, the hero must be standing next to the objective and have line of sight of it(unless an ability says otherwise). 
+To collect an objective, the hero must be standing next to the objective (diagonals count) and have line of sight of it (unless an ability says otherwise). 
 
 Use action☼ dice rolls to reduce the objective to zero. When it reaches zero, collect the objective for the team and remove it from the board. 
+
+An objective that is moved (by Wyht, a card or an ability) keeps its current value. An objective's value can never go above 6. 
 
  
  
@@ -131,12 +135,17 @@ Draw a card to start the turn, then take any of these actions, in any order (som
 
 - Play monster cards.
 - GRID-ROLL ATTACK: roll the grid to drop the monster on a random square, then Strike every hero it now SEES (within its sight, along a clear line). This is the monster's dangerous ranged attack. When you roll the grid, the monster CHOOSES one axis — a row or a column — and the other is rolled at random; some monsters roll BOTH at random (see their card).
-- MOVE and attack: slide or step the monster across the board; if it ends with a hero within its REACH, it may Strike that hero. (Some monsters also apply their reach to a grid-roll landing.)
+- MOVE and attack: move the monster up to the roll of its monster die (d6), unless its card gives it a different move (Ghathag stalks 3 or 5; The Fog rolls its own die); if it ends with a hero within its REACH, it may Strike that hero. (Some monsters also apply their reach to a grid-roll landing.)
 - Use its abilities (summon minions, place barriers, buffs, and so on).
 
 Grid-roll attacks reach as far as the monster's SIGHT; move attacks reach as far as its REACH — both use the same combat (below). Monsters grow stronger as objectives are collected: more grid rolls, more moves, or bigger sight/reach (see each monster's x◆ line).
 
-If a grid roll or a move lands the monster on a hero or pet, that piece dies and leaves a grave; the monster takes any adjacent space. If the monster enters a building a hero is in, that hero may immediately step 1 space away (2 for the Scout or Thief).
+Where the monster lands:
+- On a HERO or PET: that piece dies and leaves a gravestone. The monster takes the nearest free space (its choice if tied).
+- On anything else (a minion, objective, barrier or gravestone): nothing happens to that piece; the monster takes the nearest free space.
+- INSIDE A BUILDING: that counts as entering it, so every hero inside may immediately step 1 space away (2 for the Scout or Thief). A monster that can't enter buildings (Ghathag) takes the nearest free space outside instead.
+
+Ghathag and The Fog can't pass through doors (they can't enter buildings), and no pushed monster ever goes through a door.
 
 
 
@@ -180,7 +189,7 @@ The revived hero may take their turn this round, but can only use their movement
 
 Minions:  
 
-Minions are placed on board randomly. To summon a minion the monster rolls the minions action dice☼, this is its health.   
+Minions are placed on board randomly: roll the grid for each one; if that square is taken, use the nearest free space (monster's choice if tied). To summon a minion the monster rolls the minions action dice☼, this is its health. If there are no minion dice left in the box, no more minions can be summoned.   
 
 The monster uses an action dice☼ to move the minions. This can be divided between multiple minions. A minion sees (and strikes) only as far as its REACH — 1 space by default, counted as a square so diagonals count, more if the monster buffs it. On the monster's turn, minions can be moved to engage a hero for combat.
 
@@ -201,7 +210,7 @@ Every fighter — hero, monster, clone, minion, pet, barrier — has an ATTACK �
 When does a fight happen? Only these ways:
 
 1. A HERO ATTACKS. Costs 1 action☼. Target: any enemy piece within the hero's REACH (monster, clone, minion, barrier). Heroes don't need line of sight.
-2. The MONSTER GRID-ROLLS. It lands, then fights EVERY hero it SEES (within its sight, along a clear line) — one fight per hero, in the order the monster chooses, rolling fresh dice each time. Maraurn'Zol also fights every hero within her blast radius.
+2. The MONSTER GRID-ROLLS. It lands, then fights EVERY hero it SEES (within its sight, along a clear line) — one fight per hero, in the order the monster chooses, rolling fresh dice each time. Maraurn'Zol also fights every hero within her blast radius. Each hero fights at most ONCE per landing, even if it is both seen and inside the blast. The monster picks all its targets the moment it lands; a hero who flees between fights doesn't change who else gets hit.
 3. The MONSTER MOVES. At the end of a move it may fight ONE hero within its REACH. The Fog instead fights EVERY hero inside its cloud.
 4. A MINION or PET moves. At the end of its move it may fight one enemy within its reach.
 
@@ -213,7 +222,7 @@ How one fight resolves — one roll each, never repeated:
 2. Roll together: the attacker rolls its Attack dice, the defender rolls its Defense dice. Add flat skulls/shields (for example the Paladin's +1🛡).
 3. The attacker's skulls minus the defender's shields = hits on the defender.
 4. The defender hits back ONLY if the attacker is within the defender's REACH: the defender's skulls minus the attacker's shields = hits on the attacker. Out-reach your target and you are safe.
-5. Each hit: a hero, minion, pet or barrier loses 1 life. A MONSTER or clone can't be hurt — it is PUSHED 1 space per hit, straight away from the attacker (it stops at walls and pieces).
+5. Each hit: a hero, minion, pet or barrier loses 1 life. A MONSTER or clone can't be hurt — it is PUSHED 1 space per hit, straight away from the attacker. A push stops early at a wall, a door, the board edge or any piece or object.
 6. A hero who was attacked may FLEE: every spare shield is a step away (below).
 
 At 0 life a hero becomes a gravestone; a minion, pet or barrier is removed.
@@ -230,7 +239,8 @@ Whenever a hero is attacked, its Defense roll does double duty: shields block hi
 
 - Count your shields beyond what you needed to block the attacker's skulls. Each spare shield = move 1 space, right now, before anything else happens.
 - The Scout and Thief are nimble: they always get 1 extra step.
-- Flee steps are free (no Movement֍), follow normal movement (walls block, doors are open), and can be shorter than allowed.
+- Flee steps are free (no Movement֍, and no action to go through a door), follow normal movement (walls block, doors are open, pieces block), and can be shorter than allowed. With nowhere free to step, you stay put.
+- Fleeing never costs life: you can't trade wounds for extra steps.
 
 Example: the monster rolls 2 skulls; the Paladin shows 3 shields + his 1 flat shield = 4. He blocks both skulls and has 2 spare shields, so he may step 2 spaces away — around a corner, out of sight.
 
@@ -273,9 +283,11 @@ At the start of the monster's turn, it draws a card from the monster draw pile.
 
  
 
-Hero's Cards can be used at any time during the hero's turn. 
+Hero's Cards can be used at any time during the hero's turn. The one exception is Counter Spell: play it on the monster's turn, the moment the monster plays a card. 
 
 Monster's Cards can be used during the monster's turn before moving. 
+
+Effects that last "until your next turn" or until your "next defense" (Iron Skin, Brace, Guardian's Vow, Thick Hide, Carapace) carry through the other side's turn; that's when they matter. Everything else ends with the turn it was played in. 
 
  
 

@@ -126,14 +126,28 @@
         const baseShield = (c.baseShield || 0) + (ent.autoShield || 0);
         return { attack: Math.max(0, attack), defense: Math.max(0, defense), reach: Math.max(1, reach), baseAttack, baseShield };
     }
-    function pushAway(mon, from, n, cols, rows) {
+    // Push a monster/clone n squares straight away from `from`. It stops at the
+    // board edge, at any wall or door (a pushed monster never enters or leaves a
+    // building), and at any piece or object in the way.
+    function pushAway(s, mon, from, n, cols, rows) {
         if (mon.x == null || from.x == null) return 0;
         let dx = Math.sign(mon.x - from.x), dy = Math.sign(mon.y - from.y);
         if (dx === 0 && dy === 0) dx = 1;
+        const b = s.board || {}, edges = b.edges || {};
+        const ev = (x, y, side) => { const e = edges[x + ',' + y]; return (e && e[side]) || 0; };
+        const wallBetween = (x, y, nx, ny) => nx === x + 1 ? ev(nx, y, 'left') : nx === x - 1 ? ev(x, y, 'left')
+            : ny === y + 1 ? ev(x, ny, 'top') : ny === y - 1 ? ev(x, y, 'top') : 0;
+        const stepBlocked = (x, y, nx, ny) => (nx !== x && ny !== y)
+            ? ((wallBetween(x, y, nx, y) || wallBetween(nx, y, nx, ny)) && (wallBetween(x, y, x, ny) || wallBetween(x, ny, nx, ny)))
+            : !!wallBetween(x, y, nx, ny);
+        const taken = (x, y) => (b.tokens || []).some(t => t.x === x && t.y === y) ||
+            (s.seats || []).some(e => e !== mon && e.x === x && e.y === y) ||      // heroes and gravestones
+            (s.minions || []).some(m => m !== mon && m.x === x && m.y === y);
         let moved = 0;
         for (let i = 0; i < n; i++) {
             const nx = mon.x + dx, ny = mon.y + dy;
             if (nx < 0 || ny < 0 || (cols && nx >= cols) || (rows && ny >= rows)) break;
+            if (stepBlocked(mon.x, mon.y, nx, ny) || taken(nx, ny)) break;
             mon.x = nx; mon.y = ny; moved++;
         }
         return moved;
@@ -328,8 +342,16 @@
             case 'SET_PHASE': {
                 s.phase = a.phase === 'monster' ? 'monster' : 'heroes';
                 (s.seats || []).forEach(seat => { if (seat.formTemp) { seat.form = null; seat.formTemp = false; } });
-                // "one turn only" modifiers (once/turn) expire at the turn boundary; persistent stay
-                (s.seats || []).concat(s.minions || []).forEach(e => { if (e.mods) e.mods = e.mods.filter(m => m.duration === 'persist'); });
+                // Modifiers expire when their OWNER's next turn starts. Defensive ones
+                // (Brace, Iron Skin, Thick Hide…) are played on your own turn but only
+                // matter on the other side's turn, so they survive the hand-over; the
+                // rest (roll boosts, attack dice) end with the turn they were played in.
+                const sideOf = e => (e.kind === 'hero' || e.side === 'hero' || e.pet) ? 'heroes' : 'monster';
+                (s.seats || []).concat(s.minions || []).forEach(e => {
+                    if (!e.mods) return;
+                    const ownTurnStarts = sideOf(e) === s.phase;
+                    e.mods = e.mods.filter(m => m.duration === 'persist' || (!ownTurnStarts && m.scope === 'defense'));
+                });
                 logEvent(s, null, s.phase === 'heroes' ? "Heroes' turn" : "Monster's turn");
                 break;
             }
@@ -502,7 +524,7 @@
                 const applyWounds = (target, from, wounds) => {
                     if (wounds <= 0) return 0;
                     // the monster — and Maraurn'Zol's clone — can't be killed; heroes shove them back
-                    if (target.kind === 'monster' || target.clone) return pushAway(target, from, wounds, a.cols, a.rows);
+                    if (target.kind === 'monster' || target.clone) return pushAway(s, target, from, wounds, a.cols, a.rows);
                     target.hp = Math.max(0, (target.hp || 0) - wounds);
                     if (target.hp <= 0 && !target.dead) die(s, target, data);
                     return 0;

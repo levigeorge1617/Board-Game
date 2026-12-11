@@ -388,7 +388,7 @@ window.GAME_DATA = {
     {
       "id": "wyhtthetrickster",
       "name": "Wyht, the Trickster",
-      "abilities": "A trickster who wins by disruption, not damage. On a GRID ROLL she CHOOSES a row or a column and rolls the other, blinking into position; a hero she passes in her sight (5) takes a weak hit (⚔2).\n\nx◆: +1 grid roll for every 3 objectives.\n2◆: Relocate any 1 objective to a space you choose.\n4◆: Every hero discards 1 card — or one hero of your choice discards 2.\n6◆: Draw 2 monster cards, OR one hero of your choice discards down to 4 cards.\n7◆: Swap the positions of two objectives, or add +1 to one objective's value.\n\nWyht draws an extra card whenever she draws.",
+      "abilities": "A trickster who wins by disruption, not damage. On a GRID ROLL she CHOOSES a row or a column and rolls the other, blinking into position; a hero she passes in her sight (5) takes a weak hit (⚔2).\n\nx◆: +1 grid roll for every 3 objectives.\n2◆: Relocate any 1 objective to a space you choose.\n4◆: Every hero discards 1 card — or one hero of your choice discards 2.\n6◆: Draw 2 monster cards, OR one hero of your choice discards down to 4 cards.\n7◆: Swap the positions of two objectives, or add +1 to one objective's value (max 6).\n\nWyht draws an extra card whenever she draws.",
       "objectiveAbilities": "1◇: Add 1 objective to the board (raises the heroes' goal).\n3◇: Randomly relocate ALL objectives.\n5◇: Add 1 objective to the board.\n7◇: Choose a hero — they die.",
       "element": "Mind",
       "art": "players/bad1.jpg",
@@ -540,7 +540,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 4,
       "cost": "0",
-      "text": "+2 defense dice on your next defense this turn.",
+      "text": "+2 defense dice on your next defense before your next turn.",
       "art": "",
       "effect": {
         "defenseDice": 2,
@@ -604,7 +604,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 4,
       "cost": "3☼",
-      "text": "Revive a dead hero to 4 life. It may move this turn but not use action dice.",
+      "text": "Revive a dead hero whose gravestone is next to you, at 4 life. It may move this turn but not use action dice.",
       "art": "cards/revive.png"
     },
     {
@@ -736,7 +736,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 3,
       "cost": "1☼",
-      "text": "An ally within 1 space rolls +2 defense dice on their next defense.",
+      "text": "An ally within 1 space rolls +2 defense dice on their next defense before your next turn.",
       "art": ""
     },
     {
@@ -747,7 +747,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 3,
       "cost": "3☼",
-      "text": "Negate the effects of any one card the monster plays this turn.",
+      "text": "Play this on the monster's turn, the moment it plays a card: negate that card's effects.",
       "art": "cards/aid.png"
     },
     {
@@ -812,7 +812,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 3,
       "cost": "0",
-      "text": "This turn the monster is hard to shove: +2 defense dice whenever it is attacked.",
+      "text": "Until your next turn the monster is hard to shove: +2 defense dice whenever it is attacked.",
       "art": "",
       "effect": {
         "defenseDice": 2,
@@ -828,7 +828,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 2,
       "cost": "3☼",
-      "text": "This turn the monster is almost unmovable: +3 defense dice whenever it is attacked.",
+      "text": "Until your next turn the monster is almost unmovable: +3 defense dice whenever it is attacked.",
       "art": "",
       "effect": {
         "defenseDice": 3,
@@ -915,7 +915,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 4,
       "cost": "0",
-      "text": "Your next grid roll this turn: place the monster EXACTLY — choose both the column and the row instead of rolling.",
+      "text": "Your next grid roll this turn: place the monster EXACTLY — choose both the column and the row instead of rolling. You can't choose a square that has a piece on it.",
       "art": "cards/surprise.png"
     },
     {
@@ -970,7 +970,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 3,
       "cost": "2☼",
-      "text": "Place a 2-life barrier (2x1). It blocks movement and line of sight.",
+      "text": "Place two barriers side by side (2 life each). They block movement and line of sight.",
       "art": ""
     },
     {
@@ -981,7 +981,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 3,
       "cost": "0",
-      "text": "Lock a building door; place a key on a random space. Heroes must carry the key to the door and spend an action to unlock it.",
+      "text": "Lock a building door (not on a building a hero is inside); place a key on a random space. Heroes must carry the key to the door and spend an action to unlock it.",
       "art": "cards/doors.png"
     },
     {
