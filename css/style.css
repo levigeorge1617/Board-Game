@@ -639,3 +639,20 @@ button:disabled, .ph-btn:disabled { opacity: .45; cursor: not-allowed; }
 @media (max-width: 680px) {
     .ph-sheet { height: calc(100% - 4px); }
 }
+
+/* 1 vs 5: hero team and monster grouped, with a VS divider */
+.ph-team { display: flex; gap: 6px; padding: 3px; border-radius: 9px; border: 1px solid transparent; flex: 0 0 auto; }
+.ph-team.turn { background: rgba(224,168,0,.07); border-color: rgba(224,168,0,.35); }
+.ph-team .ph-chip.active { box-shadow: none; }          /* the team outline shows whose turn it is */
+.ph-vs { align-self: center; flex: 0 0 auto; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #e05a6a;
+    padding: 0 2px; text-shadow: 0 1px 2px #000; }
+.ph-chip-mon { background: #2a1418; border-color: #5c2028; }
+.ph-chip-mon:hover { background: #361a20; }
+.ph-chip-mon .ph-chip-name { font-weight: 700; }
+.ph-welcome-sub { display: block; margin-top: 2px; font-size: 11px; font-weight: 700; letter-spacing: 2px; color: #e05a6a; }
+@media (max-width: 820px) { .ph-team { padding: 2px; gap: 4px; } }
+/* keep the grouped seat bar on one row on desktop */
+.ph-seats { gap: 4px; }
+.ph-team { padding: 2px; gap: 4px; }
+.ph-team .ph-chip { padding: 5px 8px; gap: 5px; }
+.ph-vs { padding: 0 3px; }

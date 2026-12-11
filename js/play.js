@@ -445,8 +445,8 @@ class PlayController {
         const online = this.gs.status === 'online';
         document.getElementById('ph-roster').innerHTML =
             `<div class="ph-bar"><div class="ph-seats"></div><div class="ph-bar-ctl">${this.onlineControl()}</div></div>` +
-            `<div class="ph-welcome"><b>Game table</b>` +
-            `<p>${online ? 'Connected — anyone in this room can deal.' : 'Play solo/hotseat here, or go online for cross-device play.'}<br>Deal the decks and seat the 5 heroes + monster.</p>` +
+            `<div class="ph-welcome"><b>Heroes vs Monster</b><span class="ph-welcome-sub">1 vs 5</span>` +
+            `<p>${online ? 'Connected — anyone in this room can deal.' : 'Play solo/hotseat here, or go online for cross-device play.'}<br>5 heroes team up against 1 monster. Deal the decks to seat everyone.</p>` +
             `<button id="ph-new" class="ph-btn ph-btn-go">Deal &amp; start</button></div>`;
         ['ph-hand', 'ph-played', 'ph-log'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
         this._clearSidebarDynamic();   // keep the sidebar scaffold (and dice tray) intact
@@ -471,15 +471,20 @@ class PlayController {
     renderRoster() {
         const s = this.gs.state;
         const heroesTurn = s.phase !== 'monster';
-        const chips = s.seats.map(seat => {
+        // 1 vs 5: the hero team on the left, a VS divider, then the monster
+        const chip = seat => {
             const active = ((seat.kind === 'monster') ? !heroesTurn : heroesTurn) ? ' active' : '';
             const mine = seat.id === this.gs.mySeatId ? ' mine' : '';
-            const col = PH_COLOR[seat.color] || '#888';
-            return `<button class="ph-chip${active}${mine}" data-seat="${seat.id}" style="--c:${col}">` +
+            const mon = seat.kind === 'monster';
+            const col = mon ? '#d0344a' : (PH_COLOR[seat.color] || '#888');   // brighter red than the piece color so the chip reads
+            return `<button class="ph-chip${active}${mine}${mon ? ' ph-chip-mon' : ''}" data-seat="${seat.id}" style="--c:${col}">` +
                 `<span class="ph-chip-dot"></span>` +
                 `<span class="ph-chip-name">${esc(seat.label)}</span>` +
                 `<span class="ph-chip-count" title="${seat.hand.length} card${seat.hand.length === 1 ? '' : 's'} in hand">${seat.hand.length}${ICON_CARD}</span></button>`;
-        }).join('');
+        };
+        const heroSeats = s.seats.filter(x => x.kind !== 'monster'), monSeats = s.seats.filter(x => x.kind === 'monster');
+        const chips = `<span class="ph-team ph-team-hero${heroesTurn ? ' turn' : ''}" title="The heroes — ${heroSeats.length} working as a team">${heroSeats.map(chip).join('')}</span>` +
+            (monSeats.length ? `<span class="ph-vs">VS</span><span class="ph-team ph-team-mon${heroesTurn ? '' : ' turn'}" title="The monster — one player against the heroes">${monSeats.map(chip).join('')}</span>` : '');
         const sc = s.score || { collected: 0, goal: 0 };
         const nu = this.nextUnlock(sc.collected);
         const schedule = 'Objective escalation — every hero: draw a card at 2, 5, 6 · ֍ bonus die at 4 · ☼ bonus die at 7. Monsters also grow (more grid rolls / moves / reach — see the monster sheet).';
