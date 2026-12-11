@@ -290,7 +290,7 @@ textarea.dz-input { resize: vertical; line-height: 1.5; }
 .ph-cards.hidden { filter: blur(16px); pointer-events: none; user-select: none; }
 .ph-card { flex: 0 0 auto; width: 158px; background: #26292c; border: 1px solid #3a3f43; border-radius: 8px; overflow: hidden; }
 .ph-cardface.blk { border-top: 3px solid #b02a2a; } .ph-cardface.wht { border-top: 3px solid #dcdcdc; }
-.ph-cf-art { width: 100%; height: 82px; overflow: hidden; background: #15181a; }          /* landscape crop */
+.ph-cf-art { width: 100%; height: 70px; overflow: hidden; background: #15181a; }          /* landscape crop */
 .ph-cf-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
 .ph-noart { display: flex; align-items: center; justify-content: center; height: 100%; color: #556; font-size: 11px; padding: 4px; text-align: center; }
 .ph-cf-info { padding: 6px 8px; }
@@ -377,7 +377,7 @@ textarea.dz-input { resize: vertical; line-height: 1.5; }
 .ph-tray-sec.collapsed .ph-tray-toggle { transform: rotate(-90deg); }
 
 /* dice tray now docked in the sidebar (override old board-overlay rules) */
-#ph-tray-host { position: relative; width: 100%; height: 200px; border-radius: 10px; overflow: hidden;
+#ph-tray-host { position: relative; width: 100%; height: 160px; border-radius: 10px; overflow: hidden;
     background: radial-gradient(ellipse at center, #1c2733cc, #0c0e10ee); border: 1px solid #2a2f33; }
 .ph-tray { position: static; width: 100%; height: 100%; inset: auto; box-shadow: none; pointer-events: auto; }
 .ph-tray canvas { width: 100% !important; height: 100% !important; display: block; }
@@ -667,3 +667,60 @@ button:disabled, .ph-btn:disabled { opacity: .45; cursor: not-allowed; }
 .prefab-thumb { display: block; max-height: 64px; width: auto; }
 .prefab-name { font-size: 12px; font-weight: bold; }
 .prefab-meta { font-size: 10px; color: #9aa7b5; }
+
+/* ============================================================
+   DECLUTTER PASS — show what you need to act; reference on demand
+   ============================================================ */
+/* play-mode sidebar: tokens become one compact row, the how-to line is a tooltip */
+body[data-mode="play"] #board-tools > hr:first-child { display: none; }
+body[data-mode="play"] #board-tools > h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: #8a95a0; margin: 4px 0 5px; }
+body[data-mode="play"] #board-tools > .palette-hint { display: none; }
+body[data-mode="play"] .palette-shelf { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+body[data-mode="play"] .palette-item { flex-direction: column; gap: 2px; padding: 5px 2px; font-size: 9.5px; text-align: center; justify-content: center; line-height: 1.1; }
+
+/* character sheet: smaller portrait, header holds the Range button */
+@media (min-width: 681px) { .ph-sheet-art { width: 36%; min-width: 180px; } }
+.ph-sheet-top .ph-dcol { max-width: 240px; }
+.ph-sheet-head .ph-los-btn { margin-left: auto; padding: 4px 10px; font-size: 11px; }
+.ph-sheet-top { padding-bottom: 10px; }
+.ph-hp-dmgset { display: inline-flex; gap: 4px; align-items: center; }
+.ph-hp-dmgset .ph-hp-amt { width: 42px; }
+.ph-hp-row .ph-kill { margin-left: auto; }
+
+/* ability text: upright and readable; very long notes clamp to 3 lines (tap to open) */
+.ph-lad-note { font-style: normal; color: #c3ccd4; }
+.ph-lad-note.long { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; position: relative; }
+.ph-lad-note.long::after { content: 'more'; position: absolute; right: 6px; bottom: 3px; padding-left: 26px; font-size: 10px; font-weight: 700; color: #00ccff;
+    background: linear-gradient(90deg, transparent, #121518 22px); }
+#ph-pop.notes-open .ph-lad-note.long { display: block; -webkit-line-clamp: unset; line-clamp: unset; }
+#ph-pop.notes-open .ph-lad-note.long::after { content: none; }
+/* locked rungs past the next unlock fold away */
+.ph-lad.far { display: none; }
+#ph-pop.lad-all .ph-lad.far { display: flex; }
+.ph-lad-more { align-self: flex-start; background: none; border: none; color: #7f8b96; font-size: 10.5px; padding: 2px 6px; cursor: pointer; }
+.ph-lad-more:hover { color: #00ccff; }
+.ph-lm-less, #ph-pop.lad-all .ph-lm-more { display: none; }
+#ph-pop.lad-all .ph-lm-less { display: inline; }
+
+/* hand cards with no art: no blank picture box, just the text */
+.ph-cardface.noart .ph-cf-info { padding-top: 8px; }
+.ph-cardface.noart .ph-cf-text { max-height: 120px; }
+
+/* phones: the portrait peeks in at the top instead of filling the first screen,
+   and the sheet's dice bar is tighter */
+@media (max-width: 680px) {
+    .ph-sheet-scrim { height: 34%; }
+    .ph-sheet-head > span { display: none; }                    /* "RED"/"FIRE" tag: the border colour says it */
+    .ph-sheet-head .ph-los-txt { display: none; }
+    .ph-sheet-head .ph-cc-choose { max-width: 46vw; }
+    .ph-sheet-top { padding: 10px 44px 8px 12px; }
+    .ph-sheet-head { margin-bottom: 6px; gap: 8px; }
+    .ph-sheet-head h3 { font-size: 18px; }
+    .ph-sheet-top .ph-dicebar { gap: 5px; }
+    .ph-sheet-top .ph-dcol { padding: 4px; gap: 4px; }
+    .ph-sheet-top .ph-dhead, .ph-sheet-top .ph-dhead-s { padding: 3px 2px; }
+    .ph-sheet-top .ph-die-btn { padding: 3px 4px; }
+    .ph-sheet-top .ph-die-btn .ph-die-img { width: 22px; height: 22px; }
+    .ph-sheet-top .ph-dcol-bonus .ph-dset { flex-wrap: nowrap; }
+    .ph-cf-art { height: 64px; }
+}

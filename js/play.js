@@ -88,7 +88,14 @@ class PlayController {
             '<div id="ph-played"></div>' +
             '<div id="ph-hand" class="ph-hand"></div>' +
             '<div id="ph-pop" class="ph-pop" style="display:none;"></div>';
-        hud.addEventListener('click', (e) => { if (e.target.id === 'ph-pop') this.closePopover(); });
+        hud.addEventListener('click', (e) => {
+            if (e.target.id === 'ph-pop') return this.closePopover();
+            // sheet reading aids: the toggles live on #ph-pop itself, so they
+            // survive the sheet re-rendering on every state change
+            const pop = document.getElementById('ph-pop');
+            if (e.target.closest('.ph-lad-more')) pop.classList.toggle('lad-all');
+            else if (e.target.closest('.ph-lad-note.long')) pop.classList.toggle('notes-open');
+        });
     }
 
     // Build the persistent left-sidebar tray scaffold ONCE. It is never wiped by
@@ -317,7 +324,7 @@ class PlayController {
     renderDiceSection() {
         const wrap = document.getElementById('ph-sec-dice'); if (!wrap) return;
         const seat = this.gs.seat(this.gs.mySeatId);
-        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Pick your seat in the ⋯ menu (top bar) to roll here.</p>'; return; }
+        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Pick a seat in the ⋯ menu to roll.</p>'; return; }
         const ch = this.gs.character(seat);
         let html = `<div class="ph-side-seat" style="--c:${PH_COLOR[seat.color] || '#888'}">${esc(seat.label)}</div>`;
         html += this.diceBar(seat, ch, false);
@@ -352,13 +359,12 @@ class PlayController {
     renderCombatSection() {
         const wrap = document.getElementById('ph-sec-combat'); if (!wrap) return;
         const seat = this.gs.seat(this.gs.mySeatId);
-        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Pick your seat in the ⋯ menu (top bar) to attack.</p>'; return; }
+        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Pick a seat in the ⋯ menu to attack.</p>'; return; }
         const st = this.effectiveCombat(seat);
         const base = (st.baseAttack ? ` · +${st.baseAttack}☠` : '') + (st.baseShield ? ` · +${st.baseShield}🛡` : '');
         wrap.innerHTML =
-            `<div class="ph-side-seat" style="--c:${PH_COLOR[seat.color] || '#888'}">⚔ ${st.attack} / 🛡 ${st.defense}${symbolize(base)} · reach ${st.reach}</div>` +
-            this.strikeToggleHtml(seat) + this.attackRow(seat) +
-            `<div class="ph-muted" style="font-size:10px;margin-top:5px;">Both sides roll; skulls beat shields. You strike back only if the attacker is within your reach.</div>`;
+            `<div class="ph-side-seat" style="--c:${PH_COLOR[seat.color] || '#888'}" title="Both sides roll; skulls beat shields. You strike back only if the attacker is within your reach.">⚔ ${st.attack} / 🛡 ${st.defense}${symbolize(base)} · reach ${st.reach}</div>` +
+            this.strikeToggleHtml(seat) + this.attackRow(seat);
         this.wireStrikeToggle(wrap);
         const go = wrap.querySelector('.ph-atk-go');
         if (go) go.onclick = () => { const t = wrap.querySelector('.ph-atk-target'); if (t && t.value) this.attackWith(seat.id, t.value); };
@@ -377,15 +383,16 @@ class PlayController {
                 ` title="${locked ? 'Unlocks at ' + unlockAt + ' objectives' : 'Roll ' + d.key + ' (d' + d.die + ')'}">` +
                 this.dieFace(d.die) + `<span class="ph-die-k">${icon(d.label)}${locked ? ' 🔒' : ''}</span></button>`;
         };
-        const setA = dice.filter(d => d.grp === 'a').map(d => dbtn(d)).join('') || '<span class="ph-muted ph-die-none">—</span>';
-        const setM = dice.filter(d => d.grp === 'm').map(d => dbtn(d)).join('') || '<span class="ph-muted ph-die-none">—</span>';
+        const setA = dice.filter(d => d.grp === 'a').map(d => dbtn(d)).join('');
+        const setM = dice.filter(d => d.grp === 'm').map(d => dbtn(d)).join('');
         const ba = find('ba'), bm = find('bm');
-        const setB = (ba || bm) ? (dbtn(ba, score < 7, 7) + dbtn(bm, score < 4, 4)) : '<span class="ph-muted ph-die-none">—</span>';
+        const setB = (ba || bm) ? (dbtn(ba, score < 7, 7) + dbtn(bm, score < 4, 4)) : '';
         const head = (grp, label) => `<button class="ph-dhead" data-grp="${grp}">${icon(label)}</button>`;
+        // a column with no dice (e.g. a monster's bonus/move) is left out, not shown as "—"
         return `<div class="ph-dicebar${vertical ? ' vert' : ''}">` +
-            `<div class="ph-dcol">${head('a', 'Action ☼')}<div class="ph-dset">${setA}</div></div>` +
-            `<div class="ph-dcol ph-dcol-bonus"><div class="ph-dhead-s">Bonus</div><div class="ph-dset">${setB}</div></div>` +
-            `<div class="ph-dcol">${head('m', 'Move ֍')}<div class="ph-dset">${setM}</div></div>` +
+            (setA ? `<div class="ph-dcol">${head('a', 'Action ☼')}<div class="ph-dset">${setA}</div></div>` : '') +
+            (setB ? `<div class="ph-dcol ph-dcol-bonus"><div class="ph-dhead-s">Bonus</div><div class="ph-dset">${setB}</div></div>` : '') +
+            (setM ? `<div class="ph-dcol">${head('m', 'Move ֍')}<div class="ph-dset">${setM}</div></div>` : '') +
         `</div>`;
     }
     // action/move classification drives which modifiers apply to a roll
@@ -488,7 +495,7 @@ class PlayController {
         const sc = s.score || { collected: 0, goal: 0 };
         const nu = this.nextUnlock(sc.collected);
         const schedule = 'Objective escalation — every hero: draw a card at 2, 5, 6 · ֍ bonus die at 4 · ☼ bonus die at 7. Monsters also grow (more grid rolls / moves / reach — see the monster sheet).';
-        const nextChip = nu ? `<span class="ph-next-unlock" title="${esc(schedule)}">▸ ${symbolize(esc(nu.l))} @${nu.at}</span>` : '';
+        const nextChip = nu ? `<span class="ph-next-unlock" title="Next unlock. ${esc(schedule)}">${nu.at}${GAME_ICONS.obj} ▸ ${symbolize(esc(nu.l))}</span>` : '';
         const scoreChip =
             `<div class="ph-score" title="${esc(schedule)}">` +
                 `<button class="ph-score-btn" id="ph-score-dn">−</button>` +
@@ -700,7 +707,7 @@ class PlayController {
             if (f) html += `<div class="ph-flee ${f.steps ? 'can' : 'cant'}" title="Each shield beyond what the hero needed to block = 1 step away, taken right now. Nimble heroes (Scout, Thief) get 1 step more.">🏃 Flee: ${f.steps ? `may step ${f.steps} space${f.steps !== 1 ? 's' : ''} away` : 'no spare shields — stuck'}${f.spare ? ` (${f.spare} spare 🛡${f.nimble ? ' +1 nimble' : ''})` : (f.nimble ? ' (nimble)' : '')}</div>`;
             if ((lastCombat.modsDef || []).some(m => /out of reach/.test(m))) html += `<div class="ph-flee cant">attacker out of reach — no blow back</div>`;
         }
-        el.innerHTML = html || '<div class="ph-side-hint">Rolls show here.</div>';
+        el.innerHTML = html || '';
     }
 
     // Fire the 3D combat dice once per new resolved exchange (attacker vs defender colors).
@@ -755,7 +762,7 @@ class PlayController {
                 `<button class="ph-cc-close" title="Close">✕</button>` +
                 `<div class="ph-sheet-top">` +
                     `<div class="ph-sheet-head"><h3>${esc(ch ? ch.name : seat.label)}</h3>` +
-                        `<span>${esc(ch ? (ch.color || ch.element || '') : '')}</span>${chooser}</div>` +
+                        `<span>${esc(ch ? (ch.color || ch.element || '') : '')}</span>${chooser}${this.losBtn()}</div>` +
                     this.diceBar(seat, ch, false) +
                 `</div>` +
                 `<div class="ph-sheet-body">` +
@@ -764,7 +771,6 @@ class PlayController {
                         `<div class="ph-sheet-scrim"></div>` +   // transparent spacer on mobile: art peeks through
                         `<div class="ph-sheet-panels">` +
                             this.attackTargetBtn(seat) +
-                            this.losBtn() +
                             gridBtn +
                             this.heroActions(seat, ch) +
                             this.pieceBlock(seat) +
@@ -826,7 +832,7 @@ class PlayController {
         if (btn) btn.onclick = () => { this.attackWith(this.gs.mySeatId, targetId); this.closePopover(); };
     }
     // Button (in a piece sheet) that shows this piece's range + line of sight on the board.
-    losBtn() { return `<button class="ph-btn ph-los-btn" title="Light up this piece's reach (and, for a monster, its sight) on the board, with a distance number on every enemy. Then tap an empty cell for walk distance." style="width:100%;margin-bottom:8px;">👁 Show reach / sight on board</button>`; }
+    losBtn() { return `<button class="ph-btn ph-los-btn" title="Show this piece's reach (and, for a monster, its sight) on the board, with a distance on every enemy. Then tap an empty cell for walk distance.">👁<span class="ph-los-txt"> Range</span></button>`; }
     wireLosBtn(pop, id) {
         const b = pop.querySelector('.ph-los-btn');
         if (b) b.onclick = () => { this.app.inspectPieceId = id; this.app.pathTargetCell = null; this.closePopover(); this.app.renderer.draw(); this.renderLegend(); };
@@ -879,10 +885,9 @@ class PlayController {
             perks.unshift([`${seat.form}: ${da >= 0 ? '+' : ''}${da}⚔ / ${dd >= 0 ? '+' : ''}${dd}🛡`, "Your current shape's change to your combat dice."]);
         }
         const perkRow = perks.length ? `<div class="ph-cc-perks">${perks.map(p => `<span class="ph-perk" title="${esc(p[1])}">${symbolize(esc(p[0]))}</span>`).join('')}</div>` : '';
-        const hTip = '⚔ = attack dice · 🛡 = defense dice · reach = how far you can attack (a square). You only take a blow back if the attacker is within your reach.';
+        const hTip = '⚔ = attack dice · 🛡 = defense dice · reach = how far you can attack. Both sides roll; skulls beat shields to wound. You only strike back if the attacker is within your reach.';
         return `<div class="ph-cc-block"><h4 title="${esc(hTip)}">Combat — ⚔ ${st.attack} / 🛡 ${st.defense}${symbolize(base)} · reach ${st.reach}</h4>` +
-            perkRow + this.strikeToggleHtml(seat) + this.attackRow(seat) +
-            `<div class="ph-muted" style="font-size:10px;margin-top:4px;">Both sides roll; skulls beat shields to wound. You only strike back if the attacker is within your reach.</div></div>`;
+            perkRow + this.strikeToggleHtml(seat) + this.attackRow(seat) + `</div>`;
     }
     // Effective combat stats (base + Druid form + ladders) via the shared reducer.
     effectiveCombat(ent) {
@@ -904,16 +909,15 @@ class PlayController {
         pop.innerHTML =
             `<div class="ph-sheet" style="--c:#9b2d2d;max-width:360px">` +
                 `<button class="ph-cc-close" title="Close">✕</button>` +
-                `<div class="ph-sheet-top"><div class="ph-sheet-head"><h3>☠ ${esc(m.label)}</h3><span>minion</span></div></div>` +
+                `<div class="ph-sheet-top"><div class="ph-sheet-head"><h3>☠ ${esc(m.label)}</h3><span>minion</span>${this.losBtn()}</div></div>` +
                 `<div class="ph-sheet-body" style="display:block"><div class="ph-sheet-info">` +
                     this.attackTargetBtn(m) +
-                    this.losBtn() +
-                    `<div class="ph-cc-block"><h4>Piece · ${m.x + 1}-${String.fromCharCode(65 + m.y)}</h4>` +
+                    `<div class="ph-cc-block"><h4 title="Drag on the board to move. HP is rolled (d4) on spawn.">Life · ${m.x + 1}-${String.fromCharCode(65 + m.y)}</h4>` +
                         `<div class="ph-hp-row"><button class="ph-btn ph-hp-dn">−</button>` +
                         `<span class="ph-hp-val">❤ ${m.hp}/${m.maxHp}</span>` +
                         `<button class="ph-btn ph-hp-up">+</button>` +
                         `<button class="ph-btn ph-btn-warn ph-min-remove">Remove</button></div>` +
-                        `<div class="ph-muted" style="font-size:10px;margin-top:4px;">Drag on the board to move. HP is rolled (d4) on spawn.</div></div>` +
+                        `</div>` +
                     `<div class="ph-cc-block"><h4>Enhance</h4>` +
                         this.minionStat('Max ❤', m.maxHp, 'maxHp') +
                         this.minionStat('⚔ Attack', m.attack, 'attack') +
@@ -949,12 +953,11 @@ class PlayController {
                 `<button class="ph-btn ph-hp-dn">−</button>` +
                 `<span class="ph-hp-val">❤ ${seat.hp}/${seat.maxHp}</span>` +
                 `<button class="ph-btn ph-hp-up">+</button>` +
-                `<input class="ph-hp-amt" type="number" value="5" min="1" style="width:44px">` +
-                `<button class="ph-btn ph-hp-dmg">damage</button>` +
+                `<span class="ph-hp-dmgset" title="Take this much damage at once"><input class="ph-hp-amt" type="number" value="5" min="1">` +
+                `<button class="ph-btn ph-hp-dmg">damage</button></span>` +
                 `<button class="ph-btn ph-btn-warn ph-kill">Down ☠</button></div>`;
         }
-        return `<div class="ph-cc-block"><h4>Piece · ${cell}</h4>${inner}` +
-            `<div class="ph-muted" style="font-size:10px;margin-top:4px;">Drag the piece on the board to move it.</div></div>`;
+        return `<div class="ph-cc-block"><h4 title="Drag the piece on the board to move it.">Life · ${cell}</h4>${inner}</div>`;
     }
 
     formsBlock(seat, ch) {
@@ -1041,8 +1044,8 @@ class PlayController {
     monsterActions(seat, ch, score) {
         if (!ch) return '';
         const id = ch.id, btns = [];
-        if (id === 'maraurnzol') btns.push(`<button class="ph-btn ph-mon-clone" style="width:100%;margin-bottom:6px;">✚ Add clone (6◇)</button>`);
-        if (id === 'ghathag') {
+        if (id === 'maraurnzol' && score >= 6) btns.push(`<button class="ph-btn ph-mon-clone" style="width:100%;margin-bottom:6px;">✚ Add clone (6◇)</button>`);
+        if (id === 'ghathag' && score >= 3) {
             const hp = 2 + (score >= 4 ? 2 : 0) + (score >= 7 ? 2 : 0);
             btns.push(`<button class="ph-btn ph-mon-barrier" style="width:100%;margin-bottom:6px;">🧱 Place barrier (❤${hp})</button>`);
         }
@@ -1121,11 +1124,11 @@ class PlayController {
     }
 
     // ---- card + die rendering --------------------------------------------
-    cardArt(c) { return c.art ? `<img class="ph-art" src="${esc(c.art)}" alt="">` : `<div class="ph-noart">${esc(c.name)}</div>`; }
+    cardArt(c) { return c.art ? `<img class="ph-art" src="${esc(c.art)}" alt="">` : `<div class="ph-noart">${esc(c.name)}</div>`; }   // deck piles still use the name fallback
     cardFace(c) {
         const dark = c.deck === 'Black';
-        return `<div class="ph-cardface ${dark ? 'blk' : 'wht'}">` +
-            `<div class="ph-cf-art">${this.cardArt(c)}</div>` +
+        return `<div class="ph-cardface ${dark ? 'blk' : 'wht'}${c.art ? '' : ' noart'}">` +
+            (c.art ? `<div class="ph-cf-art">${this.cardArt(c)}</div>` : '') +
             `<div class="ph-cf-info"><div class="ph-cf-top"><span class="ph-cf-cost">${icon(c.cost || '0')}</span>` +
                 `<span class="ph-cf-name">${esc(c.name)}</span></div>` +
                 `<div class="ph-cf-text">${fmt(c.text || '')}</div></div></div>`;
@@ -1157,24 +1160,36 @@ function fmt(s) { return symbolize(esc(s).replace(/\n/g, '<br>')); }
 function abilityLadder(text, score) {
     score = score || 0;
     const LINE = /^\s*(x|\d+(?:\s*,\s*\d+)*)\s*([◆◇])\s*:?\s*(.*)$/i;
+    // Locked rungs past the NEXT unlock fold away behind a "+N locked" toggle,
+    // so a sheet shows what you have and what's coming next, not the whole road.
+    let nextNeed = Infinity;
+    String(text || '').split('\n').forEach(raw => {
+        const m = raw.trim().match(LINE); if (!m || /^x$/i.test(m[1])) return;
+        const need = Math.min(...m[1].split(',').map(n => parseInt(n, 10)).filter(n => !isNaN(n)));
+        if (need > score && need < nextNeed) nextNeed = need;
+    });
+    let hidden = 0;
     const rows = String(text || '').split('\n').map(raw => {
         const line = raw.trim();
         if (!line) return '';
         const m = line.match(LINE);
-        if (!m) return `<div class="ph-lad-note">${fmt(line)}</div>`;
+        if (!m) return `<div class="ph-lad-note${line.length > 150 ? ' long' : ''}"${line.length > 150 ? ' title="Tap to read all"' : ''}>${fmt(line)}</div>`;
         const token = m[1], type = m[2], body = m[3];
         const scaling = /^x$/i.test(token);
         const nums = scaling ? [] : token.split(',').map(n => parseInt(n, 10)).filter(n => !isNaN(n));
         const need = nums.length ? Math.min(...nums) : 0;
         const on = scaling || score >= need;
-        const cls = `ph-lad ${on ? 'on' : 'off'} ${type === '◇' ? 'once' : 'rep'}`;
+        const far = !on && need > nextNeed;
+        if (far) hidden++;
+        const cls = `ph-lad ${on ? 'on' : 'off'} ${type === '◇' ? 'once' : 'rep'}${far ? ' far' : ''}`;
         const tip = scaling ? 'scales with objectives (each turn)'
             : (type === '◇' ? `one-time trigger at ${token}` : `active each turn from ${token}`) + (on ? '' : ` — locked (need ${need})`);
         return `<div class="${cls}" title="${esc(tip)}">` +
             `<span class="ph-lad-th">${esc(scaling ? 'x' : token)}${icon(type)}${on ? '' : ' 🔒'}</span>` +
             `<span class="ph-lad-body">${fmt(body)}</span></div>`;
     }).join('');
-    return `<div class="ph-ladder">${rows}</div>`;
+    const more = hidden ? `<button class="ph-lad-more" type="button"><span class="ph-lm-more">+${hidden} more locked ▾</span><span class="ph-lm-less">hide locked ▴</span></button>` : '';
+    return `<div class="ph-ladder">${rows}${more}</div>`;
 }
 // compact label for a queued modifier chip
 function describeModShort(m) {

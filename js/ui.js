@@ -125,6 +125,7 @@ class UIManager {
         document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
 
         const isDesigner = (mode === 'designer');
+        document.body.dataset.mode = mode;   // lets CSS compact the shared sidebar per mode
         document.getElementById('design-tools-section').style.display = (mode === 'design') ? 'block' : 'none';
         document.getElementById('board-tools').style.display = isDesigner ? 'none' : 'block';
         document.getElementById('designer-sidebar').style.display = isDesigner ? 'block' : 'none';
