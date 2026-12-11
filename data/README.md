@@ -68,7 +68,7 @@ python3 tools/convert.py    # rebuilds data/*.json AND js/gamedata.js from the C
   "name": "Maraurn'Zol",
   "element": "Fire",            // Fire | Mind | Claw | Smoke | Flesh
   "art": "players/bad5.jpg",
-  "stats": { "monsterDie": 6, "movementDie": null },  // The Fog's movementDie is 20 (D20)
+  "stats": { "monsterDie": 6, "movementDie": null },  // The Fog's movementDie is 6 (D6)
   "abilities": "…",
   "objectiveAbilities": "…",
   "raw": ["…"]
@@ -103,7 +103,7 @@ the optional second). There is **no "life" or "special" column** — earlier dra
 mislabelled col 9 as life; it is the movement die. Cross-checks that confirm it:
 Cleric's two dice (6/8) appear as both its action dice *and* movement dice
 ("Both Dice count towards actions OR Movements"); Thief & Ranger get `M1`=d10
-("D10 can move diagonally"); The Fog's `movementDie`=d20 ("moves with a D20").
+("D10 can move diagonally"); The Fog's `movementDie`=d6 ("rolls a D6 and creeps that far").
 
 Please still confirm these art guesses:
 

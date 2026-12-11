@@ -1,6 +1,6 @@
 class AppController {
     constructor() {
-        this.board = new BoardState(90, 26);
+        this.board = new BoardState(36, 24);   // a 36 x 24 city, the size of a standard battle mat
         this.canvas = document.getElementById('boardCanvas');
         this.renderer = new Renderer(this.canvas, this.board);
         this.designer = new Designer(this);
@@ -271,7 +271,7 @@ class AppController {
                 } 
                 // Objective batch processing tool drops logic handler
                 else if (this.activeLibraryItem.type === 'objective') {
-                    let countInput = prompt("How many objective targets would you like to distribute over the field? (Enter 6 - 10)", "6");
+                    let countInput = prompt("How many objective dice? (8 recommended: the ability ladders top out at 7)", "8");
                     let count = parseInt(countInput, 10);
                     if (isNaN(count) || count < 6) count = 6;
                     if (count > 10) count = 10;

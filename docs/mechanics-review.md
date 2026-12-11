@@ -1,5 +1,10 @@
 # Mechanics review — from beta app to printed game
 
+> **Status:** the direction chosen is to *tune* the existing design rather than
+> restructure it. See `docs/tuning-pass.md` for what changed. The audit and
+> numbers below still apply; the "v4" restructure in §5 and the 20 × 20 board
+> in §6.1 are parked (the board is now a 36 × 24 city).
+
 A review of the rules as they stand today (`guidebook.txt`, `data/*.json`, the
 app's reducer). The goal is a printed game that is **fun, balanced and
 replayable**. The online app is where that gets beta tested.

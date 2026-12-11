@@ -6,18 +6,18 @@ window.GAME_DATA = {
       "id": "paladin",
       "name": "Paladin",
       "abilities": "The wall — 🛡3 and always blocks 1 hit (+1🛡). Heavy armour makes him slow to Flee. Reach 1: a foe striking from beyond his reach takes no blow back, so keep him in the front line.\n\n2☼: Give an ally +1 to their next roll (lose 1 life).\n3☼: Draw an extra card.\nEnd your turn beside an ally to regain 2 life.",
-      "objectiveAbilities": "7◆: Allies 1 space away get +1 to their rolls.\n\n5◆ (6☼): Teleport next to any living ally (lose 2 life).",
+      "objectiveAbilities": "7◆: Allies 1 space away get +1 to their rolls.\n\n5◆ (4☼): Teleport next to any living ally (lose 2 life).",
       "color": "RED",
       "pair": "red",
       "cardFace": "front",
       "art": "players/red2.jpg",
       "stats": {
-        "a1": 4,
+        "a1": 6,
         "a2": null,
-        "m1": 12,
+        "m1": 4,
         "m2": null,
-        "ba": 4,
-        "bm": 6,
+        "ba": 6,
+        "bm": 4,
         "life": 8
       },
       "combat": {
@@ -31,8 +31,8 @@ window.GAME_DATA = {
     {
       "id": "barbarian",
       "name": "Barbarian",
-      "abilities": "Raw power — ⚔4, reach 1. A pure melee bruiser: he hits hardest toe-to-toe, but an enemy striking from beyond his reach takes no counter, so a ranged foe can wear him down. Heavy — slow to Flee.\n\n4☼: On your next move, destroy every minion you end adjacent to along the way.",
-      "objectiveAbilities": "5◆ (3☼): Haul every minion 6+ spaces away next to you and fight them (spend extra ☼ to reach farther).",
+      "abilities": "Raw power — ⚔4, reach 1. A pure melee bruiser: he hits hardest toe-to-toe, but an enemy striking from beyond his reach takes no counter, so a ranged foe can wear him down. Heavy — slow to Flee.\n\n2☼: On your next move, destroy every minion you end adjacent to along the way.",
+      "objectiveAbilities": "5◆ (2☼): Haul every minion 6+ spaces away next to you and fight them (spend extra ☼ to reach farther).",
       "color": "RED",
       "pair": "red",
       "cardFace": "back",
@@ -40,7 +40,7 @@ window.GAME_DATA = {
       "stats": {
         "a1": 4,
         "a2": null,
-        "m1": 12,
+        "m1": 6,
         "m2": null,
         "ba": 4,
         "bm": 6,
@@ -55,20 +55,20 @@ window.GAME_DATA = {
     {
       "id": "hunter",
       "name": "Hunter",
-      "abilities": "Marksman — reach 2, so he strikes minions that can't strike back.\n\n3☼: Summon your pet (🐾 button) — a hero-side piece (⚔1 / 🛡1 / ❤3). 2☼: your pet takes an action. The pet shares your movement rolls (not bonus dice), flies over obstacles (not walls), and is DESTROYED if it ever fights the monster itself.",
+      "abilities": "Marksman — reach 2, so he strikes minions that can't strike back.\n\n3☼: Summon your pet (🐾 button) — a hero-side piece (⚔1 / 🛡1 / ❤3). 2☼: your pet takes an action — move up to 5 spaces or attack. The pet flies over obstacles (not walls), and is DESTROYED if it ever fights the monster itself.",
       "objectiveAbilities": "5◆ (6☼): Summon a second pet.",
       "color": "YELLOW",
       "pair": "yellow",
       "cardFace": "front",
       "art": "players/yellow1.jpg",
       "stats": {
-        "a1": 4,
+        "a1": 12,
         "a2": null,
-        "m1": 20,
+        "m1": 4,
         "m2": null,
-        "ba": 6,
-        "bm": 12,
-        "life": 6
+        "ba": 8,
+        "bm": 4,
+        "life": 5
       },
       "combat": {
         "attack": 3,
@@ -80,7 +80,7 @@ window.GAME_DATA = {
       "id": "scout",
       "name": "Scout",
       "abilities": "Nimble — the party's escape artist: he Flees on 1 fewer shield than anyone else.\n\n1☼: +2 to your movement roll.\n5֍: spend a movement roll as an action.",
-      "objectiveAbilities": "5◆ (4☼): Dash to any wall in line of sight, then end your turn.",
+      "objectiveAbilities": "5◆ (2☼): Dash to any wall in line of sight, then end your turn.",
       "color": "YELLOW",
       "pair": "yellow",
       "cardFace": "back",
@@ -88,10 +88,10 @@ window.GAME_DATA = {
       "stats": {
         "a1": 4,
         "a2": null,
-        "m1": 20,
+        "m1": 12,
         "m2": null,
-        "ba": 6,
-        "bm": 12,
+        "ba": 4,
+        "bm": 8,
         "life": 5
       },
       "combat": {
@@ -111,11 +111,11 @@ window.GAME_DATA = {
       "cardFace": "front",
       "art": "players/blue2.jpg",
       "stats": {
-        "a1": 6,
+        "a1": 10,
         "a2": null,
         "m1": 4,
-        "m2": 4,
-        "ba": 4,
+        "m2": null,
+        "ba": 6,
         "bm": 4,
         "life": 4
       },
@@ -128,20 +128,20 @@ window.GAME_DATA = {
     {
       "id": "enchantress",
       "name": "Enchantress",
-      "abilities": "Controller — bends the board rather than trading blows (⚔1 / 🛡1). Win with utility.\n\n4☼: Walk through a wall.\n5☼: Move a monster or an ally 1 space.\nYou may discard a card to draw another.",
-      "objectiveAbilities": "4◆ (6☼): Play any ally's card on any hero.\n5◆ (7☼): Use an action anywhere on the board.",
+      "abilities": "Controller — bends the board rather than trading blows (⚔1 / 🛡1 / ❤4). Win with utility.\n\n4֍: Walk through a wall.\n3☼: Move a monster or an ally 1 space.\nYou may discard a card to draw another.",
+      "objectiveAbilities": "4◆ (4☼): Play any ally's card on any hero.\n5◆ (3☼): Use an action anywhere on the board.",
       "color": "BLUE",
       "pair": "blue",
       "cardFace": "back",
       "art": "players/blue1.jpg",
       "stats": {
         "a1": 4,
-        "a2": 4,
-        "m1": 6,
+        "a2": null,
+        "m1": 10,
         "m2": null,
         "ba": 4,
-        "bm": 4,
-        "life": 5
+        "bm": 6,
+        "life": 4
       },
       "combat": {
         "attack": 1,
@@ -152,19 +152,19 @@ window.GAME_DATA = {
     {
       "id": "thief",
       "name": "Thief",
-      "abilities": "Assassin — ⚔4 and slips away easily (Flees on 1 fewer shield), but fragile (🛡1 / ❤5). Reach 1: devastating up close. Moves diagonally (GREEN).\n\n1☼ + 2֍: Use an action 2 spaces away.\n5☼: Use an ally hero's card.",
+      "abilities": "Assassin — ⚔4 and slips away easily (Flees on 1 fewer shield), but fragile (🛡1 / ❤5). Reach 1: devastating up close. Moves diagonally (GREEN).\n\n1☼ + 2֍: Use an action 2 spaces away.\n4☼: Use an ally hero's card.",
       "objectiveAbilities": "5◆ (6☼): Cannot be targeted or seen until your next turn.",
       "color": "GREEN",
       "pair": "green",
       "cardFace": "front",
       "art": "players/green1.jpg",
       "stats": {
-        "a1": 8,
+        "a1": 10,
         "a2": null,
-        "m1": 10,
-        "m2": 4,
-        "ba": 4,
-        "bm": 10,
+        "m1": 6,
+        "m2": null,
+        "ba": 6,
+        "bm": 4,
         "life": 5
       },
       "combat": {
@@ -184,13 +184,13 @@ window.GAME_DATA = {
       "cardFace": "back",
       "art": "players/green2.jpg",
       "stats": {
-        "a1": 4,
+        "a1": 6,
         "a2": null,
         "m1": 10,
-        "m2": 8,
+        "m2": null,
         "ba": 4,
-        "bm": 10,
-        "life": 6
+        "bm": 6,
+        "life": 5
       },
       "combat": {
         "attack": 3,
@@ -210,12 +210,12 @@ window.GAME_DATA = {
       "cardFace": "front",
       "art": "players/purple2.jpg",
       "stats": {
-        "a1": 6,
+        "a1": 8,
         "a2": null,
-        "m1": 8,
+        "m1": 6,
         "m2": null,
-        "ba": 4,
-        "bm": 10,
+        "ba": 6,
+        "bm": 4,
         "life": 6
       },
       "combat": {
@@ -227,7 +227,7 @@ window.GAME_DATA = {
     {
       "id": "cleric",
       "name": "Cleric",
-      "abilities": "Blessed — 🛡3 and always blocks 1 hit (+1🛡): very hard to put down, though heavy and slow to Flee.\n\n4☼: Restore 3 life to any living hero.\n12☼: Revive any hero to half health (ends both heroes' turns).\nBoth your dice count as actions OR movement.",
+      "abilities": "Blessed — 🛡2 and always blocks 1 hit (+1🛡): very hard to put down, though heavy and slow to Flee.\n\n4☼: Restore 3 life to any living hero.\n10☼: Revive any hero to half health (ends both heroes' turns).\nBoth your dice count as actions OR movement.",
       "objectiveAbilities": "5◆ (3☼): Give an ally +2 to a roll (you lose 2 life).",
       "color": "PURPLE",
       "pair": "purple",
@@ -235,16 +235,16 @@ window.GAME_DATA = {
       "art": "players/purple1.jpg",
       "stats": {
         "a1": 6,
-        "a2": 8,
+        "a2": null,
         "m1": 8,
-        "m2": 6,
+        "m2": null,
         "ba": 4,
         "bm": 6,
         "life": 6
       },
       "combat": {
         "attack": 1,
-        "defense": 3,
+        "defense": 2,
         "reach": 1,
         "baseShield": 1,
         "fleeMod": 1
@@ -255,25 +255,25 @@ window.GAME_DATA = {
     {
       "id": "maraurnzol",
       "name": "Maraurn'Zol",
-      "abilities": "A glass cannon that strikes from anywhere. On a GRID ROLL (both axes random — she can't aim) she lands and hits EVERY hero within her large sight (7), hard (⚔5) and THROUGH walls and objects. Her reach also applies to the grid roll, so she hits everyone within her blast radius of the landing too.\n\nx◆: +1 grid roll for every 4 objectives.\n2◆: Blast radius 1.\n4◆: Blast radius 2.\n7◆: Blast radius 3.\n\nIf she MOVES instead, she makes only a weak melee strike (⚔2, reach 1). Easy to shove back (🛡0) — the only safety is out of her sight.",
-      "objectiveAbilities": "6◇: Add a copy of Maraurn'Zol (✚ Clone button). It takes its own grid-roll attack after her, with the same blast radius, and can't be killed — only shoved.\n\n9◇: Take one extra grid-roll attack; every hero not behind a full wall is hit.",
+      "abilities": "A meteor storm nobody controls. On a GRID ROLL (both axes random — she can't aim) she crashes down and strikes every hero in her sight (5) along a clear line (⚔4) — walls and objects DO block her sight. The impact also scorches every hero within her blast radius of the landing, walls or not: it falls from the sky.\n\nx◆: +1 grid roll for every 3 objectives.\n2◆: Blast radius 1.\n5◆: Blast radius 2.\n\nIf she MOVES instead, she makes only a weak melee strike (⚔2, reach 1). Easy to shove back (🛡0).",
+      "objectiveAbilities": "6◇: Add a copy of Maraurn'Zol (✚ Clone button). It takes its own grid-roll attack after her, with the same blast radius, and can't be killed — only shoved.\n\n7◇: Meteor storm — from now on, take one extra grid-roll attack every turn.",
       "element": "Fire",
       "art": "players/bad5.jpg",
       "stats": {
         "monsterDie": 6,
         "movementDie": null,
-        "sight": 7,
+        "sight": 5,
         "gridAxis": "random",
         "gridRolls": 1,
-        "gridRollsEvery": 4,
+        "gridRollsEvery": 3,
         "moves": 1
       },
       "combat": {
-        "attack": 5,
+        "attack": 4,
         "moveAttack": 2,
         "defense": 0,
         "reach": 1,
-        "ignoreCover": true,
+        "ignoreCover": false,
         "reachAppliesToGrid": true,
         "blastLadder": [
           {
@@ -281,12 +281,8 @@ window.GAME_DATA = {
             "radius": 1
           },
           {
-            "at": 4,
+            "at": 5,
             "radius": 2
-          },
-          {
-            "at": 7,
-            "radius": 3
           }
         ]
       }
@@ -294,26 +290,32 @@ window.GAME_DATA = {
     {
       "id": "thefog",
       "name": "The Fog",
-      "abilities": "It has NO grid roll — it never teleports. It rolls its big movement die (D20, +2, and faster later) and slides forward, striking every hero within reach as it rolls over them. Its reach grows 1 → 2 → 3, so once it out-reaches you it can't be pushed back — break line of sight or get indoors.\n\n1◆: Reach 1 (strike 1 away).\n4◆: Reach 2.\n8◆: Reach 3.\n2◆: +D4 to movement rolls.\n4◆: +D4 to movement rolls.\n\nHeroes inside a building are SAFE. Sight 6.",
-      "objectiveAbilities": "2◇: The Fog sees heroes through all objects — but still NOT through building walls.\n\n9◇: Kill up to 2 heroes who are not inside a building.",
+      "abilities": "A slow, creeping cloud. It has NO grid roll and NO line of sight — it never teleports and never needs to see you. Each move it rolls a D6 and creeps that far, then strikes EVERY hero inside its cloud (its reach), through walls and objects alike (⚔3). Its cloud starts at reach 1 (the 3×3 around it) and grows as objectives fall.\n\n3◆: Cloud reach 2 (5×5).\n6◆: Cloud reach 3 (7×7).\n3◆: +D4 to movement rolls.\n\nHeroes inside a building are SAFE — the fog can't get in. Easy to shove (🛡0).",
+      "objectiveAbilities": "2◇: Heroes inside the cloud can't work objectives.\n\n7◇: Kill up to 2 heroes who are not inside a building.",
       "element": "Smoke",
       "art": "players/bad4.jpg",
       "stats": {
         "monsterDie": 6,
-        "movementDie": 20,
-        "sight": 6,
+        "movementDie": 6,
+        "sight": 1,
         "gridAxis": null,
         "gridRolls": 0,
         "moves": 1,
-        "moveFlat": 2,
+        "moveFlat": 0,
         "moveDiceLadder": [
           {
-            "at": 2,
+            "at": 3,
             "die": 4
+          }
+        ],
+        "sightLadder": [
+          {
+            "at": 3,
+            "sight": 2
           },
           {
-            "at": 4,
-            "die": 4
+            "at": 6,
+            "sight": 3
           }
         ]
       },
@@ -324,30 +326,30 @@ window.GAME_DATA = {
         "buildingsSafe": true,
         "reachLadder": [
           {
-            "at": 4,
+            "at": 3,
             "reach": 2
           },
           {
-            "at": 8,
+            "at": 6,
             "reach": 3
           }
-        ]
+        ],
+        "ignoreCover": true
       }
     },
     {
       "id": "ghathag",
       "name": "Ghathag",
-      "abilities": "A stalker with NO grid roll — each move he steps toward the nearest hero and strikes at reach 1, hitting hard (⚔4, ⚔6 once enraged) and shrugging off pushes (🛡2, hard to shove). Sight 4, but only 1 while stalking — slip out of his lane and he loses you. He cannot enter buildings.\n\nx◆: +1 move for every 4 objectives.\n2◆: Step 3 spaces.\n4◆: Step 3 more.\n6◆: Step 3 more.\n3◆: Place a barrier (🧱 button) — blocks movement and line of sight.\n4◆: Enraged — permanent +2 attack (⚔6).",
-      "objectiveAbilities": "3◇: Place 2 barriers.\n5◇: Place 2 barriers.\n4◆: Barriers placed now have +2 life.\n7◆: Barriers placed now have +2 more life.\n9◇: Turn every barrier into a minion (roll each for its health).",
+      "abilities": "The hunter. Each turn he BLINKS to a random square (GRID ROLL, both axes random) and strikes every hero in his sight (5) along a clear line, then STALKS: steps up to 3 toward a hero and strikes one within reach 1. Hits hard (⚔4, ⚔6 enraged) and shrugs off pushes (🛡2). Too big for doorways — he cannot enter buildings.\n\nx◆: +1 move for every 4 objectives.\n3◆: Place a barrier (🧱 button) — blocks movement and line of sight.\n4◆: Enraged — permanent +2 attack (⚔6).\n4◆: Stalk 5 spaces instead of 3.",
+      "objectiveAbilities": "5◇: Place 2 barriers.\n\n7◇: Turn every barrier into a minion (roll each for its health).",
       "element": "Claw",
       "art": "players/bad2.jpg",
       "stats": {
         "monsterDie": 6,
         "movementDie": null,
-        "sight": 4,
-        "stalkSight": 1,
-        "gridAxis": null,
-        "gridRolls": 0,
+        "sight": 5,
+        "gridAxis": "random",
+        "gridRolls": 1,
         "moves": 1,
         "movesEvery": 4
       },
@@ -366,8 +368,8 @@ window.GAME_DATA = {
     {
       "id": "oblex",
       "name": "Oblex",
-      "abilities": "Weak itself — its minions do the fighting. On a GRID ROLL it controls the COLUMN and rolls the row, then may swap places with any minion. It gets no extra grid rolls. Its own strike is weak (⚔2, sight 4); the danger is the swarm it drops in your face, and it is hard to slip away from (flee +1).\n\n1◆: Summon 1 + 1 per 3 objectives (roll each d4 for health).\n3◆: Or give +1 attack to one minion.\n5◆: All minions may move 2 spaces each turn.\n\nMinion baseline ⚔2 / 🛡1 / ❤ d4; the ladder buffs below apply to every minion automatically.",
-      "objectiveAbilities": "1◇: Summon 2 minions.\n3◇: Summon 3 minions.\n5◇: Summon 4 minions.\n4◆: Every minion gets +1 attack (automatic).\n6◆: Every minion gets +1 reach (automatic).\n7◆: Every minion gets +1 attack (automatic).\n9◇: Double the number of minions on the board.",
+      "abilities": "Weak itself — its minions do the fighting. On a GRID ROLL it controls the COLUMN and rolls the row, then may swap places with any minion. It gets no extra grid rolls. Its own strike is weak (⚔2, sight 4); the danger is the swarm it drops in your face, and it is hard to slip away from (flee +1).\n\n1◆: Summon 1 + 1 per 3 objectives (roll each d4 for health).\n3◆: Or give +1 attack to one minion.\n5◆: All minions may move 2 spaces each turn.\n\nMinions GUARD: heroes can't work an objective while one of Oblex's minions is next to it.\nMinion baseline ⚔2 / 🛡1 / ❤ d4; the ladder buffs below apply to every minion automatically.",
+      "objectiveAbilities": "1◇: Summon 2 minions.\n3◇: Summon 3 minions.\n5◇: Summon 4 minions.\n4◆: Every minion gets +1 attack (automatic).\n6◆: Every minion gets +1 reach (automatic).\n7◆: Every minion gets +1 attack (automatic).\n7◇: Double the number of minions on the board.",
       "element": "Flesh",
       "art": "players/bad3.jpg",
       "stats": {
@@ -389,8 +391,8 @@ window.GAME_DATA = {
     {
       "id": "wyhtthetrickster",
       "name": "Wyht, the Trickster",
-      "abilities": "A trickster who wins by disruption, not damage. On a GRID ROLL she CHOOSES a row or a column and rolls the other, blinking into position; a hero she passes in her sight (5) takes a weak hit (⚔2). She is easy to slip away from (flee -1).\n\nx◆: +1 grid roll for every 3 objectives.\n2◆: Relocate any 1 objective to a space you choose.\n4◆: Every hero discards 1 card — or one hero of your choice discards 2.\n6◆: Draw 2 monster cards, OR one hero of your choice discards down to 4 cards.\n8◆: Swap the positions of two objectives, or add +1 to one objective's value.\n\nWyht draws an extra card whenever she draws.",
-      "objectiveAbilities": "1◇: Add 1 objective to the board (raises the heroes' goal).\n3◇: Randomly relocate ALL objectives.\n5◇: Add 1 objective to the board.\n10◇: Choose a hero — they die.",
+      "abilities": "A trickster who wins by disruption, not damage. On a GRID ROLL she CHOOSES a row or a column and rolls the other, blinking into position; a hero she passes in her sight (5) takes a weak hit (⚔2). She is easy to slip away from (flee -1).\n\nx◆: +1 grid roll for every 3 objectives.\n2◆: Relocate any 1 objective to a space you choose.\n4◆: Every hero discards 1 card — or one hero of your choice discards 2.\n6◆: Draw 2 monster cards, OR one hero of your choice discards down to 4 cards.\n7◆: Swap the positions of two objectives, or add +1 to one objective's value.\n\nWyht draws an extra card whenever she draws.",
+      "objectiveAbilities": "1◇: Add 1 objective to the board (raises the heroes' goal).\n3◇: Randomly relocate ALL objectives.\n5◇: Add 1 objective to the board.\n7◇: Choose a hero — they die.",
       "element": "Mind",
       "art": "players/bad1.jpg",
       "stats": {
