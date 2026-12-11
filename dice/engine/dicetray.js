@@ -36,6 +36,7 @@ try {
     combat.setValues(1, 6);
     combat.display = 'labels';
     combat.system = 'boardgame';
+    if (!factory.systems.boardgame) factory.systems.boardgame = { id: 'boardgame', name: 'Board game', dice: [] };
     factory.register(combat);
 } catch (e) { console.warn('combat die register failed', e); }
 window.DiceRoller = { DiceFactory: factory, DiceFavorites: favStub, Teal: window.Teal };

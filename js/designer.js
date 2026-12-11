@@ -213,7 +213,7 @@ class Designer {
 
         const header = document.createElement('div');
         header.className = 'dz-editor-head';
-        header.innerHTML = `<h3>Edit ${this.type.slice(0, -1)}</h3>`;
+        header.innerHTML = `<h3>Edit ${({ heroes: 'hero', monsters: 'monster', cards: 'card' })[this.type] || this.type}</h3>`;
         const del = document.createElement('button');
         del.className = 'dz-del-btn';
         del.textContent = 'Delete';

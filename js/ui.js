@@ -159,6 +159,9 @@ class UIManager {
             row.appendChild(delBtn);
             shelf.appendChild(row);
         });
+        if (!shelf.children.length) {
+            shelf.innerHTML = '<p class="template-empty">No templates yet. Use <b>Select Region Tool</b> and drag over a building to save it here.</p>';
+        }
     }
 
     clearPaletteSelection() {

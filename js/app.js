@@ -370,13 +370,12 @@ class AppController {
             // Gutter Label Target Intersection Router
             if (this.appMode === 'play') {
                 let clickedGutter = false;
-                if (ry >= -32 && ry < 0 && rx >= 0 && rx < this.board.cols * size) {
-                    const targetCol = Math.floor(rx / size);
-                    this.highlightedCol = (this.highlightedCol === targetCol) ? null : targetCol;
+                const lbl = this.renderer.labelAt(mouseX, mouseY);
+                if (lbl && lbl.col != null) {
+                    this.highlightedCol = (this.highlightedCol === lbl.col) ? null : lbl.col;
                     clickedGutter = true;
-                } else if (rx >= -32 && rx < 0 && ry >= 0 && ry < this.board.rows * size) {
-                    const targetRow = Math.floor(ry / size);
-                    this.highlightedRow = (this.highlightedRow === targetRow) ? null : targetRow;
+                } else if (lbl && lbl.row != null) {
+                    this.highlightedRow = (this.highlightedRow === lbl.row) ? null : lbl.row;
                     clickedGutter = true;
                 }
 
@@ -614,13 +613,11 @@ class AppController {
 
     // Tap in a play-mode row/column gutter toggles that lane's highlight (mirrors the mouse path).
     handleGutterTap(g) {
-        const size = this.board.cellSize;
-        const rx = (g.mx - this.renderer.panX) / this.renderer.zoom;
-        const ry = (g.my - this.renderer.panY) / this.renderer.zoom;
-        if (ry >= -32 && ry < 0 && rx >= 0 && rx < this.board.cols * size) {
-            const col = Math.floor(rx / size); this.highlightedCol = (this.highlightedCol === col) ? null : col; this.renderer.draw();
-        } else if (rx >= -32 && rx < 0 && ry >= 0 && ry < this.board.rows * size) {
-            const row = Math.floor(ry / size); this.highlightedRow = (this.highlightedRow === row) ? null : row; this.renderer.draw();
+        const lbl = this.renderer.labelAt(g.mx, g.my);
+        if (lbl && lbl.col != null) {
+            this.highlightedCol = (this.highlightedCol === lbl.col) ? null : lbl.col; this.renderer.draw();
+        } else if (lbl && lbl.row != null) {
+            this.highlightedRow = (this.highlightedRow === lbl.row) ? null : lbl.row; this.renderer.draw();
         }
     }
 

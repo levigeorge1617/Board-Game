@@ -9,6 +9,7 @@ const PH_EMBLEM = { hero: 'css/good.png', monster: 'css/bad.png' };
 const PH_COLOR = { RED: '#ff3333', YELLOW: '#ffd21f', GREEN: '#33cc44', BLUE: '#3366ff', PURPLE: '#9933ff', MONSTER: '#5c1020' };
 const PH_DICE = [4, 6, 8, 10, 12, 20];
 const ICON_SKULL = '<svg class="ci ci-skull" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a8 8 0 0 0-8 8v3.2c0 1 .5 1.9 1.4 2.4l1.1.6V19a1 1 0 0 0 1 1h1v-2h1v2h2v-2h1v2h1a1 1 0 0 0 1-1v-2.8l1.1-.6c.9-.5 1.4-1.4 1.4-2.4V10a8 8 0 0 0-8-8Zm-3 9a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2Zm6 0a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2Z"/></svg>';
+const ICON_CARD = '<svg class="ci ci-card" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M12 8.2 14.6 12 12 15.8 9.4 12z"/></svg>';
 const ICON_SHIELD = '<svg class="ci ci-shield" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 4 5v6c0 4.5 3.2 8.6 8 11 4.8-2.4 8-6.5 8-11V5l-8-3Z"/></svg>';
 
 class PlayController {
@@ -17,6 +18,7 @@ class PlayController {
         this.gs = new GameState();
         this.openSeatId = null;      // character popover currently open (local)
         this.handOpen = true;
+        this.logCollapsed = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;   // phones: log starts as a tab
         this.built = false;
         this.dragPiece = null;
         this.gs.subscribe(() => { if (this.app.appMode === 'play') { this.render(); this.app.renderer.draw(); } });
@@ -70,6 +72,7 @@ class PlayController {
     }
     deactivate() {
         const h = document.getElementById('play-hud'); if (h) h.style.display = 'none';
+        if (this.app.renderer) this.app.renderer.topInset = 0;   // no seat bar over the board outside Play
         const side = document.getElementById('play-sidebar'); if (side) side.style.display = 'none';
     }
 
@@ -113,7 +116,7 @@ class PlayController {
                     '<div id="ph-roll-nums" class="ph-roll-nums"></div>' +
                 '</div>') +
             sec('combat', '⚔ Combat', '', '<div id="ph-sec-combat"></div>') +
-            sec('decks', '🂠 Decks', '', '<div id="ph-decks"></div>');
+            sec('decks', ICON_CARD + ' Decks', '', '<div id="ph-decks"></div>');
         this.sidebarBuilt = true;
 
         // collapse/expand each tray section
@@ -220,8 +223,9 @@ class PlayController {
 
     render() {
         this.ensureSidebar();
-        if (!this.gs.state.started) { this.renderWelcome(); return; }
+        if (!this.gs.state.started) { this.renderWelcome(); this.syncBarInset(); return; }
         this.renderRoster();
+        this.syncBarInset();
         this.renderDiceSection();
         this.renderCombatSection();
         this.renderDecks();
@@ -234,6 +238,28 @@ class PlayController {
         this.maybeHighlightGrid();
         this.renderLegend();
         if (this.openSeatId) this.renderPopover();
+    }
+
+    // The top seat bar's height changes with screen width (it wraps on phones).
+    // Publish it as --ph-bar-h so the log / legend / played banner sit below it,
+    // and tell the renderer so pinned board coordinates stay clear of it.
+    syncBarInset() {
+        const hud = document.getElementById('play-hud');
+        const bar = document.querySelector('#ph-roster .ph-bar');
+        const h = bar ? Math.ceil(bar.getBoundingClientRect().height) : 0;
+        if (hud) hud.style.setProperty('--ph-bar-h', h + 'px');
+        const r = this.app.renderer;
+        if (r.topInset !== h) {
+            r.topInset = h;
+            // first time the table is shown, nudge the untouched board down so
+            // row A isn't hidden under the bar
+            if (h && r.panX === 50 && r.panY === 50) r.panY = h + 34;
+            r.draw();
+        }
+        if (!this._barResizeHooked) {
+            this._barResizeHooked = true;
+            window.addEventListener('resize', () => { if (this.app.appMode === 'play') this.syncBarInset(); });
+        }
     }
 
     // When the monster rolls a grid target, light up that column + row on the
@@ -291,7 +317,7 @@ class PlayController {
     renderDiceSection() {
         const wrap = document.getElementById('ph-sec-dice'); if (!wrap) return;
         const seat = this.gs.seat(this.gs.mySeatId);
-        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Pick your seat (top bar) to roll here.</p>'; return; }
+        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Pick your seat in the ⋯ menu (top bar) to roll here.</p>'; return; }
         const ch = this.gs.character(seat);
         let html = `<div class="ph-side-seat" style="--c:${PH_COLOR[seat.color] || '#888'}">${esc(seat.label)}</div>`;
         html += this.diceBar(seat, ch, false);
@@ -326,7 +352,7 @@ class PlayController {
     renderCombatSection() {
         const wrap = document.getElementById('ph-sec-combat'); if (!wrap) return;
         const seat = this.gs.seat(this.gs.mySeatId);
-        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Pick your seat to attack.</p>'; return; }
+        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Pick your seat in the ⋯ menu (top bar) to attack.</p>'; return; }
         const st = this.effectiveCombat(seat);
         const base = (st.baseAttack ? ` · +${st.baseAttack}☠` : '') + (st.baseShield ? ` · +${st.baseShield}🛡` : '');
         wrap.innerHTML =
@@ -452,7 +478,7 @@ class PlayController {
             return `<button class="ph-chip${active}${mine}" data-seat="${seat.id}" style="--c:${col}">` +
                 `<span class="ph-chip-dot"></span>` +
                 `<span class="ph-chip-name">${esc(seat.label)}</span>` +
-                `<span class="ph-chip-count">${seat.hand.length}🂠</span></button>`;
+                `<span class="ph-chip-count" title="${seat.hand.length} card${seat.hand.length === 1 ? '' : 's'} in hand">${seat.hand.length}${ICON_CARD}</span></button>`;
         }).join('');
         const sc = s.score || { collected: 0, goal: 0 };
         const nu = this.nextUnlock(sc.collected);
@@ -562,7 +588,13 @@ class PlayController {
         if (this.handOpen === undefined) this.handOpen = true;
         if (!seat) {
             wrap.className = 'ph-hand';
-            wrap.innerHTML = `<div class="ph-hand-empty" style="padding:10px 12px;">Pick your seat to see your hand.</div>`;
+            wrap.innerHTML = `<button class="ph-hand-handle ph-hand-noseat" id="ph-hand-noseat" title="Open the ⋯ table menu to pick your seat">` +
+                `<span class="ph-hand-grip">▴</span> Pick your seat (⋯ menu) to see your hand</button>`;
+            document.getElementById('ph-hand-noseat').onclick = (e) => {
+                e.stopPropagation();
+                const menu = document.getElementById('ph-more-menu');
+                if (menu) { menu.style.display = 'flex'; const sel = document.getElementById('ph-myseat'); if (sel) sel.focus(); }
+            };
             return;
         }
         // teammates who can receive a card (same deck side, e.g. hero → ally hero)

@@ -89,23 +89,8 @@ class Renderer {
         for (let r = 0; r <= this.state.rows; r++) { ctx.moveTo(0, r * size); ctx.lineTo(this.state.cols * size, r * size); }
         ctx.stroke();
 
-        // 4. Grid Coordinate System Labels 
-        ctx.save();
-        ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.85)'; ctx.shadowBlur = 4; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 1;
-
-        for (let c = 0; c < this.state.cols; c++) {
-            const isTargeted = window.app && window.app.appMode === 'play' && window.app.highlightedCol === c;
-            ctx.fillStyle = isTargeted ? '#00ccff' : '#b0b6bd';
-            ctx.fillText(c + 1, c * size + size / 2, -16);
-        }
-        for (let r = 0; r < this.state.rows; r++) {
-            const letter = String.fromCharCode(65 + r); 
-            const isTargeted = window.app && window.app.appMode === 'play' && window.app.highlightedRow === r;
-            ctx.fillStyle = isTargeted ? '#00ccff' : '#b0b6bd';
-            ctx.fillText(letter, -18, r * size + size / 2);
-        }
-        ctx.restore(); 
+        // 4. Grid coordinate labels are drawn last, in screen space (drawLabels),
+        //    so they stay pinned to the edges of the view while the board pans.
 
         // 5. Draw Structural Walls & Doors
         const drawEdgeLayer = (edgesMap, ox = 0, oy = 0, isPreview = false) => {
@@ -180,6 +165,56 @@ class Renderer {
             ctx.setLineDash([]);
         }
         ctx.restore();
+
+        this.drawLabels();
+    }
+
+    // Where the column numbers / row letters sit on screen. Each set follows the
+    // board, but sticks to the top / left edge of the view (below the play bar,
+    // if any) once the board is panned past it, so coordinates never scroll away.
+    labelLayout() {
+        const size = this.state.cellSize, z = this.zoom;
+        const top = this.topInset || 0;
+        const font = Math.max(10, Math.min(16, Math.round(16 * Math.min(1, z * 1.15))));
+        const colNat = this.panY - 16 * z, rowNat = this.panX - 18 * z;
+        const colY = Math.max(colNat, top + 14), rowX = Math.max(rowNat, 16);
+        return { size, z, top, font, colY, rowX, colStuck: colY > colNat + 0.5, rowStuck: rowX > rowNat + 0.5 };
+    }
+
+    drawLabels() {
+        const ctx = this.ctx, L = this.labelLayout(), { size, z } = L;
+        const W = this.canvas.width, H = this.canvas.height;
+        const app = window.app, play = app && app.appMode === 'play';
+        const c0 = Math.max(0, Math.floor(-this.panX / (size * z))), c1 = Math.min(this.state.cols - 1, Math.ceil((W - this.panX) / (size * z)));
+        const r0 = Math.max(0, Math.floor(-this.panY / (size * z))), r1 = Math.min(this.state.rows - 1, Math.ceil((H - this.panY) / (size * z)));
+        ctx.save();
+        // a soft band behind a label strip once it is pinned over the board
+        ctx.fillStyle = 'rgba(12, 14, 16, 0.78)';
+        if (L.colStuck) ctx.fillRect(Math.max(0, this.panX), L.colY - 12, Math.min(W, this.panX + this.state.cols * size * z) - Math.max(0, this.panX), 24);
+        if (L.rowStuck) ctx.fillRect(L.rowX - 13, Math.max(L.top, this.panY), 26, Math.min(H, this.panY + this.state.rows * size * z) - Math.max(L.top, this.panY));
+        ctx.font = `bold ${L.font}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.85)'; ctx.shadowBlur = 4; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 1;
+        for (let c = c0; c <= c1; c++) {
+            ctx.fillStyle = (play && app.highlightedCol === c) ? '#00ccff' : '#b0b6bd';
+            ctx.fillText(c + 1, this.panX + (c + 0.5) * size * z, L.colY);
+        }
+        for (let r = r0; r <= r1; r++) {
+            const y = this.panY + (r + 0.5) * size * z;
+            if (y < L.colY + 10) continue;            // don't collide with the column strip
+            ctx.fillStyle = (play && app.highlightedRow === r) ? '#00ccff' : '#b0b6bd';
+            ctx.fillText(String.fromCharCode(65 + r), L.rowX, y);
+        }
+        ctx.restore();
+    }
+
+    // Screen point → { col } / { row } if it lands on a coordinate label strip.
+    labelAt(sx, sy) {
+        const L = this.labelLayout(), cell = L.size * L.z;
+        const bx = sx - this.panX, by = sy - this.panY;
+        if (Math.abs(sy - L.colY) <= 14 && bx >= 0 && bx < this.state.cols * cell) return { col: Math.floor(bx / cell) };
+        if (Math.abs(sx - L.rowX) <= 16 && by >= 0 && by < this.state.rows * cell) return { row: Math.floor(by / cell) };
+        return null;
     }
 
     drawPieces(ctx, size) {
