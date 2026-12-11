@@ -57,7 +57,7 @@ Fog 7%→5%). It's a flavour option, not a fix, and it isn't applied.
 |---|---|
 | Maraurn'Zol, Oblex and Wyht have **no written move distance** (1,231 moves in 200 Maraurn'Zol games) | A move is up to the monster die (d6) unless the card says otherwise |
 | **Grid roll on 36 × 24 with real dice?** No single die covers 36 or 24 | Columns: d6 block + d6; rows: d4 block + d6. Uniform over the board |
-| Grid roll **lands inside a building** (≈1 roll in 4); Ghathag can't enter buildings | Landing inside = entering (heroes inside may step away); Ghathag takes the nearest outside square |
+| Grid roll **lands inside a building** (≈1 roll in 5); Ghathag can't enter buildings | Landing inside = entering (heroes inside may step away); Ghathag takes the nearest outside square |
 | Grid roll lands on a **minion, objective, barrier, gravestone or the clone** | Nothing happens to that piece; the monster takes the nearest free square |
 | A hero both **seen and inside the blast** (189 times) | One fight per hero per landing; targets fixed at landing, before any Flee |
 | **Pushes**: through doors, into buildings, Ghathag/Fog into a doorway | A push stops at walls, doors, the board edge and pieces |
@@ -100,7 +100,7 @@ Current rules, with the fixes above:
   objectives in about 7 rounds. That's before the 5–7 ladder rungs (the clone,
   the 7◇ climaxes) ever matter.
 * **Wyht wins mostly by landing on heroes** (2.7 instant deaths per game). She
-  aims one axis, so she's ~6× likelier to land on a hero than a fully random
+  aims one axis, so she's far likelier to land on a hero than a fully random
   monster. If "landing on a hero" becomes a strike (+2 dice) instead of a kill,
   Wyht drops to 23% (and 17% time-outs, from relocating every turn), and the
   others barely change.
@@ -129,7 +129,7 @@ they don't depend on grid rolls.
    +2 dice?
 2. **Heroes attacking through walls.** The rules say heroes don't need line of
    sight, so the Ranger (reach 3) shoots through walls, and the bots did it
-   ~170–270 times per 200 games. Should walls block every attack?
+   up to 270 times per 200 games (against Oblex). Should walls block every attack?
 3. **Balance direction for the big board.** Suggested: objectives worth 2d6
    for everyone (≈ 10 rounds), Ghathag aims one axis (a hunter), and
    Maraurn'Zol gets 2 random grid rolls from the start (chaos, not aim). Then

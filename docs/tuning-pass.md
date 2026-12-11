@@ -180,3 +180,6 @@ Maraurn'Zol's 7◇ storm. If it does, try "3 down at the end of a monster turn".
 
 `docs/mechanics-review.md` was the earlier, broader review. Its restructuring
 proposals are parked; this tuning pass is the direction we're taking.
+
+The simulation pass that followed is in `docs/simulation-report.md`, with
+the edge cases it found and the balance levers it tested.
