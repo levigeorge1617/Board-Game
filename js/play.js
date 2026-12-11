@@ -502,7 +502,7 @@ class PlayController {
                 `<div class="ph-seats">${chips}</div>` +
                 `<div class="ph-bar-ctl">` +
                     scoreChip +
-                    `<button id="ph-next" class="ph-btn ${heroesTurn ? 'ph-turn-hero' : 'ph-turn-mon'}" title="${esc(heroesTurn ? 'Heroes\' turn: every hero draws a card, then the heroes take their turns one at a time, in any order the team chooses — move & act with your dice (attack costs an action). Flee to safety if struck. Tap when every hero is done.' : 'Monster\'s turn: draw a card, then in any order — roll the grid to attack (sight), move to attack (reach), and use abilities. Tap to end the turn.')}">${heroesTurn ? "Heroes'" : "Monster's"} turn ▸ end</button>` +
+                    `<button id="ph-next" class="ph-btn ${heroesTurn ? 'ph-turn-hero' : 'ph-turn-mon'}" title="${esc(heroesTurn ? 'Heroes\' turn: every hero draws a card, then the heroes take their turns one at a time, in any order the team chooses — move & act with your dice (attack costs an action). If struck, every spare shield is a step to safety. Tap when every hero is done.' : 'Monster\'s turn: draw a card, then in any order — roll the grid to attack (sight), move to attack (reach), and use abilities. Tap to end the turn.')}">${heroesTurn ? "Heroes'" : "Monster's"} turn ▸ end</button>` +
                     `<div class="ph-more-wrap">` +
                         `<button id="ph-more" class="ph-btn" title="Table options">⋯</button>` +
                         `<div id="ph-more-menu" class="ph-more-menu" style="display:none">` +
@@ -623,7 +623,7 @@ class PlayController {
         wrap.innerHTML =
             `<button class="ph-hand-handle" id="ph-hand-handle">` +
                 `<span class="ph-hand-grip">${this.handOpen ? '▾' : '▴'}</span>` +
-                `<b style="color:${PH_COLOR[seat.color]}">${esc(seat.label)}</b> · hand ${seat.hand.length}/10` +
+                `<b style="color:${PH_COLOR[seat.color]}">${esc(seat.label)}</b> · hand ${seat.hand.length}/${seat.kind === 'hero' ? (window.GameLogic.HAND_LIMIT || 5) : 10}` +
             `</button>` +
             `<div class="ph-hand-body">` +
                 `<div class="ph-cards">${cards || '<div class="ph-hand-empty">Empty — draw from your pile.</div>'}</div>` +
@@ -697,7 +697,7 @@ class PlayController {
                 side(def ? def.label : 'Defender', dc, lastCombat.defSkulls, lastCombat.defShields, dmgTxt(atk, lastCombat.woundsToAtk, lastCombat.repelAtk)) +
                 `</div>`;
             const f = lastCombat.flee;
-            if (f) html += `<div class="ph-flee ${f.can ? 'can' : 'cant'}" title="A hero may flee when its Defense roll shows at least the threshold in shields. Break line of sight or reach the moment you can.">🏃 Flee: rolled ${f.shields}🛡 / need ${f.threshold} — ${f.can ? 'MAY FLEE' : 'cannot flee'}</div>`;
+            if (f) html += `<div class="ph-flee ${f.steps ? 'can' : 'cant'}" title="Each shield beyond what the hero needed to block = 1 step away, taken right now. Nimble heroes (Scout, Thief) get 1 step more.">🏃 Flee: ${f.steps ? `may step ${f.steps} space${f.steps !== 1 ? 's' : ''} away` : 'no spare shields — stuck'}${f.spare ? ` (${f.spare} spare 🛡${f.nimble ? ' +1 nimble' : ''})` : (f.nimble ? ' (nimble)' : '')}</div>`;
             if ((lastCombat.modsDef || []).some(m => /out of reach/.test(m))) html += `<div class="ph-flee cant">attacker out of reach — no blow back</div>`;
         }
         el.innerHTML = html || '<div class="ph-side-hint">Rolls show here.</div>';
@@ -871,7 +871,7 @@ class PlayController {
         const perks = [];
         if (st.baseShield) perks.push([`+${st.baseShield}🛡 always`, 'You always block this many hits, before rolling — hard to put down.']);
         if (c.rangedAttack) perks.push([`+${c.rangedAttack}⚔ from ${(c.rangedFrom || 1) + 1}+ away`, 'Extra attack dice when you strike from that far — your reward for keeping range.']);
-        if (c.fleeMod) perks.push([c.fleeMod < 0 ? `Flees easily` : `Hard to Flee`, c.fleeMod < 0 ? 'You need fewer shields than normal to Flee.' : 'You need more shields than normal to Flee (heavy).']);
+        if (c.fleeMod < 0) perks.push([`Nimble: +1 Flee step`, 'When struck, you step 1 extra space away (on top of 1 per spare shield).']);
         // Druid form: show the roll bonuses/penalties the form applies
         const FD = window.GameLogic.FORM_COMBAT;
         if (seat.form && FD && FD[seat.form]) {

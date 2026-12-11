@@ -5,7 +5,7 @@ window.GAME_DATA = {
     {
       "id": "paladin",
       "name": "Paladin",
-      "abilities": "The wall — 🛡3 and always blocks 1 hit (+1🛡). Heavy armour makes him slow to Flee. Reach 1: a foe striking from beyond his reach takes no blow back, so keep him in the front line.\n\n2☼: Give an ally +1 to their next roll (lose 1 life).\n3☼: Draw an extra card.\nEnd your turn beside an ally to regain 2 life.",
+      "abilities": "The wall — 🛡3 and always blocks 1 hit (+1🛡). Reach 1: a foe striking from beyond his reach takes no blow back, so keep him in the front line.\n\n2☼: Give an ally +1 to their next roll (lose 1 life).\n3☼: Draw an extra card.\nEnd your turn beside an ally to regain 2 life.",
       "objectiveAbilities": "7◆: Allies 1 space away get +1 to their rolls.\n\n5◆ (4☼): Teleport next to any living ally (lose 2 life).",
       "color": "RED",
       "pair": "red",
@@ -24,14 +24,13 @@ window.GAME_DATA = {
         "attack": 2,
         "defense": 3,
         "reach": 1,
-        "baseShield": 1,
-        "fleeMod": 1
+        "baseShield": 1
       }
     },
     {
       "id": "barbarian",
       "name": "Barbarian",
-      "abilities": "Raw power — ⚔4, reach 1. A pure melee bruiser: he hits hardest toe-to-toe, but an enemy striking from beyond his reach takes no counter, so a ranged foe can wear him down. Heavy — slow to Flee.\n\n2☼: On your next move, destroy every minion you end adjacent to along the way.",
+      "abilities": "Raw power — ⚔4, reach 1. A pure melee bruiser: he hits hardest toe-to-toe, but an enemy striking from beyond his reach takes no counter, so a ranged foe can wear him down.\n\n2☼: On your next move, destroy every minion you end adjacent to along the way.",
       "objectiveAbilities": "5◆ (2☼): Haul every minion 6+ spaces away next to you and fight them (spend extra ☼ to reach farther).",
       "color": "RED",
       "pair": "red",
@@ -79,7 +78,7 @@ window.GAME_DATA = {
     {
       "id": "scout",
       "name": "Scout",
-      "abilities": "Nimble — the party's escape artist: he Flees on 1 fewer shield than anyone else.\n\n1☼: +2 to your movement roll.\n5֍: spend a movement roll as an action.",
+      "abilities": "Nimble — the party's escape artist: when struck he Flees 1 step farther than anyone else.\n\n1☼: +2 to your movement roll.\n5֍: spend a movement roll as an action.",
       "objectiveAbilities": "5◆ (2☼): Dash to any wall in line of sight, then end your turn.",
       "color": "YELLOW",
       "pair": "yellow",
@@ -152,7 +151,7 @@ window.GAME_DATA = {
     {
       "id": "thief",
       "name": "Thief",
-      "abilities": "Assassin — ⚔4 and slips away easily (Flees on 1 fewer shield), but fragile (🛡1 / ❤5). Reach 1: devastating up close. Moves diagonally (GREEN).\n\n1☼ + 2֍: Use an action 2 spaces away.\n4☼: Use an ally hero's card.",
+      "abilities": "Assassin — ⚔4 and slips away easily (+1 Flee step), but fragile (🛡1 / ❤5). Reach 1: devastating up close. Moves diagonally (GREEN).\n\n1☼ + 2֍: Use an action 2 spaces away.\n4☼: Use an ally hero's card.",
       "objectiveAbilities": "5◆ (6☼): Cannot be targeted or seen until your next turn.",
       "color": "GREEN",
       "pair": "green",
@@ -227,7 +226,7 @@ window.GAME_DATA = {
     {
       "id": "cleric",
       "name": "Cleric",
-      "abilities": "Blessed — 🛡2 and always blocks 1 hit (+1🛡): very hard to put down, though heavy and slow to Flee.\n\n4☼: Restore 3 life to any living hero.\n10☼: Revive any hero to half health (ends both heroes' turns).\nBoth your dice count as actions OR movement.",
+      "abilities": "Blessed — 🛡2 and always blocks 1 hit (+1🛡): very hard to put down.\n\n4☼: Restore 3 life to any living hero.\n10☼: Revive any hero to half health (ends both heroes' turns).\nBoth your dice count as actions OR movement.",
       "objectiveAbilities": "5◆ (3☼): Give an ally +2 to a roll (you lose 2 life).",
       "color": "PURPLE",
       "pair": "purple",
@@ -246,8 +245,7 @@ window.GAME_DATA = {
         "attack": 1,
         "defense": 2,
         "reach": 1,
-        "baseShield": 1,
-        "fleeMod": 1
+        "baseShield": 1
       }
     }
   ],
@@ -368,7 +366,7 @@ window.GAME_DATA = {
     {
       "id": "oblex",
       "name": "Oblex",
-      "abilities": "Weak itself — its minions do the fighting. On a GRID ROLL it controls the COLUMN and rolls the row, then may swap places with any minion. It gets no extra grid rolls. Its own strike is weak (⚔2, sight 4); the danger is the swarm it drops in your face, and it is hard to slip away from (flee +1).\n\n1◆: Summon 1 + 1 per 3 objectives (roll each d4 for health).\n3◆: Or give +1 attack to one minion.\n5◆: All minions may move 2 spaces each turn.\n\nMinions GUARD: heroes can't work an objective while one of Oblex's minions is next to it.\nMinion baseline ⚔2 / 🛡1 / ❤ d4; the ladder buffs below apply to every minion automatically.",
+      "abilities": "Weak itself — its minions do the fighting. On a GRID ROLL it controls the COLUMN and rolls the row, then may swap places with any minion. It gets no extra grid rolls. Its own strike is weak (⚔2, sight 4); the danger is the swarm it drops in your face.\n\n1◆: Summon 1 + 1 per 3 objectives (roll each d4 for health).\n3◆: Or give +1 attack to one minion.\n5◆: All minions may move 2 spaces each turn.\n\nMinions GUARD: heroes can't work an objective while one of Oblex's minions is next to it.\nMinion baseline ⚔2 / 🛡1 / ❤ d4; the ladder buffs below apply to every minion automatically.",
       "objectiveAbilities": "1◇: Summon 2 minions.\n3◇: Summon 3 minions.\n5◇: Summon 4 minions.\n4◆: Every minion gets +1 attack (automatic).\n6◆: Every minion gets +1 reach (automatic).\n7◆: Every minion gets +1 attack (automatic).\n7◇: Double the number of minions on the board.",
       "element": "Flesh",
       "art": "players/bad3.jpg",
@@ -384,14 +382,13 @@ window.GAME_DATA = {
       "combat": {
         "attack": 2,
         "defense": 0,
-        "reach": 1,
-        "fleeMod": 1
+        "reach": 1
       }
     },
     {
       "id": "wyhtthetrickster",
       "name": "Wyht, the Trickster",
-      "abilities": "A trickster who wins by disruption, not damage. On a GRID ROLL she CHOOSES a row or a column and rolls the other, blinking into position; a hero she passes in her sight (5) takes a weak hit (⚔2). She is easy to slip away from (flee -1).\n\nx◆: +1 grid roll for every 3 objectives.\n2◆: Relocate any 1 objective to a space you choose.\n4◆: Every hero discards 1 card — or one hero of your choice discards 2.\n6◆: Draw 2 monster cards, OR one hero of your choice discards down to 4 cards.\n7◆: Swap the positions of two objectives, or add +1 to one objective's value.\n\nWyht draws an extra card whenever she draws.",
+      "abilities": "A trickster who wins by disruption, not damage. On a GRID ROLL she CHOOSES a row or a column and rolls the other, blinking into position; a hero she passes in her sight (5) takes a weak hit (⚔2).\n\nx◆: +1 grid roll for every 3 objectives.\n2◆: Relocate any 1 objective to a space you choose.\n4◆: Every hero discards 1 card — or one hero of your choice discards 2.\n6◆: Draw 2 monster cards, OR one hero of your choice discards down to 4 cards.\n7◆: Swap the positions of two objectives, or add +1 to one objective's value.\n\nWyht draws an extra card whenever she draws.",
       "objectiveAbilities": "1◇: Add 1 objective to the board (raises the heroes' goal).\n3◇: Randomly relocate ALL objectives.\n5◇: Add 1 objective to the board.\n7◇: Choose a hero — they die.",
       "element": "Mind",
       "art": "players/bad1.jpg",
@@ -407,8 +404,7 @@ window.GAME_DATA = {
       "combat": {
         "attack": 2,
         "defense": 0,
-        "reach": 1,
-        "fleeMod": -1
+        "reach": 1
       }
     }
   ],
@@ -419,7 +415,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 6,
+      "copies": 3,
       "cost": "0",
       "text": "Add +1 to your next action roll (this turn).",
       "art": "cards/spell1.png",
@@ -435,7 +431,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 5,
+      "copies": 3,
       "cost": "1☼",
       "text": "Add +2 to your next action roll (this turn).",
       "art": "cards/spell2.png",
@@ -451,7 +447,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 3,
+      "copies": 2,
       "cost": "1☼",
       "text": "Add +3 to your next action roll (this turn).",
       "art": "",
@@ -467,7 +463,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 6,
+      "copies": 3,
       "cost": "0",
       "text": "Add +2 to your next movement roll (this turn).",
       "art": "cards/bootG.png",
@@ -483,7 +479,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 4,
+      "copies": 2,
       "cost": "1☼",
       "text": "Add +4 to your next movement roll (this turn).",
       "art": "cards/bootB.png",
@@ -499,7 +495,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 2,
+      "copies": 1,
       "cost": "2☼",
       "text": "Add +6 to your next movement roll (this turn).",
       "art": "cards/bootR.png",
@@ -515,7 +511,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 3,
+      "copies": 2,
       "cost": "0",
       "text": "Add +2 to your next action AND your next movement roll (this turn).",
       "art": "cards/sprint.png"
@@ -661,7 +657,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "draw",
-      "copies": 5,
+      "copies": 2,
       "cost": "0",
       "text": "If you draw this from the hero pile, discard it and the monster draws a card instead.",
       "art": "cards/corrupt.png"
@@ -771,7 +767,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "draw",
-      "copies": 4,
+      "copies": 1,
       "cost": "0",
       "text": "You find nothing.",
       "art": "cards/empty.png"

@@ -115,6 +115,56 @@ There's also a worked example (the Thief attacking a minion).
 
 ---
 
+## Three surgical rule changes
+
+Picked from the mechanics review: small, and each removes bookkeeping rather
+than adding it.
+
+**1. Simpler Flee.** The old rule had a threshold (base 2), hero modifiers,
+monster modifiers, a building bonus, a −2 life door penalty and a cap. Now:
+
+> Every shield left over after blocking the attacker's skulls is 1 step away,
+> taken right then. The Scout and Thief always get 1 extra step.
+
+Heavy heroes no longer need a "slow to Flee" penalty: they block a lot, so
+they usually have spare shields, and a tank that gets hit and walks away is
+the right fantasy. Fragile heroes rarely have spares, which is why the two
+nimble ones get the +1. Monster `fleeMod`s are gone; `fleeMod: -1` stays on
+the Scout and Thief only as the "nimble" marker. The app shows the steps on
+every combat result and in the log.
+
+**2. Leaner card flow.** Hero hand limit 10 → **5** (the monster keeps 10).
+The hero deck loses filler copies, not card types: 107 → 88 cards.
+
+| Card | Copies before | after |
+|---|---|---|
+| SpellBook +1 | 6 | 3 |
+| SpellBook +2 | 5 | 3 |
+| Focus | 3 | 2 |
+| Boots +2 / +4 / +6 | 6 / 4 / 2 | 3 / 2 / 1 |
+| Aggressive Sprint | 3 | 2 |
+| Corrupted Potion | 5 | 2 |
+| empty | 4 | 1 |
+
+That's fewer "+N to a roll" cards. Each draw is likelier to be an ability
+card that changes the turn. A 5-card hand also means players spend cards
+instead of hoarding them.
+
+**3. Monster wins at 3 down.** The monster wins when 3 heroes are dead at
+the same time, not all 5. Killing every hero dragged on once the result was
+obvious, and it never threatened the heroes' revive economy. Now every death
+matters, and a revive at 2 down is a real save. The log warns at 2 down and
+calls the win at 3.
+
+Simulated Flee steps when Maraurn'Zol (⚔4) hits each starting hero: Paladin
+gets 1+ step 35% of the time; Thief always gets 1 or more (nimble); Hunter,
+Wizard and Druid get any steps only 2–6% of the time. That's intended, since
+fragile heroes escape by position, not by armour. If it feels bad at the table,
+the smallest fix is "a hero who survives a hit always steps 1".
+
+Watch: whether 3-down ends games too early against Oblex's swarm or
+Maraurn'Zol's 7◇ storm. If it does, try "3 down at the end of a monster turn".
+
 ## What to watch in playtests
 
 * **Red heroes on a 36 × 24 board.** With d4 or d6 movement they're

@@ -97,7 +97,7 @@ Buildings are not allowed to be placed with any exit/door being blocked by the e
  winning and objectives dice:
  How to win the game: 
 
-Monster: Kill all Heroes. 
+Monster: Have 3 Heroes dead at the same time. (A revived hero no longer counts as dead, so the heroes can claw back from 2 down.) 
 
 Heroes: Collect all Objective dice. Use 8 objective dice (the ability ladders top out at 7, so the last objective is the climax). Some monsters add more.
 
@@ -136,7 +136,7 @@ Draw a card to start the turn, then take any of these actions, in any order (som
 
 Grid-roll attacks reach as far as the monster's SIGHT; move attacks reach as far as its REACH — both use the same combat (below). Monsters grow stronger as objectives are collected: more grid rolls, more moves, or bigger sight/reach (see each monster's x◆ line).
 
-If a grid roll or a move lands the monster on a hero or pet, that piece dies and leaves a grave; the monster takes any adjacent space. If the monster enters a building a hero is in, that hero may Flee.
+If a grid roll or a move lands the monster on a hero or pet, that piece dies and leaves a grave; the monster takes any adjacent space. If the monster enters a building a hero is in, that hero may immediately step 1 space away (2 for the Scout or Thief).
 
 
 
@@ -214,7 +214,7 @@ How one fight resolves — one roll each, never repeated:
 3. The attacker's skulls minus the defender's shields = hits on the defender.
 4. The defender hits back ONLY if the attacker is within the defender's REACH: the defender's skulls minus the attacker's shields = hits on the attacker. Out-reach your target and you are safe.
 5. Each hit: a hero, minion, pet or barrier loses 1 life. A MONSTER or clone can't be hurt — it is PUSHED 1 space per hit, straight away from the attacker (it stops at walls and pieces).
-6. A hero hit by the monster may try to FLEE (below).
+6. A hero who was attacked may FLEE: every spare shield is a step away (below).
 
 At 0 life a hero becomes a gravestone; a minion, pet or barrier is removed.
 
@@ -226,14 +226,15 @@ Fights never loop: an attack costs an action and is one roll. To get out of a fi
 
 Escaping (Flee):
 
-Whenever a hero is Struck, its Defense roll does double duty: the shields block hits AND, if there are enough of them, let the hero flee. Each combat has a FLEE THRESHOLD — the shields needed to escape — and the app shows it on every roll.
+Whenever a hero is attacked, its Defense roll does double duty: shields block hits, and every shield LEFT OVER is a step away.
 
-The threshold starts at 2 shields and shifts with:
-- the HERO — the Scout and Thief are nimble and flee on 1 fewer shield; heavy heroes (Paladin, Barbarian, Cleric) need 1 more,
-- the MONSTER — some are harder to escape (Oblex's swarm, +1) or easier (Wyht, -1),
-- the CIRCUMSTANCE — a building is a safe haven (flee into one freely); leaving one costs -2 life at the door.
+- Count your shields beyond what you needed to block the attacker's skulls. Each spare shield = move 1 space, right now, before anything else happens.
+- The Scout and Thief are nimble: they always get 1 extra step.
+- Flee steps are free (no Movement֍), follow normal movement (walls block, doors are open), and can be shorter than allowed.
 
-You never need more shields than your Defense could show, so fleeing is always at least possible — a low-defense hero's threshold is capped at 1. If your Defense roll shows at least the threshold in shields, you may move out of the attacker's reach and line and end the fight. The most reliable escape is still positional: get behind a wall or into a building so the monster can't see or reach you.
+Example: the monster rolls 2 skulls; the Paladin shows 3 shields + his 1 flat shield = 4. He blocks both skulls and has 2 spare shields, so he may step 2 spaces away — around a corner, out of sight.
+
+No thresholds, no modifiers: block well and you get away. The most reliable escape is still positional — get behind a wall or into a building so the monster can't see or reach you.
 
  
  
@@ -280,9 +281,9 @@ Monster's Cards can be used during the monster's turn before moving.
 
 Hand size: 
 
-Each player is limited to 10 cards. 
+Each hero is limited to 5 cards; the monster is limited to 10. 
 
-If you draw a card and go over 10 in your hand, choose a card to discard to remain at 10 in hand. 
+If you draw a card and go over your limit, choose a card to discard to get back down to it. A small hand is meant to be spent: play cards, don't hoard them. 
 
  
 

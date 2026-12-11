@@ -2,19 +2,19 @@
   {
     "id": "paladin",
     "name": "Paladin",
-    "abilities": "The wall — 🛡3 and always blocks 1 hit (+1🛡). Heavy armour makes him slow to Flee. Reach 1: a foe striking from beyond his reach takes no blow back, so keep him in the front line.\n\n2☼: Give an ally +1 to their next roll (lose 1 life).\n3☼: Draw an extra card.\nEnd your turn beside an ally to regain 2 life.",
+    "abilities": "The wall — 🛡3 and always blocks 1 hit (+1🛡). Reach 1: a foe striking from beyond his reach takes no blow back, so keep him in the front line.\n\n2☼: Give an ally +1 to their next roll (lose 1 life).\n3☼: Draw an extra card.\nEnd your turn beside an ally to regain 2 life.",
     "objectiveAbilities": "7◆: Allies 1 space away get +1 to their rolls.\n\n5◆ (4☼): Teleport next to any living ally (lose 2 life).",
     "color": "RED",
     "pair": "red",
     "cardFace": "front",
     "art": "players/red2.jpg",
     "stats": { "a1": 6, "a2": null, "m1": 4, "m2": null, "ba": 6, "bm": 4, "life": 8 },
-    "combat": { "attack": 2, "defense": 3, "reach": 1, "baseShield": 1, "fleeMod": 1 }
+    "combat": { "attack": 2, "defense": 3, "reach": 1, "baseShield": 1 }
   },
   {
     "id": "barbarian",
     "name": "Barbarian",
-    "abilities": "Raw power — ⚔4, reach 1. A pure melee bruiser: he hits hardest toe-to-toe, but an enemy striking from beyond his reach takes no counter, so a ranged foe can wear him down. Heavy — slow to Flee.\n\n2☼: On your next move, destroy every minion you end adjacent to along the way.",
+    "abilities": "Raw power — ⚔4, reach 1. A pure melee bruiser: he hits hardest toe-to-toe, but an enemy striking from beyond his reach takes no counter, so a ranged foe can wear him down.\n\n2☼: On your next move, destroy every minion you end adjacent to along the way.",
     "objectiveAbilities": "5◆ (2☼): Haul every minion 6+ spaces away next to you and fight them (spend extra ☼ to reach farther).",
     "color": "RED",
     "pair": "red",
@@ -38,7 +38,7 @@
   {
     "id": "scout",
     "name": "Scout",
-    "abilities": "Nimble — the party's escape artist: he Flees on 1 fewer shield than anyone else.\n\n1☼: +2 to your movement roll.\n5֍: spend a movement roll as an action.",
+    "abilities": "Nimble — the party's escape artist: when struck he Flees 1 step farther than anyone else.\n\n1☼: +2 to your movement roll.\n5֍: spend a movement roll as an action.",
     "objectiveAbilities": "5◆ (2☼): Dash to any wall in line of sight, then end your turn.",
     "color": "YELLOW",
     "pair": "yellow",
@@ -74,7 +74,7 @@
   {
     "id": "thief",
     "name": "Thief",
-    "abilities": "Assassin — ⚔4 and slips away easily (Flees on 1 fewer shield), but fragile (🛡1 / ❤5). Reach 1: devastating up close. Moves diagonally (GREEN).\n\n1☼ + 2֍: Use an action 2 spaces away.\n4☼: Use an ally hero's card.",
+    "abilities": "Assassin — ⚔4 and slips away easily (+1 Flee step), but fragile (🛡1 / ❤5). Reach 1: devastating up close. Moves diagonally (GREEN).\n\n1☼ + 2֍: Use an action 2 spaces away.\n4☼: Use an ally hero's card.",
     "objectiveAbilities": "5◆ (6☼): Cannot be targeted or seen until your next turn.",
     "color": "GREEN",
     "pair": "green",
@@ -110,13 +110,13 @@
   {
     "id": "cleric",
     "name": "Cleric",
-    "abilities": "Blessed — 🛡2 and always blocks 1 hit (+1🛡): very hard to put down, though heavy and slow to Flee.\n\n4☼: Restore 3 life to any living hero.\n10☼: Revive any hero to half health (ends both heroes' turns).\nBoth your dice count as actions OR movement.",
+    "abilities": "Blessed — 🛡2 and always blocks 1 hit (+1🛡): very hard to put down.\n\n4☼: Restore 3 life to any living hero.\n10☼: Revive any hero to half health (ends both heroes' turns).\nBoth your dice count as actions OR movement.",
     "objectiveAbilities": "5◆ (3☼): Give an ally +2 to a roll (you lose 2 life).",
     "color": "PURPLE",
     "pair": "purple",
     "cardFace": "back",
     "art": "players/purple1.jpg",
     "stats": { "a1": 6, "a2": null, "m1": 8, "m2": null, "ba": 4, "bm": 6, "life": 6 },
-    "combat": { "attack": 1, "defense": 2, "reach": 1, "baseShield": 1, "fleeMod": 1 }
+    "combat": { "attack": 1, "defense": 2, "reach": 1, "baseShield": 1 }
   }
 ]

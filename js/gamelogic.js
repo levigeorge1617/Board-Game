@@ -61,7 +61,8 @@
     // ATTACK), both objective-scaled. Sight ≥ reach. Heroes default to a fixed
     // sight; minions see short unless Oblex extends their reach.
     const DEFAULT_SIGHT = 6;
-    const FLEE_BASE = 2;   // shields a hero must roll to flee, before hero/monster modifiers
+    const HAND_LIMIT = 5;  // hero hand size: over it, the player discards down
+    const MONSTER_WINS_AT = 3;   // heroes dead at the same time for the monster to win
     // Resolve the character sheet a piece fights with (clone/monster → a monster,
     // hero → a hero); plain minions have no sheet.
     function charSheetOf(ent, data) {
@@ -149,6 +150,11 @@
         const a1 = (ch && ch.stats && ch.stats.a1) || 4;   // guidebook: roll action die for the revive counter
         ent.grave = { count: 1 + Math.floor(Math.random() * a1) };
         logEvent(s, ent.id, `died — gravestone (revive ${ent.grave.count})`);
+        if (ent.kind === 'hero') {
+            const down = (s.seats || []).filter(x => x.kind === 'hero' && x.dead).length;
+            if (down >= MONSTER_WINS_AT) logEvent(s, null, `${down} heroes are down at once — the MONSTER WINS`);
+            else if (down === MONSTER_WINS_AT - 1) logEvent(s, null, `${down} heroes down — one more and the monster wins`);
+        }
     }
 
     function newGame(data) {
@@ -287,7 +293,10 @@
                 const seat = seatOf(s, a.seatId); const deck = s.decks && s.decks[a.deck || (seat && seat.deck)];
                 if (!seat || !deck) break;
                 if (!deck.draw.length) { deck.draw = shuffle(deck.discard); deck.discard = []; }
-                if (deck.draw.length) { seat.hand.push(deck.draw.pop()); logEvent(s, seat.id, `drew a card`); }
+                if (deck.draw.length) {
+                    seat.hand.push(deck.draw.pop()); logEvent(s, seat.id, `drew a card`);
+                    if (seat.kind === 'hero' && seat.hand.length > HAND_LIMIT) logEvent(s, seat.id, `is over the hand limit (${seat.hand.length}/${HAND_LIMIT}) — discard down to ${HAND_LIMIT}`);
+                }
                 break;
             }
             case 'DISCARD': case 'PLAY_CARD': {
@@ -501,17 +510,14 @@
                 const repelDef = applyWounds(def, atk, woundsToDef);
                 const repelAtk = applyWounds(atk, def, woundsToAtk);
 
-                // FLEE: only a hero defender may flee, and only if it rolled at least
-                // `threshold` shields. Threshold = base 2 + the hero's own fleeMod
-                // (Scout slips easily, heavy heroes struggle) + the attacker's fleeMod
-                // (some monsters are harder to escape). Tracked & shown every combat.
+                // FLEE: a hero struck in a fight may step away right after it. Every
+                // shield beyond what it needed to block the hits = 1 step; nimble
+                // heroes (fleeMod < 0: Scout, Thief) always get 1 step more.
                 let flee = null;
-                if (def.kind === 'hero') {
-                    // clamp so the threshold is always reachable (≤ the most shields the
-                    // hero could roll) — otherwise low-defense heroes could never flee.
-                    const maxShields = Math.max(1, dc.defense + dc.baseShield);
-                    const threshold = Math.max(1, Math.min(maxShields, FLEE_BASE + (rd.fleeMod || 0) + (ra.fleeMod || 0)));
-                    flee = { threshold, shields: defShields, can: defShields >= threshold };
+                if (def.kind === 'hero' && !def.dead) {
+                    const spare = Math.max(0, defShields - atkSkulls);
+                    const nimble = (rd.fleeMod || 0) < 0 ? 1 : 0;
+                    flee = { spare, nimble, steps: spare + nimble };
                 }
 
                 // consume one-shot combat modifiers that just fired
@@ -530,7 +536,7 @@
                     : (wounds ? `${wounds} wound${wounds !== 1 ? 's' : ''}` : 'no damage');
                 logEvent(s, atk.id, `attacks ${def.label} — ${atkSkulls}☠/${atkShields}🛡 vs ${defSkulls}☠/${defShields}🛡 → ` +
                     `${def.label} ${dmgOut(def, woundsToDef, repelDef)}, ${atk.label} ${dmgOut(atk, woundsToAtk, repelAtk)}` +
-                    (flee ? ` · ${flee.can ? 'may FLEE' : 'cannot flee'} (${flee.shields}🛡/need ${flee.threshold})` : ''));
+                    (flee && flee.steps ? ` · ${def.label} may flee ${flee.steps} step${flee.steps !== 1 ? 's' : ''}` : ''));
                 break;
             }
             case 'LOG': logEvent(s, a.seatId || null, a.text || ''); break;
@@ -560,5 +566,5 @@
 
     g.GameLogic = { empty, newGame, apply, redactFor, seatOf, charOf, cardOf, shuffle,
         effectiveReach, effectiveSight, effectiveBlast, charSheetOf, oblexMinionBonus, scoreOf, monsterCharOf, ladderValue,
-        canDiagonal, stepDistance, combatStats, FORM_COMBAT, FLEE_BASE };
+        canDiagonal, stepDistance, combatStats, FORM_COMBAT, HAND_LIMIT, MONSTER_WINS_AT };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
