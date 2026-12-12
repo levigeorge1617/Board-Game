@@ -66,6 +66,12 @@ They can't be used for combat or setting a Gravestone.
 
 As the team collects objectives, EVERY hero gains the same rewards (this is why the hero cards no longer list them — it is a universal rule): an extra card is drawn at 2, 5 and 6 total objectives; the bonus movement֍ die unlocks at 4; and the bonus action☼ die unlocks at 7. Each hero's card only lists what is UNIQUE to that hero.
 
+The monster grows too. Every monster has the same growth track: at 2, 4 and 6 total objectives it gains +1 grid roll every turn, for the rest of the game (The Fog has no grid roll, so it gains +1 move instead — creep and strike again). So the monster gets stronger in step with the heroes. Some monsters ramp even harder on their own card (Maraurn'Zol's "+1 more grid roll for every 3 objectives").
+
+  Objectives:  2      4      5      6      7
+  Heroes:      +card  +֍ die +card  +card  +☼ die
+  Monster:     +grid  +grid         +grid
+
  
 
 Objective Dice◆/◇: 
@@ -134,11 +140,11 @@ Monster's turn:
 Draw a card to start the turn, then take any of these actions, in any order (some more than once — read the monster's card):
 
 - Play monster cards.
-- GRID-ROLL ATTACK: roll the grid to drop the monster on a random square, then Strike every hero it now SEES (within its sight, along a clear line). This is the monster's dangerous ranged attack. When you roll the grid, the monster CHOOSES one axis — a row or a column — and the other is rolled at random; some monsters roll BOTH at random (see their card).
+- GRID-ROLL ATTACK: roll the grid to drop the monster on a random square, then Strike every hero it now SEES (within its sight, along a clear line). This is the monster's dangerous ranged attack. When you roll the grid, the monster CHOOSES one axis — a row or a column — and the other is rolled at random; some monsters roll BOTH at random (see their card). Maraurn'Zol chooses an axis for her FIRST grid roll each turn only; the rest are fully random.
 - MOVE and attack: move the monster up to the roll of its monster die (d6), unless its card gives it a different move (Ghathag stalks 3 or 5; The Fog rolls its own die); if it ends with a hero within its REACH, it may Strike that hero. (Some monsters also apply their reach to a grid-roll landing.)
 - Use its abilities (summon minions, place barriers, buffs, and so on).
 
-Grid-roll attacks reach as far as the monster's SIGHT; move attacks reach as far as its REACH — both use the same combat (below). Monsters grow stronger as objectives are collected: more grid rolls, more moves, or bigger sight/reach (see each monster's x◆ line).
+Grid-roll attacks reach as far as the monster's SIGHT; move attacks reach as far as its REACH — both use the same combat (below). Monsters grow stronger as objectives are collected: every monster gets +1 grid roll at 2, 4 and 6 objectives (The Fog: +1 move), and its card adds more — bigger sight, reach or blast, extra moves (see each monster's ◆ lines).
 
 Where the monster lands:
 - On a HERO or PET: that piece dies and leaves a gravestone. The monster takes the nearest free space (its choice if tied).
@@ -153,7 +159,9 @@ Reach & Sight — how far pieces attack and see:
 
 REACH is how far a piece can ATTACK. It is counted as a SQUARE — a space in ANY direction, diagonals included — so a diagonal neighbour is 1 away and reach 2 covers the 5x5 block around the piece. Every fighter has a reach (1 for most; the Ranger reaches 3). Reach is a balance lever: a fighter you out-reach can't hit you back (see Combat).
 
-Heroes attack anything within their reach — a hero's own line of sight does NOT matter. Only the MONSTER uses SIGHT: how far it can SEE heroes along a clear line, for its grid-roll attacks. Some monsters grow their sight or reach as objectives are collected.
+WALLS STOP ATTACKS. No attack crosses a building wall — not a hero's, a pet's, a minion's or the monster's. Draw a line from the centre of the attacker's square to the centre of the target's: if it crosses a wall, there is no attack (and no hit back). DOORS are open doorways, so you CAN attack through a door. Other pieces and objects do NOT block an attack — a hero can strike past an ally standing in the way. Two exceptions: The Fog's cloud seeps through walls, and Maraurn'Zol's blast falls from the sky.
+
+Apart from walls, heroes attack anything within their reach — they don't need a clear line of sight. Only the MONSTER uses SIGHT: how far it can SEE heroes along a clear line, for its grid-roll attacks. Some monsters grow their sight or reach as objectives are collected.
 
 MOVEMENT is counted differently — in straight steps (up/down/left/right); a diagonal takes 2 steps. The GREEN hero is the exception: GREEN steps diagonally for 1. On the board GREEN's outline shows a square and a diamond.
 
@@ -161,7 +169,7 @@ Line of sight (a clear line — for the monster's sight):
 
 A clear line is blocked by building walls, doors, heroes, pets, minions, barriers, and objectives. GRAVESTONES do NOT block it, and the looking piece's own space and the target's space never block. No monster's sight passes through walls. The Fog doesn't use sight at all (its cloud seeps through walls), and Maraurn'Zol's blast falls from the sky, so walls don't stop it.
 
-In the app: right-click (or touch-and-hold) a piece to light up its reach (red) — and, for a monster, its sight (amber) — with a distance number on every enemy. With a piece lit, right-click / hold an empty square to print the shortest steps to walk there (✕ if walled off).
+In the app: right-click (or touch-and-hold) a piece to light up its reach (red — squares behind a wall aren't lit) — and, for a monster, its sight (amber) — with a distance number on every enemy. With a piece lit, right-click / hold an empty square to print the shortest steps to walk there (✕ if walled off).
 
  
 
@@ -209,10 +217,10 @@ Every fighter — hero, monster, clone, minion, pet, barrier — has an ATTACK �
 
 When does a fight happen? Only these ways:
 
-1. A HERO ATTACKS. Costs 1 action☼. Target: any enemy piece within the hero's REACH (monster, clone, minion, barrier). Heroes don't need line of sight.
+1. A HERO ATTACKS. Costs 1 action☼. Target: any enemy piece within the hero's REACH (monster, clone, minion, barrier) with no wall in between. Doors and other pieces don't block it.
 2. The MONSTER GRID-ROLLS. It lands, then fights EVERY hero it SEES (within its sight, along a clear line) — one fight per hero, in the order the monster chooses, rolling fresh dice each time. Maraurn'Zol also fights every hero within her blast radius. Each hero fights at most ONCE per landing, even if it is both seen and inside the blast. The monster picks all its targets the moment it lands; a hero who flees between fights doesn't change who else gets hit.
-3. The MONSTER MOVES. At the end of a move it may fight ONE hero within its REACH. The Fog instead fights EVERY hero inside its cloud.
-4. A MINION or PET moves. At the end of its move it may fight one enemy within its reach.
+3. The MONSTER MOVES. At the end of a move it may fight ONE hero within its REACH, with no wall in between. The Fog instead fights EVERY hero inside its cloud, walls or not.
+4. A MINION or PET moves. At the end of its move it may fight one enemy within its reach, with no wall in between.
 
 Cards that say "Struck" start a fight the same way.
 
@@ -221,7 +229,7 @@ How one fight resolves — one roll each, never repeated:
 1. Play any cards or effects first; they add dice, skulls or shields.
 2. Roll together: the attacker rolls its Attack dice, the defender rolls its Defense dice. Add flat skulls/shields (for example the Paladin's +1🛡).
 3. The attacker's skulls minus the defender's shields = hits on the defender.
-4. The defender hits back ONLY if the attacker is within the defender's REACH: the defender's skulls minus the attacker's shields = hits on the attacker. Out-reach your target and you are safe.
+4. The defender hits back ONLY if the attacker is within the defender's REACH and there's no wall between them: the defender's skulls minus the attacker's shields = hits on the attacker. Out-reach your target and you are safe. (A hero struck by The Fog's cloud through a wall can't hit back.)
 5. Each hit: a hero, minion, pet or barrier loses 1 life. A MONSTER or clone can't be hurt — it is PUSHED 1 space per hit, straight away from the attacker. A push stops early at a wall, a door, the board edge or any piece or object.
 6. A hero who was attacked may FLEE: every spare shield is a step away (below).
 

@@ -515,9 +515,11 @@
                 // attacker is within the defender's reach. A melee fighter struck from
                 // range can't retaliate; a long-reach attacker (Ranger, a wide-reach
                 // monster) strikes safely.
-                const canCounter = dist <= dc.reach;
+                // ...and nobody hits back through a wall.
+                const walled = wallBetween(s.board, atk.x, atk.y, def.x, def.y);
+                const canCounter = dist <= dc.reach && !walled;
                 let woundsToAtk = canCounter ? Math.max(0, defSkulls - atkShields) : 0;
-                if (!canCounter && defSkulls > atkShields) ctxDef.push('out of reach — no counter');
+                if (!canCounter && defSkulls > atkShields) ctxDef.push(walled ? 'wall in the way — no counter' : 'out of reach — no counter');
 
                 // Apply wounds to a fighter: the monster can't be killed (heroes shove
                 // it back instead); heroes/minions lose HP → gravestone/removal.
@@ -586,7 +588,32 @@
         return diagonal ? Math.max(dx, dy) : dx + dy;
     }
 
-    g.GameLogic = { empty, newGame, apply, redactFor, seatOf, charOf, cardOf, shuffle,
+    // Is there a WALL between two squares? Attacks never cross a wall. Doors are open
+    // doorways (value 2) and don't block; pieces and objects don't block an attack.
+    // A ray is traced between the two square centres (same geometry as line of sight).
+    function wallBetween(board, x0, y0, x1, y1) {
+        if (x0 == null || x1 == null || (x0 === x1 && y0 === y1)) return false;
+        const edges = (board && board.edges) || {};
+        const wall = (key, side) => { const e = edges[key]; return !!(e && e[side] === 1); };
+        const ax = x0 + 0.5, ay = y0 + 0.5, bx = x1 + 0.5, by = y1 + 0.5, dx = bx - ax, dy = by - ay;
+        if (dx !== 0) {
+            const lo = Math.min(ax, bx), hi = Math.max(ax, bx);
+            for (let gx = Math.ceil(lo); gx <= Math.floor(hi); gx++) {
+                if (gx <= lo || gx >= hi) continue;
+                if (wall(`${gx},${Math.floor(ay + dy * (gx - ax) / dx)}`, 'left')) return true;
+            }
+        }
+        if (dy !== 0) {
+            const lo = Math.min(ay, by), hi = Math.max(ay, by);
+            for (let gy = Math.ceil(lo); gy <= Math.floor(hi); gy++) {
+                if (gy <= lo || gy >= hi) continue;
+                if (wall(`${Math.floor(ax + dx * (gy - ay) / dy)},${gy}`, 'top')) return true;
+            }
+        }
+        return false;
+    }
+
+    g.GameLogic = { empty, newGame, apply, wallBetween, redactFor, seatOf, charOf, cardOf, shuffle,
         effectiveReach, effectiveSight, effectiveBlast, charSheetOf, oblexMinionBonus, scoreOf, monsterCharOf, ladderValue,
         canDiagonal, stepDistance, combatStats, FORM_COMBAT, HAND_LIMIT, MONSTER_WINS_AT };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

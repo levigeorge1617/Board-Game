@@ -253,7 +253,7 @@ window.GAME_DATA = {
     {
       "id": "maraurnzol",
       "name": "Maraurn'Zol",
-      "abilities": "A meteor storm nobody controls. On a GRID ROLL (both axes random — she can't aim) she crashes down and strikes every hero in her sight (5) along a clear line (⚔4) — walls and objects DO block her sight. The impact also scorches every hero within her blast radius of the landing, walls or not: it falls from the sky.\n\nx◆: +1 grid roll for every 3 objectives.\n2◆: Blast radius 1.\n5◆: Blast radius 2.\n\nIf she MOVES instead, she makes only a weak melee strike (⚔2, reach 1). Easy to shove back (🛡0).",
+      "abilities": "A meteor storm. On a GRID ROLL she crashes down and strikes every hero in her sight (5) along a clear line (⚔6) — walls and objects DO block her sight. The impact also scorches every hero within her blast radius of the landing, walls or not: it falls from the sky.\n\nShe senses the heroes: on her FIRST grid roll each turn she chooses the row OR the column and rolls the other. Every other meteor is fully random.\n\nGrows: +1 grid roll at 2◆, 4◆ and 6◆ (every monster's growth track).\nx◆: +1 more grid roll for every 3 objectives.\n2◆: Blast radius 1.\n5◆: Blast radius 2.\n\nIf she MOVES instead, she makes only a weak melee strike (⚔2, reach 1). Easy to shove back (🛡0).",
       "objectiveAbilities": "6◇: Add a copy of Maraurn'Zol (✚ Clone button). It takes its own grid-roll attack after her, with the same blast radius, and can't be killed — only shoved.\n\n7◇: Meteor storm — from now on, take one extra grid-roll attack every turn.",
       "element": "Fire",
       "art": "players/bad5.jpg",
@@ -264,10 +264,16 @@ window.GAME_DATA = {
         "gridAxis": "random",
         "gridRolls": 1,
         "gridRollsEvery": 3,
-        "moves": 1
+        "moves": 1,
+        "gridRollsAt": [
+          2,
+          4,
+          6
+        ],
+        "steerFirst": true
       },
       "combat": {
-        "attack": 4,
+        "attack": 6,
         "moveAttack": 2,
         "defense": 0,
         "reach": 1,
@@ -288,7 +294,7 @@ window.GAME_DATA = {
     {
       "id": "thefog",
       "name": "The Fog",
-      "abilities": "A slow, creeping cloud. It has NO grid roll and NO line of sight — it never teleports and never needs to see you. Each move it rolls a D6 and creeps that far, then strikes EVERY hero inside its cloud (its reach), through walls and objects alike (⚔3). Its cloud starts at reach 1 (the 3×3 around it) and grows as objectives fall.\n\n3◆: Cloud reach 2 (5×5).\n6◆: Cloud reach 3 (7×7).\n3◆: +D4 to movement rolls.\n\nHeroes inside a building are SAFE — the fog can't get in. Easy to shove (🛡0).",
+      "abilities": "A slow, creeping cloud. It has NO grid roll and NO line of sight — it never teleports and never needs to see you. Each move it rolls a D6 and creeps that far, then strikes EVERY hero inside its cloud (its reach), through walls and objects alike (⚔3). Its cloud starts at reach 1 (the 3×3 around it) and grows as objectives fall.\n\nGrows: +1 move at 2◆, 4◆ and 6◆ — creep and strike again (every monster's growth track).\n3◆: Cloud reach 2 (5×5).\n6◆: Cloud reach 3 (7×7).\n3◆: +D4 to movement rolls.\n\nHeroes inside a building are SAFE — the fog can't get in. Easy to shove (🛡0).",
       "objectiveAbilities": "2◇: Heroes inside the cloud can't work objectives.\n\n7◇: Kill up to 2 heroes who are not inside a building.",
       "element": "Smoke",
       "art": "players/bad4.jpg",
@@ -315,6 +321,11 @@ window.GAME_DATA = {
             "at": 6,
             "sight": 3
           }
+        ],
+        "movesAt": [
+          2,
+          4,
+          6
         ]
       },
       "combat": {
@@ -338,18 +349,23 @@ window.GAME_DATA = {
     {
       "id": "ghathag",
       "name": "Ghathag",
-      "abilities": "The hunter. Each turn he BLINKS to a random square (GRID ROLL, both axes random) and strikes every hero in his sight (5) along a clear line, then STALKS: steps up to 3 toward a hero and strikes one within reach 1. Hits hard (⚔4, ⚔6 enraged) and shrugs off pushes (🛡2). Too big for doorways — he cannot enter buildings.\n\nx◆: +1 move for every 4 objectives.\n3◆: Place a barrier (🧱 button) — blocks movement and line of sight.\n4◆: Enraged — permanent +2 attack (⚔6).\n4◆: Stalk 5 spaces instead of 3.",
+      "abilities": "The hunter. Each turn he BLINKS to a random square (GRID ROLL, both axes random) and strikes every hero in his sight (7) along a clear line, then STALKS: steps up to 3 toward a hero and strikes one within reach 1. Hits hard (⚔4, ⚔6 enraged) and shrugs off pushes (🛡2). Too big for doorways — he cannot enter buildings.\n\nGrows: +1 grid roll at 2◆, 4◆ and 6◆ (every monster's growth track).\nx◆: +1 move for every 4 objectives.\n3◆: Place a barrier (🧱 button) — blocks movement and line of sight.\n4◆: Enraged — permanent +2 attack (⚔6).\n4◆: Stalk 5 spaces instead of 3.",
       "objectiveAbilities": "5◇: Place 2 barriers.\n\n7◇: Turn every barrier into a minion (roll each for its health).",
       "element": "Claw",
       "art": "players/bad2.jpg",
       "stats": {
         "monsterDie": 6,
         "movementDie": null,
-        "sight": 5,
+        "sight": 7,
         "gridAxis": "random",
         "gridRolls": 1,
         "moves": 1,
-        "movesEvery": 4
+        "movesEvery": 4,
+        "gridRollsAt": [
+          2,
+          4,
+          6
+        ]
       },
       "combat": {
         "attack": 4,
@@ -366,7 +382,7 @@ window.GAME_DATA = {
     {
       "id": "oblex",
       "name": "Oblex",
-      "abilities": "Weak itself — its minions do the fighting. On a GRID ROLL it controls the COLUMN and rolls the row, then may swap places with any minion. It gets no extra grid rolls. Its own strike is weak (⚔2, sight 4); the danger is the swarm it drops in your face.\n\n1◆: Summon 1 + 1 per 3 objectives (roll each d4 for health).\n3◆: Or give +1 attack to one minion.\n5◆: All minions may move 2 spaces each turn.\n\nMinions GUARD: heroes can't work an objective while one of Oblex's minions is next to it.\nMinion baseline ⚔2 / 🛡1 / ❤ d4; the ladder buffs below apply to every minion automatically.",
+      "abilities": "Weak itself — its minions do the fighting. On a GRID ROLL it controls the COLUMN and rolls the row, then may swap places with any minion. Its own strike is weak (⚔2, sight 4); the danger is the swarm it drops in your face.\n\nGrows: +1 grid roll at 2◆, 4◆ and 6◆ (every monster's growth track).\n1◆: Summon 1 + 1 per 3 objectives (roll each d4 for health).\n3◆: Or give +1 attack to one minion.\n5◆: All minions may move 2 spaces each turn.\n\nMinions GUARD: heroes can't work an objective while one of Oblex's minions is next to it.\nMinion baseline ⚔2 / 🛡1 / ❤ d4; the ladder buffs below apply to every minion automatically.",
       "objectiveAbilities": "1◇: Summon 2 minions.\n3◇: Summon 3 minions.\n5◇: Summon 4 minions.\n4◆: Every minion gets +1 attack (automatic).\n6◆: Every minion gets +1 reach (automatic).\n7◆: Every minion gets +1 attack (automatic).\n7◇: Double the number of minions on the board.",
       "element": "Flesh",
       "art": "players/bad3.jpg",
@@ -376,8 +392,12 @@ window.GAME_DATA = {
         "sight": 4,
         "gridAxis": "x",
         "gridRolls": 1,
-        "gridRollsEvery": 0,
-        "moves": 1
+        "moves": 1,
+        "gridRollsAt": [
+          2,
+          4,
+          6
+        ]
       },
       "combat": {
         "attack": 2,
@@ -388,7 +408,7 @@ window.GAME_DATA = {
     {
       "id": "wyhtthetrickster",
       "name": "Wyht, the Trickster",
-      "abilities": "A trickster who wins by disruption, not damage. On a GRID ROLL she CHOOSES a row or a column and rolls the other, blinking into position; a hero she passes in her sight (5) takes a weak hit (⚔2).\n\nx◆: +1 grid roll for every 3 objectives.\n2◆: Relocate any 1 objective to a space you choose.\n4◆: Every hero discards 1 card — or one hero of your choice discards 2.\n6◆: Draw 2 monster cards, OR one hero of your choice discards down to 4 cards.\n7◆: Swap the positions of two objectives, or add +1 to one objective's value (max 6).\n\nWyht draws an extra card whenever she draws.",
+      "abilities": "A trickster who wins by disruption, not damage. On a GRID ROLL she CHOOSES a row or a column and rolls the other, blinking into position; a hero she passes in her sight (5) takes a weak hit (⚔2).\n\nGrows: +1 grid roll at 2◆, 4◆ and 6◆ (every monster's growth track).\n2◆: Relocate any 1 objective to a space you choose.\n4◆: Every hero discards 1 card — or one hero of your choice discards 2.\n6◆: Draw 2 monster cards, OR one hero of your choice discards down to 4 cards.\n7◆: Swap the positions of two objectives, or add +1 to one objective's value (max 6).\n\nWyht draws an extra card whenever she draws.",
       "objectiveAbilities": "1◇: Add 1 objective to the board (raises the heroes' goal).\n3◇: Randomly relocate ALL objectives.\n5◇: Add 1 objective to the board.\n7◇: Choose a hero — they die.",
       "element": "Mind",
       "art": "players/bad1.jpg",
@@ -398,8 +418,12 @@ window.GAME_DATA = {
         "sight": 5,
         "gridAxis": "choose",
         "gridRolls": 1,
-        "gridRollsEvery": 3,
-        "moves": 1
+        "moves": 1,
+        "gridRollsAt": [
+          2,
+          4,
+          6
+        ]
       },
       "combat": {
         "attack": 2,

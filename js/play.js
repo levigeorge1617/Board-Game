@@ -823,6 +823,7 @@ class PlayController {
         if (!me || !target || me.id === target.id) return '';
         if (me.dead || target.dead || me.x == null || target.x == null) return '';
         if (!this.enemiesOf(me).some(e => e.id === target.id)) return '';
+        if (this.walledOff(me, target)) return `<button class="ph-btn" disabled style="width:100%;margin-bottom:8px" title="Attacks can't cross a wall — go round, or through a door.">🧱 Wall in the way</button>`;
         const col = PH_COLOR[me.color] || '#888';
         return `<button class="ph-btn ph-btn-warn ph-attack-target" style="width:100%;margin-bottom:8px;background:${col};border-color:${col}">` +
             `⚔ Attack with ${esc(me.label)}</button>`;
@@ -847,10 +848,17 @@ class PlayController {
         return this.gs.state.seats.concat(this.gs.state.minions || [])
             .filter(o => o.id !== ent.id && o.x != null && !o.dead && this.sideOf(o) !== mine);
     }
+    // Attacks never cross a wall (doors are open). The monster's own strikes follow its
+    // sheet (sight is already blocked by walls; The Fog's cloud and the meteor blast
+    // ignore them), so only heroes, pets and minions are filtered here.
+    walledOff(ent, o) {
+        if (ent.kind === 'monster' || ent.clone) return false;
+        return window.GameLogic.wallBetween(this.gs.state.board, ent.x, ent.y, o.x, o.y);
+    }
     attackRow(ent) {
-        const enemies = this.enemiesOf(ent);
+        const enemies = this.enemiesOf(ent).filter(o => !this.walledOff(ent, o));
         const opts = enemies.map(o => `<option value="${o.id}">${esc(o.label)} · ${this.dist(ent, o)} away</option>`).join('')
-            || '<option value="">no targets on board</option>';
+            || '<option value="">no targets (walls block attacks)</option>';
         return `<div class="ph-atk-row"><select class="ph-atk-target" title="Pick a target within your reach">${opts}</select>` +
             this.attackPreview(ent) +
             `<button class="ph-btn ph-btn-warn ph-atk-go" title="Resolve one exchange — both sides roll at once"${enemies.length ? '' : ' disabled'}>Attack ⚔</button></div>`;
@@ -978,12 +986,15 @@ class PlayController {
     // (and their reach) it gets — the levers that make monsters feel different.
     monsterMoveHint(ch, score) {
         const st = (ch && ch.stats) || {}, c = (ch && ch.combat) || {};
-        const grids = (st.gridRolls || 0) + (st.gridRollsEvery ? Math.floor(score / st.gridRollsEvery) : 0);
-        const moves = (st.moves || 0) + (st.movesEvery ? Math.floor(score / st.movesEvery) : 0);
+        // growth track: +1 grid roll (The Fog: +1 move) at each listed objective count
+        const grown = list => (list || []).filter(n => score >= n).length;
+        const grids = (st.gridRolls || 0) + (st.gridRollsEvery ? Math.floor(score / st.gridRollsEvery) : 0) + grown(st.gridRollsAt);
+        const moves = (st.moves || 0) + (st.movesEvery ? Math.floor(score / st.movesEvery) : 0) + grown(st.movesAt);
         const reach = window.GameLogic.ladderValue(c.reach || 1, c.reachLadder, score, 'reach');
         const bits = [];
         if (grids > 0) {
-            const axis = { x: 'you pick the column', y: 'you pick the row', choose: 'pick either axis' }[st.gridAxis] || 'fully random';
+            const axis = st.steerFirst ? 'first one: pick row or column, rest random'
+                : { x: 'you pick the column', y: 'you pick the row', choose: 'pick either axis' }[st.gridAxis] || 'fully random';
             bits.push(`🎲 <b>${grids}</b> grid roll${grids !== 1 ? 's' : ''} (sight ${st.sight || 6}, ${axis})`);
         }
         if (moves > 0) bits.push(`👣 <b>${moves}</b> move${moves !== 1 ? 's' : ''} (reach ${reach}${st.movementDie ? `, D${st.movementDie}` : ''})`);
@@ -995,18 +1006,21 @@ class PlayController {
     gridControlHtml(seat, ch) {
         const st = (ch && ch.stats) || {};
         if ((st.gridRolls || 0) <= 0) return '';   // no grid roll (The Fog / Ghathag)
-        const axis = st.gridAxis;
+        const axis = st.steerFirst ? 'choose' : st.gridAxis;
+        const randBtn = `<button class="ph-btn ph-btn-go ph-grid-rand" style="width:100%;margin:6px 0 8px;">🎲 Roll grid ▸ random</button>`;
         if (!axis || axis === 'random')
-            return `<button class="ph-btn ph-btn-go ph-grid-rand" style="width:100%;margin:6px 0 8px;">🎲 Roll grid ▸ random</button>`;
+            return randBtn;
         const chooseAxis = axis === 'choose';
         const axisCtl = chooseAxis
             ? `<select class="ph-grid-axis"><option value="x">Column</option><option value="y">Row</option></select>`
             : `<input type="hidden" class="ph-grid-axis" value="${axis}">`;
-        const label = chooseAxis ? 'Pick an axis + value; the other is rolled'
+        const label = st.steerFirst ? 'FIRST grid roll this turn: pick a row or column; the other is rolled'
+            : chooseAxis ? 'Pick an axis + value; the other is rolled'
             : (axis === 'x' ? 'You pick the Column; the Row is rolled' : 'You pick the Row; the Column is rolled');
         return `<div class="ph-grid-ctl"><div class="ph-muted" style="font-size:10px;margin-bottom:3px;">🎲 ${label}</div>` +
             `<div class="ph-atk-row">${axisCtl}<input class="ph-grid-val" type="number" min="1" value="1" style="width:54px">` +
-            `<button class="ph-btn ph-btn-go ph-grid-go">Roll grid</button></div></div>`;
+            `<button class="ph-btn ph-btn-go ph-grid-go">Roll grid</button></div></div>` +
+            (st.steerFirst ? `<div class="ph-muted" style="font-size:10px;margin-top:4px;">Every other meteor:</div>` + randBtn : '');
     }
     wireGridControl(container, seat) {
         const rnd = container.querySelector('.ph-grid-rand');

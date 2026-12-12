@@ -6,7 +6,8 @@
 //
 // Rule switches (comma separated): flee=current|paid|none  landing=kill|strike
 //   brace=fix  seven=next|now  aoe=flat|falloff|gradient  hand=N  obj=2d6  sight=+N
-//   goal=N  grid=+N (extra grid rolls)  aim=1 (every monster aims one axis)  down=N
+//   goal=N  grid=+N (extra grid rolls)  ramp=2-4-6 (+1 grid roll / Fog move at each)  own=drop  aim=1 (every monster aims one axis)  down=N
+//   only=id-id (monsters to run)  set=combat.attack:6+stats.sight:7+blast:1@1/2@4 (test overrides)  aimAt=N (first meteor steers from N◆)
 // Prints win rates, per-game numbers and every edge case it ran into.
 // Plays full games with simple bots on random 36x24 city boards built from the
 // game's own prefab buildings, using the game's own hero/monster data. Its main
@@ -80,6 +81,11 @@ function losBlocked(B, x0, y0, x1, y1, occ) {
 }
 // does a straight line between two cells cross any wall/door? (for "attacks through walls")
 function crossesWall(B, a, b) { return losBlocked(B, a.x, a.y, b.x, b.y, new Set()); }
+// attacks: only WALLS block (doors are open doorways; pieces don't block an attack)
+function wallBlocks(B, a, b) {
+    const W = { edges: {} }; Object.keys(B.edges).forEach(k => { const e = B.edges[k]; W.edges[k] = { top: e.top === 1 ? 1 : 0, left: e.left === 1 ? 1 : 0 }; });
+    return losBlocked(W, a.x, a.y, b.x, b.y, new Set());
+}
 
 // movement cost map (Dijkstra; each step 1, crossing a door = +1 for entering/leaving a building)
 // opts: diag, noDoors (Ghathag/Fog can't pass doors), block (Set of cells), throughWalls
@@ -122,6 +128,10 @@ function newGame(monId, opt) {
     const mon = JSON.parse(JSON.stringify(MONSTERS.find(m => m.id === monId)));
     const R = opt.rule || {};
     if (R.sightPlus && mon.stats.sight && monId !== 'thefog') mon.stats.sight += R.sightPlus;
+    (R.set || []).forEach(([path, v]) => {   // test overrides: blast:1@1/2@4  or  combat.attack:5
+        if (path === 'blast') { mon.combat.blastLadder = v.split('/').map(s => { const [r, at] = s.split('@').map(Number); return { at, radius: r }; }); return; }
+        const ks = path.split('.'); let o = mon; ks.slice(0, -1).forEach(k => { o = o[k]; }); o[ks[ks.length - 1]] = Number(v);
+    });
     const colors = ['RED', 'YELLOW', 'GREEN', 'BLUE', 'PURPLE'];
     const heroes = colors.map(c => {
         const opts = HEROES.filter(h => h.color === c); const h = opt.heroPick ? opts.find(o => o.id === opt.heroPick[c]) || pick(opts) : pick(opts);
@@ -277,7 +287,7 @@ function heroTurn(g, h, plan) {
     };
     const attack = (T, isMonster) => {   // one attack, 1 action
         A -= 1; g.S.heroAttacks++;
-        if (crossesWall(g.B, h, T)) E(g, 'hero_attacks_through_a_wall');
+        if (wallBlocks(g.B, h, T)) E(g, 'BUG_hero_attacked_through_a_wall');
         const dist = cheb(h, T);
         const n = atkN + (dist > rangedFrom ? rangedBonus : 0);
         const defN = isMonster ? (T === g.clone ? g.mon.combat.defense : g.mon.combat.defense) : (T.def || 0);
@@ -319,7 +329,7 @@ function heroTurn(g, h, plan) {
         let gt = 0;
         while (guarded(o) && A > 0 && gt++ < 12) {
             const m = g.minions.filter(m => !m.barrier && cheb(m, o) <= 1).sort((a, b) => cheb(h, a) - cheb(h, b))[0];
-            if (cheb(h, m) <= reach) attack(m, false); else { const r = walkTo(adjCells(m), Math.min(Mv + A - 1, 3)); if (!r.reached) break; }
+            if (cheb(h, m) <= reach && !wallBlocks(g.B, h, m)) attack(m, false); else { const r = walkTo(adjCells(m), Math.min(Mv + A - 1, 3)); if (!r.reached) break; }
             if (h.dead) return;
         }
         if (guarded(o)) { E(g, 'objective_guarded_hero_stuck'); break; }
@@ -336,9 +346,10 @@ function heroTurn(g, h, plan) {
     // 3) leftover actions: hit a minion/barrier in reach, else shove the monster away
     let guard = 0;
     while (A > 0 && guard++ < 14) {
-        const foes = g.minions.concat(g.barriers).filter(m => cheb(h, m) <= reach);
+        const foes = g.minions.concat(g.barriers).filter(m => cheb(h, m) <= reach && !wallBlocks(g.B, h, m));
+        if (g.minions.concat(g.barriers).some(m => cheb(h, m) <= reach && wallBlocks(g.B, h, m))) E(g, 'attack_blocked_by_wall');
         if (foes.length) { attack(foes[0], false); if (h.dead) return; continue; }
-        const mons = [g.M, g.clone].filter(Boolean).filter(m => cheb(h, m) <= reach);
+        const mons = [g.M, g.clone].filter(Boolean).filter(m => cheb(h, m) <= reach && !wallBlocks(g.B, h, m));
         if (mons.length && (g.mon.combat.defense === 0 || cheb(h, mons[0]) > (g.mon.combat.reach || 1))) { attack(mons[0], true); if (h.dead) return; continue; }
         break;
     }
@@ -398,7 +409,7 @@ function minionPhase(g, budget, rule) {
         if (g.over || mp <= 0) break;
         const t = living(g).filter(h => !h.mods.smoke).sort((a, b) => cheb(a, mi) - cheb(b, mi))[0]; if (!t) break;
         if (cheb(mi, t) > mi.reach) { const before = { x: mi.x, y: mi.y }; moveToward(g, mi, Math.min(mp, 6), {}); mp -= Math.max(1, Math.abs(mi.x - before.x) + Math.abs(mi.y - before.y)); }
-        const tt = living(g).filter(h => !h.mods.smoke && cheb(h, mi) <= mi.reach)[0];
+        const tt = living(g).filter(h => !h.mods.smoke && cheb(h, mi) <= mi.reach && !wallBlocks(g.B, h, mi))[0];
         if (tt) monsterStrike(g, mi, tt, mi.atk, 'minion', rule);
     }
 }
@@ -446,7 +457,7 @@ function monsterStrike(g, P, h, atkN, how, rule) {
     g.S.strikes++; g.S['strike_' + how] = (g.S['strike_' + how] || 0) + 1;
     h.hp -= r.toDef; g.S.wounds += r.toDef;
     if (g.fought.has(h)) g.S.followUpWounds += r.toDef; else g.fought.add(h);
-    if (r.toAtk > 0 && cheb(h, P) <= (ch.combat.reach || 1)) { g.S.monsterPushedByCounter += push(g, P, h, r.toAtk); }
+    if (r.toAtk > 0 && cheb(h, P) <= (ch.combat.reach || 1) && !wallBlocks(g.B, h, P)) { g.S.monsterPushedByCounter += push(g, P, h, r.toAtk); }
     if (h.hp <= 0) { killHero(g, h, how); return; }
     // FLEE
     const nimble = (ch.combat.fleeMod || 0) < 0 ? 1 : 0;
@@ -532,7 +543,11 @@ function monsterTurn(g, rule) {
     g.heroes.forEach(h => h.revivedThisRound = false); g.fought = new Set();
     if (g.pending7) { resolveSeven(g); if (g.over) return; }
     // monster cards: draw, roll the monster die for ☼, play greedily
-    g.tb = { extraGrid: rule.gridPlus || 0 };
+    // the monster's growth track (data: stats.gridRollsAt / movesAt); ramp=a-b-c replaces it for tests
+    const ms = g.mon.stats, track = rule.ramp || ms.gridRollsAt || ms.movesAt || [];
+    const ramp = track.filter(n => L >= n).length;
+    g.tb = { extraGrid: (rule.gridPlus || 0) + (id === 'thefog' ? 0 : ramp), fogMoves: id === 'thefog' ? ramp : 0 };
+    const every = rule.own === 'drop' ? 0 : (ms.gridRollsEvery || 0), perEvery = every ? Math.floor(L / every) : 0;
     monsterDraw(g, id === 'wyhtthetrickster' ? 2 : 1);
     let pool = d(6);
     const play = (n, c) => { if (pool >= c && useM(g, n)) { pool -= c; return true; } return false; };
@@ -542,7 +557,7 @@ function monsterTurn(g, rule) {
     if (g.mhand.includes('Frenzy') && play('Frenzy', 2)) g.tb.dice = (g.tb.dice || 0) + 3;
     if (g.mhand.includes('Savage Blow') && play('Savage Blow', 1)) g.tb.skulls = 2;
     if (g.mhand.includes('Cataclysm') && pool >= 6) { play('Cataclysm', 6); g.tb.cataclysm = true; }
-    if (g.mhand.includes('Overrun') && play('Overrun', 5)) g.tb.extraGrid = 1;
+    if (g.mhand.includes('Overrun') && play('Overrun', 5)) g.tb.extraGrid += 1;
     if (willGrid && g.mhand.includes('Ambush') && play('Ambush', 2)) g.tb.ambush = true;
     if (g.mhand.includes('Drowning Paralysis') && play('Drowning Paralysis', 2)) { const t = living(g).sort((a, b) => b.ch.stats.a1 - a.ch.stats.a1)[0]; if (t) t.mods.paralyzed = true; }
     if (g.mhand.includes('Relentless') && play('Relentless', 3)) g.tb.extraMove = 1;
@@ -562,11 +577,12 @@ function monsterTurn(g, rule) {
     if (id !== 'oblex' && g.minions.length) { minionPhase(g, g.minionBudget, rule); if (g.over) return; }
     const landed = (P) => { if (g.landedOn && !g.landedOn.dead) { const h = g.landedOn; g.landedOn = null; E(g, 'landing_on_hero_becomes_a_strike'); monsterStrike(g, P, h, (g.mon.combat.attack || 2) + 2, 'landing', rule); } g.landedOn = null; };
     if (id === 'maraurnzol') {
-        const rolls = 1 + Math.floor(L / 3) + (L >= 7 ? 1 : 0) + (g.tb.extraGrid || 0);
+        const rolls = 1 + perEvery + (L >= 7 ? 1 : 0) + (g.tb.extraGrid || 0);
         const blast = lad(0, c.blastLadder, L, 'radius');
         for (const P of [g.M, g.clone].filter(Boolean)) {
             for (let i = 0; i < (P === g.M ? rolls : 1); i++) {
-                gridLanding(g, P, rule.aim ? 'choose' : 'random'); if (g.over) return; landed(P); if (g.over) return;
+                const steer = rule.aim || (P === g.M && i === 0 && (rule.aimAt != null ? L >= rule.aimAt : !!ms.steerFirst));   // first meteor: pick an axis
+                gridLanding(g, P, steer ? 'choose' : 'random'); if (g.over) return; landed(P); if (g.over) return;
                 const seen = sightTargets(g, P, st.sight);
                 const blasted = blast ? living(g).filter(h => cheb(h, P) <= blast) : [];
                 blasted.forEach(h => { if (seen.includes(h)) E(g, 'hero_both_seen_and_in_blast'); });
@@ -578,7 +594,7 @@ function monsterTurn(g, rule) {
         }
         // move: distance unwritten — assume the monster die (d6), then weak melee strike
         E(g, 'monster_move_distance_unwritten_' + id);
-        moveToward(g, g.M, d(6), {}); const t = living(g).filter(h => cheb(h, g.M) <= 1)[0];
+        moveToward(g, g.M, d(6), {}); const t = living(g).filter(h => cheb(h, g.M) <= 1 && !wallBlocks(g.B, h, g.M))[0];
         if (t) strikeAll(g.M, [t], c.moveAttack || 2, 'move');
     } else if (id === 'ghathag') {
         const atk = lad(c.attack, c.attackLadder, L, 'attack');
@@ -595,10 +611,11 @@ function monsterTurn(g, rule) {
         g.pendingThreat = null;
         for (let i = 0; i < moves; i++) {
             moveToward(g, g.M, stalk, { noDoors: true });
-            const t = living(g).filter(h => cheb(h, g.M) <= 1)[0]; if (t) strikeAll(g.M, [t], atk, 'move'); if (g.over) return;
+            const t = living(g).filter(h => cheb(h, g.M) <= 1 && !wallBlocks(g.B, h, g.M))[0]; if (t) strikeAll(g.M, [t], atk, 'move'); if (g.over) return;
         }
         if (L >= 3) placeBarrier(g);
     } else if (id === 'thefog') {
+      for (let fm = 0; fm <= (g.tb.fogMoves || 0) && !g.over; fm++) {
         const reach = lad(1, c.reachLadder, L, 'reach');
         const mv = d(st.movementDie) + (L >= 3 ? d(4) : 0) + (st.moveFlat || 0);
         // creep to the reachable square whose cloud covers the most exposed heroes
@@ -609,6 +626,7 @@ function monsterTurn(g, rule) {
         const inCloud = living(g).filter(h => cheb(h, g.M) <= reach && !g.B.indoor.has(K(h.x, h.y)));
         living(g).filter(h => cheb(h, g.M) <= reach && g.B.indoor.has(K(h.x, h.y))).forEach(() => E(g, 'fog_cloud_overlaps_a_building_hero_safe'));
         strikeAll(g.M, inCloud, c.attack, 'cloud');
+      }
     } else if (id === 'oblex') {
         // ◆ summons each turn, minions move (monster die), then grid roll + own strike
         if (L >= 1) for (let i = 0; i < 1 + Math.floor(L / 3); i++) summon(g);
@@ -616,7 +634,7 @@ function monsterTurn(g, rule) {
         for (let i = 0; i < 1 + (g.tb.extraGrid || 0); i++) { gridLanding(g, g.M, 'x'); if (g.over) return; landed(g.M); if (g.over) return;
         strikeAll(g.M, sightTargets(g, g.M, st.sight), c.attack, 'sight'); if (g.over) return; }
     } else if (id === 'wyhtthetrickster') {
-        const rolls = 1 + Math.floor(L / 3) + (g.tb.extraGrid || 0);
+        const rolls = 1 + perEvery + (g.tb.extraGrid || 0);
         for (let i = 0; i < rolls; i++) { gridLanding(g, g.M, 'choose'); if (g.over) return; landed(g.M); if (g.over) return; strikeAll(g.M, sightTargets(g, g.M, st.sight), c.attack, 'sight'); if (g.over) return; }
         if (L >= 2 && g.objs.length) {   // relocate the objective the heroes are closest to
             const o = g.objs.slice().sort((a, b) => Math.min(...living(g).map(h => cheb(h, a))) - Math.min(...living(g).map(h => cheb(h, b))))[0];
@@ -662,9 +680,9 @@ if (require.main === module) {
     const ruleName = process.argv[3] || 'current';
     // rule string: comma list, e.g. "current" or "flee=paid,landing=strike,brace=fix,seven=now,aoe=falloff"
     const rule = { flee: 'current', landing: 'kill', braceFix: false, seven: 'next', aoe: 'flat' };
-    ruleName.split(',').forEach(kv => { const [k, v] = kv.split('='); if (k === 'flee') rule.flee = v; if (k === 'landing') rule.landing = v; if (k === 'brace') rule.braceFix = v === 'fix'; if (k === 'seven') rule.seven = v; if (k === 'aoe') rule.aoe = v; if (k === 'hand') rule.handLimit = Number(v); if (k === 'obj') rule.obj2d6 = v === '2d6'; if (k === 'sight') rule.sightPlus = Number(v); if (k === 'goal') rule.goal = Number(v); if (k === 'grid') rule.gridPlus = Number(v); if (k === 'aim') rule.aim = v === '1'; if (k === 'down') rule.down = Number(v); });
+    ruleName.split(',').forEach(kv => { const [k, v] = kv.split('='); if (k === 'flee') rule.flee = v; if (k === 'landing') rule.landing = v; if (k === 'brace') rule.braceFix = v === 'fix'; if (k === 'seven') rule.seven = v; if (k === 'aoe') rule.aoe = v; if (k === 'hand') rule.handLimit = Number(v); if (k === 'obj') rule.obj2d6 = v === '2d6'; if (k === 'sight') rule.sightPlus = Number(v); if (k === 'goal') rule.goal = Number(v); if (k === 'grid') rule.gridPlus = Number(v); if (k === 'aim') rule.aim = v === '1'; if (k === 'down') rule.down = Number(v); if (k === 'ramp') rule.ramp = v.split('-').map(Number); if (k === 'own') rule.own = v; if (k === 'set') rule.set = v.split('+').map(s => s.split(':')); if (k === 'only') rule.only = v.split('-'); if (k === 'aimAt') rule.aimAt = Number(v); });
     const all = {};
-    for (const m of MONSTERS) {
+    for (const m of MONSTERS.filter(m => !rule.only || rule.only.includes(m.id))) {
         const Ev = { _ex: {} }; const res = { heroes: 0, monster: 0, timeout: 0, turns: 0 }; const agg = {};
         seed = 1000;
         for (let i = 0; i < N; i++) {

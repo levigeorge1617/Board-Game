@@ -122,15 +122,53 @@ No single lever fixes it. **Aiming plus more landings plus a longer game**
 brings the grid monsters near 50/50. The Fog and Oblex need their own levers:
 they don't depend on grid rolls.
 
-## 5. Decisions for you
+## 5. Decisions made, and what changed
 
-1. **Landing on a hero**: keep the instant kill (true to the original
-   Slender idea, but it's most of Wyht's power), or make it a strike with
-   +2 dice?
-2. **Heroes attacking through walls.** The rules say heroes don't need line of
-   sight, so the Ranger (reach 3) shoots through walls, and the bots did it
-   up to 270 times per 200 games (against Oblex). Should walls block every attack?
-3. **Balance direction for the big board.** Suggested: objectives worth 2d6
-   for everyone (≈ 10 rounds), Ghathag aims one axis (a hunter), and
-   Maraurn'Zol gets 2 random grid rolls from the start (chaos, not aim). Then
-   rerun and give The Fog, Oblex and Wyht their own pass.
+1. **Landing on a hero: kept as an instant kill.**
+2. **Walls block every attack.** No attack crosses a building wall: not a
+   hero's, pet's, minion's or the monster's, and nobody hits back through one.
+   Doors are open doorways, and other pieces don't block an attack. The
+   exceptions are The Fog's cloud and Maraurn'Zol's blast. In the app,
+   `GameLogic.wallBetween()` works this out. Attack targets behind a wall are
+   dropped from the list, tapping one shows "🧱 Wall in the way", the reach
+   overlay doesn't light squares behind a wall, and the engine refuses a
+   counter-blow through a wall.
+3. **Balance: the monster's growth track** (your original intent: objective
+   thresholds add grid rolls). Every monster now gets **+1 grid roll at 2, 4
+   and 6 objectives** (The Fog: +1 move, meaning creep and strike again).
+   This mirrors the heroes' rewards at 2/4/5/6/7. Data:
+   `stats.gridRollsAt` / `stats.movesAt` = `[2, 4, 6]`.
+   - Wyht and Oblex: the track replaces their own "+1 per 3" line or their
+     "no extra grid rolls".
+   - Maraurn'Zol keeps her own "+1 per 3" on top. She now strikes at ⚔6
+     (was ⚔4) and chooses the row or column of her **first** meteor each
+     turn; the rest stay random. Without that, random landings on a 36×24
+     board almost never found heroes: she won 1–7% of games in every grid
+     roll-only variant.
+   - Ghathag: sight 5 → 7.
+
+Tracks tried (200 games per monster, walls blocking, instant-death landing);
+numbers are % of games the monster won:
+
+| Variant | Maraurn | Fog | Ghathag | Oblex | Wyht |
+|---|---|---|---|---|---|
+| before (walls only) | 1% | 4% | 3% | 19% | 39% |
+| track 2/4/6 (added to own lines) | 4% | 44% | 17% | 31% | 86% |
+| track 2/4/6 (replacing own lines) | 1% | 44% | 17% | 31% | 58% |
+| track 1/3/5/7 | 7% | 49% | 19% | 36% | 86% |
+| +1 per objective | 10% | 66% | 39% | 54% | 93% |
+| **chosen (track + tweaks above)** | **41%** | **43%** | **28%** | **29%** | **61%** |
+
+Maraurn'Zol variants on top of the track: ⚔5 → 7%; ⚔6 → 11%; sight 7 → 2%;
+earlier blast → 1%; steer the first meteor from 4◆ → 12%; steer from the
+start with ⚔5 → 26%; with ⚔6 → 35–41%.
+
+Wyht with a lighter track: 3/5/7 → 53% (8% timeouts); 2/6 → 38%; 4/6 → 29%.
+She is the strongest monster at 61% and makes the longest games (about 15
+rounds). If table play agrees, give her the 3/5/7 track.
+
+## 6. Still open
+
+- The bots play fixed scripts, so treat these as a direction, not final odds.
+  Ghathag and Oblex (about 28%) could use a small push after real playtests.
+- Wyht: see above.

@@ -438,6 +438,15 @@ class Renderer {
     }
     reachOf(ent) { return ent ? this.inspectStats(ent).reach : 1; }
 
+    // Can this piece's ATTACK reach that square? Attacks only stop at walls (doors are
+    // open; pieces don't block). The monster's strike uses its sight line, unless it
+    // ignores cover (the Fog's cloud, the meteor).
+    canHit(ent, x, y, ignoreCover) {
+        if (ignoreCover) return true;
+        if (ent.kind === 'monster' || ent.clone) return !this.losBlocked(ent.x, ent.y, x, y, false);
+        return !window.GameLogic.wallBetween(this.state, ent.x, ent.y, x, y);
+    }
+
     // Draw the SIGHT area (what it can see) + REACH area (what it can attack) +
     // line-of-sight rays with a distance label on every enemy — even out of sight.
     // SEEN = within sight + clear line; IN RANGE = within reach + clear line.
@@ -463,8 +472,9 @@ class Renderer {
                 if (xx === ent.x && yy === ent.y) continue;
                 const d = rangeDist(xx, yy);
                 const clear = !this.losBlocked(ent.x, ent.y, xx, yy, ignoreCover);
+                const hittable = this.canHit(ent, xx, yy, ignoreCover);   // attacks: only walls block
                 let fill = null;
-                if (clear && d <= reach) fill = 'rgba(224,90,60,0.30)';          // in range / can be hit
+                if (hittable && d <= reach) fill = 'rgba(224,90,60,0.30)';          // in range / can be hit
                 else if (clear && d <= sight) fill = 'rgba(224,168,0,0.16)';     // seen (not in range)
                 else if (d <= sight) fill = 'rgba(120,130,140,0.10)';           // in sight distance but cover blocks
                 if (fill) { ctx.fillStyle = fill; ctx.fillRect(xx * size, yy * size, size, size); }
@@ -487,7 +497,7 @@ class Renderer {
             const ex = e.x * size + size / 2, ey = e.y * size + size / 2;
             const blocked = this.losBlocked(ent.x, ent.y, e.x, e.y, ignoreCover);
             const d = rangeDist(e.x, e.y);
-            const inRange = !blocked && d <= reach;
+            const inRange = this.canHit(ent, e.x, e.y, ignoreCover) && d <= reach;
             const seen = !blocked && d <= sight;
             let col = 'rgba(150,160,170,0.5)';                 // out of sight / behind cover
             if (inRange) col = 'rgba(224,90,60,0.95)';
