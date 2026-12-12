@@ -416,12 +416,14 @@ function minionPhase(g, budget, rule) {
 function freeNear(g, p) { for (let r = 1; r < 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const x = p.x + dx, y = p.y + dy; if (inB(x, y) && !occupied(g, x, y)) return [x, y]; } return [p.x, p.y]; }
 function gridCell(g, avoidIndoor) { let x, y, n = 0; do { x = Math.floor(rnd() * COLS); y = Math.floor(rnd() * ROWS); } while ((occupied(g, x, y) || (avoidIndoor && g.B.indoor.has(K(x, y)))) && n++ < 200); return [x, y]; }
 function addObjective(g) { const [x, y] = gridCell(g); g.objs.push({ x, y, v: d(6) }); }
-function relocate(g, o, random) {
+function relocate(g, o, random, within) {
     if (o.worked) E(g, 'relocated_objective_was_partly_worked');
     if (random) { const [x, y] = gridCell(g); o.x = x; o.y = y; return; }
     // chosen: as far from every hero as possible
     let best = null, bs = -1;
-    for (let t = 0; t < 60; t++) { const [x, y] = gridCell(g); const s = Math.min(...living(g).map(h => cheb(h, { x, y }))); if (s > bs) { bs = s; best = [x, y]; } }
+    for (let t = 0; t < 60; t++) { let [x, y] = gridCell(g);
+        if (within) { x = Math.max(0, Math.min(COLS - 1, o.x + Math.floor(rnd() * (2 * within + 1)) - within)); y = Math.max(0, Math.min(ROWS - 1, o.y + Math.floor(rnd() * (2 * within + 1)) - within)); }
+        const s = Math.min(...living(g).map(h => cheb(h, { x, y }))); if (s > bs) { bs = s; best = [x, y]; } }
     o.x = best[0]; o.y = best[1];
 }
 function summon(g) {   // minions placed randomly (grid roll)
@@ -432,7 +434,7 @@ function summon(g) {   // minions placed randomly (grid roll)
     if (g.B.indoor.has(K(x, y))) E(g, 'minion_summoned_inside_a_building');
     const [fx, fy] = o ? freeNear(g, { x, y }) : [x, y];
     const L = g.L, atk = 2 + (L >= 4 ? 1 : 0) + (L >= 7 ? 1 : 0), reach = 1 + (L >= 6 ? 1 : 0);
-    g.minions.push({ x: fx, y: fy, hp: d(4), atk, def: 1, reach });
+    g.minions.push({ x: fx, y: fy, hp: d(g.rule.mhp || 4), atk, def: 1, reach });
     g.S.maxMinions = Math.max(g.S.maxMinions, g.minions.length);
 }
 function placeBarrier(g) {   // Ghathag: drop a barrier on a door square next to the most heroes (bot: block a doorway near heroes)
@@ -599,7 +601,7 @@ function monsterTurn(g, rule) {
     } else if (id === 'ghathag') {
         const atk = lad(c.attack, c.attackLadder, L, 'attack');
         for (let gi = 0; gi < (g.tb.extraGrid || 0); gi++) { gridLanding(g, g.M, rule.aim ? 'choose' : 'random'); if (g.over) return; landed(g.M); if (g.over) return; strikeAll(g.M, sightTargets(g, g.M, st.sight), atk, 'sight'); if (g.over) return; }
-        gridLanding(g, g.M, rule.aim ? 'choose' : 'random'); if (g.over) return; landed(g.M); if (g.over) return;
+        gridLanding(g, g.M, (rule.aim || st.steerFirst) ? 'choose' : 'random'); if (g.over) return; landed(g.M); if (g.over) return;
         const stalk = L >= 4 ? 5 : 3, moves = 1 + Math.floor(L / 4) + (g.tb.extraMove || 0);
         g.pendingThreat = (h) => {   // squares more the hero must get away to dodge the stalk
             const cm = costMap(g.B, g.M.x, g.M.y, { block: moveBlock(g, null), noDoors: true, max: stalk + 2 });
@@ -637,8 +639,10 @@ function monsterTurn(g, rule) {
         const rolls = 1 + perEvery + (g.tb.extraGrid || 0);
         for (let i = 0; i < rolls; i++) { gridLanding(g, g.M, 'choose'); if (g.over) return; landed(g.M); if (g.over) return; strikeAll(g.M, sightTargets(g, g.M, st.sight), c.attack, 'sight'); if (g.over) return; }
         if (L >= 2 && g.objs.length) {   // relocate the objective the heroes are closest to
-            const o = g.objs.slice().sort((a, b) => Math.min(...living(g).map(h => cheb(h, a))) - Math.min(...living(g).map(h => cheb(h, b))))[0];
-            relocate(g, o, false); g.S.relocations++;
+            // wyht=guard: an objective with a hero next to it can't be moved; wyht=near6: moves at most 6 squares
+            const pool = rule.wyht === 'guard' ? g.objs.filter(o => !living(g).some(h => cheb(h, o) <= 1)) : g.objs;
+            const o = pool.slice().sort((a, b) => Math.min(...living(g).map(h => cheb(h, a))) - Math.min(...living(g).map(h => cheb(h, b))))[0];
+            if (o) { relocate(g, o, false, rule.wyht === 'near6' ? 6 : 0); g.S.relocations++; }
         }
         if (L >= 7 && g.objs.length) { const o = g.objs[0]; if (o.v >= 6) E(g, 'wyht_plus1_on_a_six'); o.v = Math.min(6, o.v + 1); }
     }
@@ -679,8 +683,8 @@ if (require.main === module) {
     const N = Number(process.argv[2] || 200);
     const ruleName = process.argv[3] || 'current';
     // rule string: comma list, e.g. "current" or "flee=paid,landing=strike,brace=fix,seven=now,aoe=falloff"
-    const rule = { flee: 'current', landing: 'kill', braceFix: false, seven: 'next', aoe: 'flat' };
-    ruleName.split(',').forEach(kv => { const [k, v] = kv.split('='); if (k === 'flee') rule.flee = v; if (k === 'landing') rule.landing = v; if (k === 'brace') rule.braceFix = v === 'fix'; if (k === 'seven') rule.seven = v; if (k === 'aoe') rule.aoe = v; if (k === 'hand') rule.handLimit = Number(v); if (k === 'obj') rule.obj2d6 = v === '2d6'; if (k === 'sight') rule.sightPlus = Number(v); if (k === 'goal') rule.goal = Number(v); if (k === 'grid') rule.gridPlus = Number(v); if (k === 'aim') rule.aim = v === '1'; if (k === 'down') rule.down = Number(v); if (k === 'ramp') rule.ramp = v.split('-').map(Number); if (k === 'own') rule.own = v; if (k === 'set') rule.set = v.split('+').map(s => s.split(':')); if (k === 'only') rule.only = v.split('-'); if (k === 'aimAt') rule.aimAt = Number(v); });
+    const rule = { flee: 'current', landing: 'kill', braceFix: false, seven: 'next', aoe: 'flat', wyht: 'guard' };   // wyht=free: old unguarded relocation
+    ruleName.split(',').forEach(kv => { const [k, v] = kv.split('='); if (k === 'flee') rule.flee = v; if (k === 'landing') rule.landing = v; if (k === 'brace') rule.braceFix = v === 'fix'; if (k === 'seven') rule.seven = v; if (k === 'aoe') rule.aoe = v; if (k === 'hand') rule.handLimit = Number(v); if (k === 'obj') rule.obj2d6 = v === '2d6'; if (k === 'sight') rule.sightPlus = Number(v); if (k === 'goal') rule.goal = Number(v); if (k === 'grid') rule.gridPlus = Number(v); if (k === 'aim') rule.aim = v === '1'; if (k === 'down') rule.down = Number(v); if (k === 'ramp') rule.ramp = v.split('-').map(Number); if (k === 'own') rule.own = v; if (k === 'set') rule.set = v.split('+').map(s => s.split(':')); if (k === 'only') rule.only = v.split('-'); if (k === 'aimAt') rule.aimAt = Number(v); if (k === 'wyht') rule.wyht = v; if (k === 'mhp') rule.mhp = Number(v); });
     const all = {};
     for (const m of MONSTERS.filter(m => !rule.only || rule.only.includes(m.id))) {
         const Ev = { _ex: {} }; const res = { heroes: 0, monster: 0, timeout: 0, turns: 0 }; const agg = {};

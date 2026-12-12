@@ -1020,7 +1020,7 @@ class PlayController {
         return `<div class="ph-grid-ctl"><div class="ph-muted" style="font-size:10px;margin-bottom:3px;">🎲 ${label}</div>` +
             `<div class="ph-atk-row">${axisCtl}<input class="ph-grid-val" type="number" min="1" value="1" style="width:54px">` +
             `<button class="ph-btn ph-btn-go ph-grid-go">Roll grid</button></div></div>` +
-            (st.steerFirst ? `<div class="ph-muted" style="font-size:10px;margin-top:4px;">Every other meteor:</div>` + randBtn : '');
+            (st.steerFirst ? `<div class="ph-muted" style="font-size:10px;margin-top:4px;">Every other grid roll:</div>` + randBtn : '');
     }
     wireGridControl(container, seat) {
         const rnd = container.querySelector('.ph-grid-rand');

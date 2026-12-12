@@ -167,8 +167,55 @@ Wyht with a lighter track: 3/5/7 → 53% (8% timeouts); 2/6 → 38%; 4/6 → 29%
 She is the strongest monster at 61% and makes the longest games (about 15
 rounds). If table play agrees, give her the 3/5/7 track.
 
-## 6. Still open
+## 6. Second tuning pass
+
+After the growth track, Wyht won 61% and dragged games to about 15 rounds
+(6% hit the 30-round cap), while Ghathag and Oblex sat near 28%.
+
+- **Wyht: heroes guard objectives.** Her every-turn relocation (2◆) can't
+  pick an objective with a hero standing next to it. The simulator moved the
+  objective the heroes were closest to, every turn, as far away as possible:
+  that was the stall. With the guard rule her games last about 11 rounds with
+  no timeouts. Her sight goes 5 → 6 to keep her a threat. Her hit stays weak
+  (⚔2): she wins by disruption.
+- **Ghathag: the hunter picks up your scent.** On his first blink each turn he
+  chooses the row or column (rolls the other); sight goes back to 5.
+- **Oblex: its own strike is ⚔3, sight 5** (was ⚔2, sight 4). Minions rolling
+  d6 for health instead of d4 changed nothing (29%).
+
+Numbers are % of games the monster won (200 games per variant):
+
+| Variant | Monster win | Timeouts | Rounds |
+|---|---|---|---|
+| Wyht, unguarded (before) | 61% | 6% | 15 |
+| Wyht, track 3/5/7 | 53% | 8% | 16 |
+| Wyht, sight 4 | 48% | 11% | 16 |
+| Wyht, objective moves ≤ 6 squares | 23% | 0% | 8 |
+| Wyht, guard | 37% | 0% | 12 |
+| **Wyht, guard + sight 6** | **41%** | 0% | 11 |
+| Ghathag, ⚔5 | 35% | | |
+| Ghathag, steers, sight 7 | 61% | | |
+| **Ghathag, steers, sight 5** | **47%** | | |
+| Oblex, ⚔3 | 33% | | |
+| Oblex, sight 6 + ⚔3 | 44% | | |
+| **Oblex, sight 5 + ⚔3** | **45%** | | |
+
+Confirmation run, 300 games per monster, all rules as written now:
+
+| Monster | Monster win | Rounds | Hero deaths / game |
+|---|---|---|---|
+| Maraurn'Zol | 40% | 7.6 | 2.9 |
+| The Fog | 44% | 7.5 | 2.4 |
+| Ghathag | 47% | 7.5 | 3.1 |
+| Oblex | 47% | 8.1 | 2.9 |
+| Wyht | 40% | 11.0 | 4.2 |
+
+## 7. Still open
 
 - The bots play fixed scripts, so treat these as a direction, not final odds.
-  Ghathag and Oblex (about 28%) could use a small push after real playtests.
-- Wyht: see above.
+  Real players will coordinate better than the hero bots, and the monster
+  player will aim better than the monster bot; both effects are worth
+  watching in playtests.
+- Games run about 7–8 rounds (Wyht 11). If that feels short at the table,
+  the next lever is objective values (2d6) together with a matching cut to
+  the growth track.

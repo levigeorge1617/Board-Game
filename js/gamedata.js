@@ -349,14 +349,14 @@ window.GAME_DATA = {
     {
       "id": "ghathag",
       "name": "Ghathag",
-      "abilities": "The hunter. Each turn he BLINKS to a random square (GRID ROLL, both axes random) and strikes every hero in his sight (7) along a clear line, then STALKS: steps up to 3 toward a hero and strikes one within reach 1. Hits hard (⚔4, ⚔6 enraged) and shrugs off pushes (🛡2). Too big for doorways — he cannot enter buildings.\n\nGrows: +1 grid roll at 2◆, 4◆ and 6◆ (every monster's growth track).\nx◆: +1 move for every 4 objectives.\n3◆: Place a barrier (🧱 button) — blocks movement and line of sight.\n4◆: Enraged — permanent +2 attack (⚔6).\n4◆: Stalk 5 spaces instead of 3.",
+      "abilities": "The hunter. Each turn he BLINKS onto your scent (GRID ROLL: on his FIRST blink each turn he chooses the row OR the column and rolls the other; any extra blink is fully random) and strikes every hero in his sight (5) along a clear line, then STALKS: steps up to 3 toward a hero and strikes one within reach 1. Hits hard (⚔4, ⚔6 enraged) and shrugs off pushes (🛡2). Too big for doorways — he cannot enter buildings.\n\nGrows: +1 grid roll at 2◆, 4◆ and 6◆ (every monster's growth track).\nx◆: +1 move for every 4 objectives.\n3◆: Place a barrier (🧱 button) — blocks movement and line of sight.\n4◆: Enraged — permanent +2 attack (⚔6).\n4◆: Stalk 5 spaces instead of 3.",
       "objectiveAbilities": "5◇: Place 2 barriers.\n\n7◇: Turn every barrier into a minion (roll each for its health).",
       "element": "Claw",
       "art": "players/bad2.jpg",
       "stats": {
         "monsterDie": 6,
         "movementDie": null,
-        "sight": 7,
+        "sight": 5,
         "gridAxis": "random",
         "gridRolls": 1,
         "moves": 1,
@@ -365,7 +365,8 @@ window.GAME_DATA = {
           2,
           4,
           6
-        ]
+        ],
+        "steerFirst": true
       },
       "combat": {
         "attack": 4,
@@ -382,14 +383,14 @@ window.GAME_DATA = {
     {
       "id": "oblex",
       "name": "Oblex",
-      "abilities": "Weak itself — its minions do the fighting. On a GRID ROLL it controls the COLUMN and rolls the row, then may swap places with any minion. Its own strike is weak (⚔2, sight 4); the danger is the swarm it drops in your face.\n\nGrows: +1 grid roll at 2◆, 4◆ and 6◆ (every monster's growth track).\n1◆: Summon 1 + 1 per 3 objectives (roll each d4 for health).\n3◆: Or give +1 attack to one minion.\n5◆: All minions may move 2 spaces each turn.\n\nMinions GUARD: heroes can't work an objective while one of Oblex's minions is next to it.\nMinion baseline ⚔2 / 🛡1 / ❤ d4; the ladder buffs below apply to every minion automatically.",
+      "abilities": "Weak itself — its minions do the fighting. On a GRID ROLL it controls the COLUMN and rolls the row, then may swap places with any minion. Its own strike is weak (⚔3, sight 5); the danger is the swarm it drops in your face.\n\nGrows: +1 grid roll at 2◆, 4◆ and 6◆ (every monster's growth track).\n1◆: Summon 1 + 1 per 3 objectives (roll each d4 for health).\n3◆: Or give +1 attack to one minion.\n5◆: All minions may move 2 spaces each turn.\n\nMinions GUARD: heroes can't work an objective while one of Oblex's minions is next to it.\nMinion baseline ⚔2 / 🛡1 / ❤ d4; the ladder buffs below apply to every minion automatically.",
       "objectiveAbilities": "1◇: Summon 2 minions.\n3◇: Summon 3 minions.\n5◇: Summon 4 minions.\n4◆: Every minion gets +1 attack (automatic).\n6◆: Every minion gets +1 reach (automatic).\n7◆: Every minion gets +1 attack (automatic).\n7◇: Double the number of minions on the board.",
       "element": "Flesh",
       "art": "players/bad3.jpg",
       "stats": {
         "monsterDie": 6,
         "movementDie": null,
-        "sight": 4,
+        "sight": 5,
         "gridAxis": "x",
         "gridRolls": 1,
         "moves": 1,
@@ -400,7 +401,7 @@ window.GAME_DATA = {
         ]
       },
       "combat": {
-        "attack": 2,
+        "attack": 3,
         "defense": 0,
         "reach": 1
       }
@@ -408,14 +409,14 @@ window.GAME_DATA = {
     {
       "id": "wyhtthetrickster",
       "name": "Wyht, the Trickster",
-      "abilities": "A trickster who wins by disruption, not damage. On a GRID ROLL she CHOOSES a row or a column and rolls the other, blinking into position; a hero she passes in her sight (5) takes a weak hit (⚔2).\n\nGrows: +1 grid roll at 2◆, 4◆ and 6◆ (every monster's growth track).\n2◆: Relocate any 1 objective to a space you choose.\n4◆: Every hero discards 1 card — or one hero of your choice discards 2.\n6◆: Draw 2 monster cards, OR one hero of your choice discards down to 4 cards.\n7◆: Swap the positions of two objectives, or add +1 to one objective's value (max 6).\n\nWyht draws an extra card whenever she draws.",
+      "abilities": "A trickster who wins by disruption, not damage. On a GRID ROLL she CHOOSES a row or a column and rolls the other, blinking into position; a hero she passes in her sight (6) takes a weak hit (⚔2).\n\nGrows: +1 grid roll at 2◆, 4◆ and 6◆ (every monster's growth track).\n2◆: Relocate 1 objective to a space you choose — but not one with a hero standing next to it (heroes guard what they're working on).\n4◆: Every hero discards 1 card — or one hero of your choice discards 2.\n6◆: Draw 2 monster cards, OR one hero of your choice discards down to 4 cards.\n7◆: Swap the positions of two objectives, or add +1 to one objective's value (max 6).\n\nWyht draws an extra card whenever she draws.",
       "objectiveAbilities": "1◇: Add 1 objective to the board (raises the heroes' goal).\n3◇: Randomly relocate ALL objectives.\n5◇: Add 1 objective to the board.\n7◇: Choose a hero — they die.",
       "element": "Mind",
       "art": "players/bad1.jpg",
       "stats": {
         "monsterDie": 6,
         "movementDie": null,
-        "sight": 5,
+        "sight": 6,
         "gridAxis": "choose",
         "gridRolls": 1,
         "moves": 1,

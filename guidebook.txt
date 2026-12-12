@@ -117,7 +117,7 @@ To collect an objective, the hero must be standing next to the objective (diagon
 
 Use action☼ dice rolls to reduce the objective to zero. When it reaches zero, collect the objective for the team and remove it from the board. 
 
-An objective that is moved (by Wyht, a card or an ability) keeps its current value. An objective's value can never go above 6. 
+An objective that is moved (by Wyht, a card or an ability) keeps its current value. An objective's value can never go above 6. Wyht's every-turn relocation (2◆) can't pick an objective with a hero standing next to it: heroes guard what they are working on. 
 
  
  
@@ -140,7 +140,7 @@ Monster's turn:
 Draw a card to start the turn, then take any of these actions, in any order (some more than once — read the monster's card):
 
 - Play monster cards.
-- GRID-ROLL ATTACK: roll the grid to drop the monster on a random square, then Strike every hero it now SEES (within its sight, along a clear line). This is the monster's dangerous ranged attack. When you roll the grid, the monster CHOOSES one axis — a row or a column — and the other is rolled at random; some monsters roll BOTH at random (see their card). Maraurn'Zol chooses an axis for her FIRST grid roll each turn only; the rest are fully random.
+- GRID-ROLL ATTACK: roll the grid to drop the monster on a random square, then Strike every hero it now SEES (within its sight, along a clear line). This is the monster's dangerous ranged attack. When you roll the grid, the monster CHOOSES one axis — a row or a column — and the other is rolled at random; some monsters roll BOTH at random (see their card). Maraurn'Zol and Ghathag choose an axis for their FIRST grid roll each turn only; the rest are fully random.
 - MOVE and attack: move the monster up to the roll of its monster die (d6), unless its card gives it a different move (Ghathag stalks 3 or 5; The Fog rolls its own die); if it ends with a hero within its REACH, it may Strike that hero. (Some monsters also apply their reach to a grid-roll landing.)
 - Use its abilities (summon minions, place barriers, buffs, and so on).
 
