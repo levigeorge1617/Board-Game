@@ -297,6 +297,12 @@ textarea.dz-input { resize: vertical; line-height: 1.5; }
 .ph-cf-top { display: flex; align-items: center; gap: 6px; }
 .ph-cf-cost { background: #e0a800; color: #000; font-weight: bold; border-radius: 10px; padding: 0 7px; font-size: 11px; }
 .ph-cf-name { font-weight: bold; font-size: 12px; color: #fff; }
+.ph-cf-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.ph-cf-when, .ph-cf-sig { font-size: 9px; font-weight: bold; letter-spacing: .3px; border-radius: 8px; padding: 0 6px; line-height: 15px; text-transform: uppercase; }
+.ph-cf-when.any { background: #1f5f8b; color: #e6f4ff; }
+.ph-cf-when.turn { background: #3a3f44; color: #ffd76a; }
+.ph-cf-when.draw { background: #5a2f6e; color: #f3dcff; }
+.ph-cf-sig { background: #6e1c1c; color: #ffd0d0; }
 .ph-cf-text { font-size: 10px; color: #cdd3d8; line-height: 1.4; margin-top: 4px; max-height: 66px; overflow: auto; }
 .ph-card-actions button { width: 100%; border: none; border-top: 1px solid #3a3f43; background: #333a40; color: #fff; padding: 6px; cursor: pointer; font-size: 11px; font-weight: bold; }
 .ph-card-actions button:hover { background: #444c52; }

@@ -756,7 +756,7 @@ class PlayController {
         wrap.innerHTML =
             `<button class="ph-hand-handle" id="ph-hand-handle">` +
                 `<span class="ph-hand-grip">${this.handOpen ? '▾' : '▴'}</span>` +
-                `<b style="color:${PH_COLOR[seat.color]}">${esc(seat.label)}</b> · hand ${seat.hand.length}/${seat.kind === 'hero' ? (window.GameLogic.HAND_LIMIT || 5) : 10}` +
+                `<b style="color:${PH_COLOR[seat.color]}">${esc(seat.label)}</b> · hand ${seat.hand.length}/${window.GameLogic.handLimitOf ? window.GameLogic.handLimitOf(seat, window.GAME_DATA) : (seat.kind === 'hero' ? 5 : 10)}` +
                 // folded: a peek at what's in hand (cost + name), so you know without opening it
                 `<span class="ph-hand-mini">${seat.hand.map(inst => { const c = this.gs.card(inst.cid); return c ? `<span class="ph-mini">${c.cost != null && c.cost !== '' ? `<i>${symbolize(esc(String(c.cost)))}</i> ` : ''}${esc(c.name)}</span>` : ''; }).join('')}</span>` +
             `</button>` +
@@ -1021,6 +1021,14 @@ class PlayController {
             const [da, dd] = FD[seat.form];
             perks.unshift([`${seat.form}: ${da >= 0 ? '+' : ''}${da}⚔ / ${dd >= 0 ? '+' : ''}${dd}🛡`, "Your current shape's change to your combat dice."]);
         }
+        // Role: who wants to be the one swinging, and who wants to be swung at?
+        if (seat.kind === 'hero' && c.attack != null && c.defense != null) {
+            const gap = c.attack - c.defense;
+            const role = gap >= 2 ? ['⚔ Striker', 'Rolls many attack dice but few defense dice — strike first, avoid being Struck.']
+                : gap <= -2 ? ['🛡 Guardian', 'Rolls many defense dice but few attack dice — stand in front and soak the hits.']
+                : ['⚖ Balanced', 'Even attack and defense dice.'];
+            perks.unshift(role);
+        }
         const perkRow = perks.length ? `<div class="ph-cc-perks">${perks.map(p => `<span class="ph-perk" title="${esc(p[1])}">${symbolize(esc(p[0]))}</span>`).join('')}</div>` : '';
         const hTip = '⚔ = attack dice · 🛡 = defense dice · reach = how far you can attack. Both sides roll; skulls beat shields to wound. You only strike back if the attacker is within your reach.';
         return `<div class="ph-cc-block"><h4 title="${esc(hTip)}">Combat — ⚔ ${st.attack} / 🛡 ${st.defense}${symbolize(base)} · reach ${st.reach}</h4>` +
@@ -1274,7 +1282,22 @@ class PlayController {
             (c.art ? `<div class="ph-cf-art">${this.cardArt(c)}</div>` : '') +
             `<div class="ph-cf-info"><div class="ph-cf-top"><span class="ph-cf-cost">${icon(c.cost || '0')}</span>` +
                 `<span class="ph-cf-name">${esc(c.name)}</span></div>` +
+                this.cardTiming(c) +
                 `<div class="ph-cf-text">${fmt(c.text || '')}</div></div></div>`;
+    }
+    // WHEN can it be played? ☼-cost cards: only on your own turn (you spend action
+    // points). Free cards: any time, on either side's turn — even mid-fight.
+    cardTiming(c) {
+        let tag;
+        if (c.timing === 'draw') tag = `<span class="ph-cf-when draw">✦ Resolves when drawn</span>`;
+        else if (/^\s*0\s*$/.test(String(c.cost || '0'))) tag = `<span class="ph-cf-when any">⚡ Any time</span>`;
+        else tag = `<span class="ph-cf-when turn">⏳ Your turn</span>`;
+        let sig = '';
+        if (c.monster) {
+            const m = ((window.GAME_DATA && window.GAME_DATA.monsters) || []).find(x => x.id === c.monster);
+            sig = `<span class="ph-cf-sig">★ ${esc(m ? m.name : c.monster)}</span>`;
+        }
+        return `<div class="ph-cf-tags">${tag}${sig}</div>`;
     }
     dieFace(n) {
         return PH_DICE.includes(Number(n))

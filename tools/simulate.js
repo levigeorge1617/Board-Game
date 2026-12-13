@@ -5,21 +5,22 @@
 //   node tools/simulate.js 200 landing=strike,brace=fix,aim=1,grid=1,obj=2d6
 //
 // Rule switches (comma separated): flee=current|paid|none  landing=kill|strike
-//   brace=fix  seven=next|now  aoe=flat|falloff|gradient  hand=N  obj=2d6  sight=+N
+//   nocard=Name/Name (drop cards)  seed=N
+//   seven=next|now  aoe=flat|falloff|gradient  hand=N  obj=2d6  sight=+N
 //   goal=N  grid=+N (extra grid rolls)  ramp=2-4-6 (+1 grid roll / Fog move at each)  own=drop  aim=1 (every monster aims one axis)  down=N
 //   only=id-id (monsters to run)  set=combat.attack:6+stats.sight:7+blast:1@1/2@4 (test overrides)  aimAt=N (first meteor steers from N◆)
 // Prints win rates, per-game numbers and every edge case it ran into.
 // Plays full games with simple bots on random 36x24 city boards built from the
 // game's own prefab buildings, using the game's own hero/monster data. Its main
 // job is to COUNT situations the written rules don't settle (edge cases), and to
-// compare rule variants. Cards are not modelled.
+// compare rule variants. Cards are modelled by name (bot policies below).
 'use strict';
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const HEROES = JSON.parse(fs.readFileSync(ROOT + '/data/heroes.json', 'utf8'));
 const MONSTERS = JSON.parse(fs.readFileSync(ROOT + '/data/monsters.json', 'utf8'));
 const CARDS = JSON.parse(fs.readFileSync(ROOT + '/data/cards.json', 'utf8'));
-function buildDeck(name) { const p = []; CARDS.filter(c => c.deck === name).forEach(c => { for (let i = 0; i < (c.copies || 1); i++) p.push(c.name); }); return p; }
+function buildDeck(name, monId) { const p = []; CARDS.filter(c => c.deck === name && (!c.monster || c.monster === monId)).forEach(c => { for (let i = 0; i < (c.copies || 1); i++) p.push(c.name); }); return p; }
 vm.runInThisContext(fs.readFileSync(ROOT + '/js/prefabs.js', 'utf8') + ';globalThis.__PB = PREFAB_BUILDINGS;');
 const PREFABS = globalThis.__PB;
 
@@ -31,7 +32,7 @@ const pick = a => a[Math.floor(rnd() * a.length)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // ---------- combat dice ----------
-const rollPool = n => { let sk = 0, sh = 0; for (let i = 0; i < n; i++) { const f = d(6); if (f <= 3) sk++; else if (f <= 5) sh++; } return { sk, sh }; };
+const rollPool = (n, reroll) => { let sk = 0, sh = 0; for (let i = 0; i < n; i++) { let f = d(6); if (f === 6 && reroll) f = d(6); if (f <= 3) sk++; else if (f <= 5) sh++; } return { sk, sh }; };   // reroll: Lucky Charm re-rolls blanks once
 
 // ---------- board ----------
 const COLS = 36, ROWS = 24;
@@ -139,8 +140,11 @@ function newGame(monId, opt) {
     });
     const g = { B, mon, monId, heroes, L: 0, goal: 8, objs: [], minions: [], barriers: [], clone: null, M: { x: 0, y: 0 }, turn: 0, log: [], E: opt.E, opt,
         fired: new Set(), fogNoWork: false, over: null,
-        W: { draw: shuffle(buildDeck('White')), discard: [] }, Bk: { draw: shuffle(buildDeck('Black')), discard: [] }, mhand: [] };
+        W: { draw: shuffle(buildDeck('White')), discard: [] }, Bk: { draw: shuffle(buildDeck('Black', monId)), discard: [] }, mhand: [] };
     heroes.forEach(h => { h.hand = []; h.mods = {}; });
+    if (R.nocard) { g.Bk.draw = g.Bk.draw.filter(n => !R.nocard.includes(n)); g.W.draw = g.W.draw.filter(n => !R.nocard.includes(n)); }   // nocard=A/B: drop cards (A/B tests)
+    // the monster starts holding 2 of its signature cards
+    for (let i = 0; i < 2; i++) { const k = g.Bk.draw.findIndex(n => CARDS.some(c => c.name === n && c.monster)); if (k >= 0) g.mhand.push(g.Bk.draw.splice(k, 1)[0]); }
     // heroes: a starting platform (2x3) on a random free outdoor spot
     const free = (x, y) => inB(x, y) && !occupied(g, x, y);
     let sx, sy; do { sx = 2 + Math.floor(rnd() * (COLS - 6)); sy = 2 + Math.floor(rnd() * (ROWS - 5)); } while (B.indoor.has(K(sx, sy)));
@@ -200,9 +204,14 @@ function killHero(g, h, why) {
     const down = g.heroes.filter(x => x.dead).length;
     if (down >= (g.rule.down || 3) && !g.over) g.over = 'monster';
 }
+// Last Stand (free): a hit that would drop you to 0 leaves you at 1
+function lastStandOr(g, h, why) {
+    if (h.hand && h.hand.includes('Last Stand') && useCard(g, h, 'Last Stand')) { h.hp = 1; g.S.lastStands++; return; }
+    killHero(g, h, why);
+}
 // one fight: attacker pool vs defender pool; returns {toDef, toAtk, spare}
-function fight(atkN, atkBaseSk, atkBaseSh, defN, defBaseSh) {
-    const a = rollPool(atkN), dd = rollPool(defN);
+function fight(atkN, atkBaseSk, atkBaseSh, defN, defBaseSh, o) {
+    const a = rollPool(atkN, o && o.ar), dd = rollPool(defN, o && o.dr);
     const askulls = a.sk + atkBaseSk, ashields = a.sh + atkBaseSh, dsk = dd.sk, dsh = dd.sh + defBaseSh;
     return { toDef: Math.max(0, askulls - dsh), toAtk: Math.max(0, dsk - ashields), spare: Math.max(0, dsh - askulls) };
 }
@@ -238,7 +247,7 @@ function heroDraw(g, h, n) {
         if (c === 'Corrupted Potion') { g.W.discard.push(c); monsterDraw(g, 1); continue; }
         if (c === 'empty') { g.W.discard.push(c); continue; }
         h.hand.push(c);
-        while (h.hand.length > (g.rule.handLimit || 5)) { g.W.discard.push(h.hand.shift()); g.S.handDiscards++; }
+        while (h.hand.length > Math.max(g.rule.handLimit || 5, h.ch.handLimit || 0)) { g.W.discard.push(h.hand.shift()); g.S.handDiscards++; }
     }
 }
 function monsterDraw(g, n) { for (let i = 0; i < n; i++) { const c = drawFrom(g.Bk); if (c) g.mhand.push(c); } while (g.mhand.length > 10) g.Bk.discard.push(g.mhand.shift()); }
@@ -248,7 +257,7 @@ function useM(g, name) { const i = g.mhand.indexOf(name); if (i < 0) return fals
 // ---------- hero turn ----------
 function heroTurn(g, h, plan) {
     const ch = h.ch, L = g.L, rule = g.rule;
-    h.mods.iron = 0; h.mods.smoke = false;          // "until your next turn" effects end now
+    h.mods.iron = 0; h.mods.smoke = false; h.snared = false;   // "until your next turn" effects end now
     if (h.mods.paralyzed) { h.mods.paralyzed = false; g.S.paralyzedTurns++; return; }
     let A = h.revivedThisRound ? 0 : d(ch.stats.a1) + (L >= 7 && ch.stats.ba ? d(ch.stats.ba) : 0);
     let Mv = d(ch.stats.m1) + (L >= 4 && ch.stats.bm ? d(ch.stats.bm) : 0);
@@ -262,7 +271,7 @@ function heroTurn(g, h, plan) {
         if (h.max - h.hp >= 3 && h.hand.includes('First Aid') && pay(1)) { useCard(g, h, 'First Aid'); h.hp = Math.min(h.max, h.hp + 3); }
         if (h.max - h.hp >= 2 && h.hand.includes('Second Wind') && pay(2)) { useCard(g, h, 'Second Wind'); h.hp = Math.min(h.max, h.hp + 2); heroDraw(g, h, 1); }
         if (h.hand.includes('Scavenge') && pay(1)) { useCard(g, h, 'Scavenge'); heroDraw(g, h, 2); }
-        for (const [n, c, a, m] of [['Focus', 1, 3, 0], ['SpellBook +2', 1, 2, 0], ['SpellBook +1', 0, 1, 0], ['Aggressive Sprint', 0, 2, 2], ['Boots +6', 2, 0, 6], ['Boots +4', 1, 0, 4], ['Boots +2', 0, 0, 2]])
+        for (const [n, c, a, m] of [['Focus', 1, 3, 0], ['SpellBook +2', 1, 2, 0], ['Aggressive Sprint', 0, 2, 2], ['Boots +6', 2, 0, 6], ['Boots +4', 1, 0, 4], ['Boots +2', 0, 0, 2]])
             while (h.hand.includes(n) && A >= c) { pay(c); useCard(g, h, n); A += a; Mv += m; }
     }
     if (ch.id === 'cleric') { /* both dice count as actions or movement */ }
@@ -285,17 +294,34 @@ function heroTurn(g, h, plan) {
         if (pb) { spendMove(pb[2]); h.x = pb[0]; h.y = pb[1]; }
         return { reached: false };
     };
-    const attack = (T, isMonster) => {   // one attack, 1 action
-        A -= 1; g.S.heroAttacks++;
+    const attack = (T, isMonster, free) => {   // one attack, 1 action
+        if (!free) A -= 1; g.S.heroAttacks++;
         if (wallBlocks(g.B, h, T)) E(g, 'BUG_hero_attacked_through_a_wall');
         const dist = cheb(h, T);
-        const n = atkN + (dist > rangedFrom ? rangedBonus : 0);
-        const defN = isMonster ? (T === g.clone ? g.mon.combat.defense : g.mon.combat.defense) : (T.def || 0);
-        const r = fight(n, 0, ch.combat.baseShield || 0, defN, 0);
+        let n = atkN + (dist > rangedFrom ? rangedBonus : 0);
+        let defN = isMonster ? (T === g.clone ? g.mon.combat.defense : g.mon.combat.defense) : (T.def || 0);
+        // ☼ attack cards (own turn, paid from actions) and free ones
+        const card = (name, cost) => { if (A < cost || !h.hand.includes(name)) return false; A -= cost; useCard(g, h, name); g.S['hc_' + name] = (g.S['hc_' + name] || 0) + 1; return true; };
+        if (living(g).some(o => o !== h && cheb(o, T) === 1) && (isMonster || T.hp > 2) && card('Flank', 1)) n += 3;
+        let shove = 0, cleave = false, ar = false;
+        if (isMonster && defN >= 2 && card('Sunder', 1)) defN = Math.max(0, defN - 2);
+        if (isMonster && card('Shield Bash', 1)) shove = 2;
+        if (isMonster && card('Lucky Charm', 0)) ar = true;
+        const others = () => g.minions.concat(g.barriers).filter(m => m !== T && cheb(h, m) <= reach && !wallBlocks(g.B, h, m));
+        if (!isMonster && others().length && card('Cleave', 1)) cleave = true;
         const tReach = isMonster ? (g.mon.combat.reach || 1) : (T.reach || 1);
-        if (dist <= tReach && r.toAtk > 0) { h.hp -= r.toAtk; g.S.counterWounds += r.toAtk; if (h.hp <= 0) killHero(g, h, 'counter'); }
-        if (isMonster) { g.S.pushes += push(g, T, h, r.toDef); }
-        else { T.hp -= r.toDef; if (T.hp <= 0) { if (T.barrier) g.barriers = g.barriers.filter(b => b !== T); else g.minions = g.minions.filter(m => m !== T); g.S.minionsKilled++; } }
+        let anyRange = false;   // Retaliate: the monster hits back from beyond its reach
+        if (isMonster && dist > tReach && g.mhand.includes('Retaliate') && useM(g, 'Retaliate')) anyRange = true;
+        const r = fight(n, 0, ch.combat.baseShield || 0, defN, 0, { ar });
+        if (isMonster && T === g.M && g.M.mirror) { g.M.mirror = false; r.toDef = 0; g.S.mirrorMisses++; }   // Mirror Image
+        if ((dist <= tReach || anyRange) && r.toAtk > 0) { h.hp -= r.toAtk; g.S.counterWounds += r.toAtk; if (h.hp <= 0) lastStandOr(g, h, 'counter'); }
+        if (isMonster) { g.S.pushes += push(g, T, h, r.toDef + (r.toDef > 0 ? shove : 0)); }
+        else { T.hp -= r.toDef; if (T.hp <= 0) {
+            if (T.barrier) g.barriers = g.barriers.filter(b => b !== T); else g.minions = g.minions.filter(m => m !== T); g.S.minionsKilled++;
+            if (!T.barrier && g.mhand.includes('Absorb') && useM(g, 'Absorb')) { const [x, y] = freeNear(g, g.M); g.minions.push(Object.assign({}, T, { x, y, hp: 1 })); }
+            if (g.mhand.includes('Spite') && useM(g, 'Spite')) { h.hp -= 1; if (h.hp <= 0) lastStandOr(g, h, 'spite'); }
+            if (cleave && !h.dead) { const o2 = others()[0]; if (o2) attack(o2, false, true); }
+        } }
     };
     const adjCells = (o) => { const c = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const x = o.x + dx, y = o.y + dy; if (inB(x, y)) c.push([x, y]); } return c; };
     const canWork = (o) => cheb(h, o) === 1 && !losBlocked(g.B, h.x, h.y, o.x, o.y, new Set()) && Math.max(Math.abs(h.x - o.x), Math.abs(h.y - o.y)) === 1;
@@ -323,7 +349,9 @@ function heroTurn(g, h, plan) {
             if (c < bc) { bc = c; best = { o, x, y }; }
         }));
         if (!best) { E(g, 'hero_cannot_reach_any_objective'); break; }
-        if (bc > 0) { const r = walkTo([[best.x, best.y]], Mv + A); if (!r.reached) break; }
+        if (bc > 0 && h.snared) break;   // Snare: movement over this turn
+        if (bc > 0) { const r = walkTo([[best.x, best.y]], Mv + A); if (!r.reached) break;
+            if (g.mhand.includes('Snare') && best.o.v > A && useM(g, 'Snare')) { h.snared = true; Mv = 0; } }
         const o = best.o;
         // clear guards first (Oblex)
         let gt = 0;
@@ -336,6 +364,13 @@ function heroTurn(g, h, plan) {
         if (inFog()) { E(g, 'fog_blocks_objective_work'); break; }
         if (A <= 0) break;
         if (!canWork(o)) break;
+        // Misdirection (Wyht, free): slide the objective up to 2 squares away as the hero starts
+        if (g.mhand.includes('Misdirection') && useM(g, 'Misdirection')) {
+            let bb = null, bs = -1;
+            for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = o.x + dx, y = o.y + dy; if (!inB(x, y) || occupied(g, x, y) || losBlocked(g.B, o.x, o.y, x, y, new Set())) continue; const sc = cheb(h, { x, y }); if (sc > bs) { bs = sc; bb = [x, y]; } }
+            if (bb) { o.x = bb[0]; o.y = bb[1]; g.S.misdirections++; }
+            continue;
+        }
         const use = Math.min(A, o.v); o.v -= use; A -= use; o.worked = true; g.S.objActions += use;
         if (o.v <= 0) {
             g.objs = g.objs.filter(x => x !== o); g.L++; g.S.collected++;
@@ -358,9 +393,7 @@ function heroTurn(g, h, plan) {
     // protection for the monster's turn
     if (!h.revivedThisRound) {
         if (h.hand.includes('Iron Skin') && A >= 1) { A -= 1; useCard(g, h, 'Iron Skin'); h.mods.iron = 1; }
-        if (h.hand.includes('Brace')) { useCard(g, h, 'Brace'); if (rule.braceFix) h.mods.brace = 2; else { g.S.braceWasted++; E(g, 'brace_played_but_expires_before_any_defense'); } }
         if (h.hp <= 3 && h.hand.includes('Smoke Bomb') && A >= 2) { A -= 2; useCard(g, h, 'Smoke Bomb'); h.mods.smoke = true; }
-        if (h.hand.includes('Counter Spell')) E(g, 'counter_spell_in_hand_but_monster_cards_are_played_on_monster_turn');
     }
     // Paladin: end beside an ally → +2 life
     if (ch.id === 'paladin' && living(g).some(o => o !== h && cheb(o, h) === 1)) h.hp = Math.min(h.max, h.hp + 2);
@@ -454,16 +487,33 @@ function monsterStrike(g, P, h, atkN, how, rule) {
     let baseSk = isMon ? (g.tb.skulls || 0) : 0;
     if (rule.aoe === 'falloff' && (how === 'blast' || how === 'cloud')) n = Math.max(0, n - cheb(h, P));
     if (rule.aoe === 'gradient' && (how === 'blast' || how === 'cloud')) n = Math.max(0, n + 1 - cheb(h, P));
-    let defN = ch.combat.defense + (h.mods.brace || 0) - (h.mods.terrify || 0); h.mods.brace = 0; h.mods.terrify = 0;
-    const r = fight(n, baseSk, 0, Math.max(0, defN), (ch.combat.baseShield || 0) + (h.mods.iron || 0));
+    let defN = ch.combat.defense - (h.mods.terrify || 0); h.mods.terrify = 0;
+    if (how === 'cloud' && g.tb.smother) defN -= g.tb.smother;   // Smother (Fog)
+    // FREE hero cards, played the moment the hero is Struck (before the dice)
+    const threat = n + baseSk, scared = h.hp <= Math.ceil(threat / 2) + 1;
+    if (scared && !h._bg) {   // Bodyguard: a sturdier ally next to you takes the fight
+        const bg = living(g).find(o => o !== h && cheb(o, h) === 1 && !o.mods.smoke && o.hand.includes('Bodyguard') && o.hp >= h.hp + 3);
+        if (bg) { useCard(g, bg, 'Bodyguard'); g.S.bodyguards++; bg._bg = true; monsterStrike(g, P, bg, atkN, how, rule); bg._bg = false; return; }
+    }
+    const free = name => h.hand.includes(name) && useCard(g, h, name) && ((g.S['hc_' + name] = (g.S['hc_' + name] || 0) + 1), true);
+    let shMod = 0, dr = false, riposte = false;
+    if ((scared || threat >= 3) && free('Brace')) defN += 2;
+    if ((scared || threat >= 4) && free('Parry')) shMod += 1;
+    if (scared && free('Lucky Charm')) dr = true;
+    if (isMon && defN + shMod >= threat && free('Riposte')) riposte = true;
+    const r = fight(n, baseSk, 0, Math.max(0, defN), (ch.combat.baseShield || 0) + (h.mods.iron || 0) + shMod, { dr });
     g.S.strikes++; g.S['strike_' + how] = (g.S['strike_' + how] || 0) + 1;
     h.hp -= r.toDef; g.S.wounds += r.toDef;
     if (g.fought.has(h)) g.S.followUpWounds += r.toDef; else g.fought.add(h);
-    if (r.toAtk > 0 && cheb(h, P) <= (ch.combat.reach || 1) && !wallBlocks(g.B, h, P)) { g.S.monsterPushedByCounter += push(g, P, h, r.toAtk); }
-    if (h.hp <= 0) { killHero(g, h, how); return; }
+    const walled = wallBlocks(g.B, h, P);
+    if (r.toAtk > 0 && cheb(h, P) <= (ch.combat.reach || 1) && !walled) { g.S.monsterPushedByCounter += push(g, P, h, r.toAtk); }
+    if (riposte && r.toDef === 0 && !walled) { g.S.ripostePushes += push(g, P, h, 1); }
+    if (h.hp <= 0) { lastStandOr(g, h, how); if (h.dead) return; }
     // FLEE
     const nimble = (ch.combat.fleeMod || 0) < 0 ? 1 : 0;
     let steps = r.spare + nimble;
+    if (how === 'cloud' && g.tb.noFlee) steps = 0;   // Choking Mist (Fog)
+    else if (steps < 2 && cheb(h, P) <= 2 && free('Sidestep')) steps += 2;
     g.S.fleeChances++; if (steps > 0) g.S.fleeWithSteps++;
     let paid = 0;
     if (rule.flee === 'paid' && !g.pendingThreat) g.pendingThreat = (hh) => { const dd = cheb(hh, P); return dd <= 2 ? 3 - dd : 0; };
@@ -552,7 +602,12 @@ function monsterTurn(g, rule) {
     const every = rule.own === 'drop' ? 0 : (ms.gridRollsEvery || 0), perEvery = every ? Math.floor(L / every) : 0;
     monsterDraw(g, id === 'wyhtthetrickster' ? 2 : 1);
     let pool = d(6);
-    const play = (n, c) => { if (pool >= c && useM(g, n)) { pool -= c; return true; } return false; };
+    g.M.mirror = false;   // Mirror Image lasts until the monster's next turn
+    // COUNTER SPELL (free, any time): a hero cancels a big monster card as it is played
+    const BIG = new Set(['Cataclysm', 'Frenzy', 'Overrun', 'Dark Ritual', 'Drowning Paralysis', 'Relentless', 'Meteor Shower', 'Smother', 'Spawn Pool', 'Pounce', 'Hive Mind', 'Choking Mist', 'Mirror Image']);
+    const play = (n, c) => { if (pool >= c && useM(g, n)) { pool -= c;
+        if (BIG.has(n)) { const cs = living(g).find(h => h.hand.includes('Counter Spell')); if (cs) { useCard(g, cs, 'Counter Spell'); g.S.counterSpells++; return false; } }
+        return true; } return false; };
     const willGrid = id !== 'thefog';
     if (willGrid && g.mhand.includes('Surprise Attack')) { play('Surprise Attack', 0); g.tb.surprise = true; }
     if (g.mhand.includes('Empowered')) { play('Empowered', 0); g.tb.dice = (g.tb.dice || 0) + 2; }
@@ -570,21 +625,38 @@ function monsterTurn(g, rule) {
     if (g.mhand.includes('Lock and Key')) { play('Lock and Key', 0); E(g, 'lock_and_key_on_a_building_with_a_hero_inside'); }
     if (g.mhand.includes('Feeding Frenzy') && g.minions.length >= 2 && play('Feeding Frenzy', 2)) g.tb.minionDice = 1;
     if (g.mhand.includes('Terrify') && play('Terrify', 1)) { const t = living(g).sort((a, b) => a.hp - b.hp)[0]; if (t) t.mods.terrify = 2; }
+    // ---- signature cards (only the active monster's are in its deck)
+    if (g.mhand.includes('Meteor Shower') && play('Meteor Shower', 3)) g.tb.meteors = 2;
+    if (g.mhand.includes('Flare') && play('Flare', 0)) g.tb.flare = 1;
+    if (g.mhand.includes('Scorched Earth') && play('Scorched Earth', 1)) g.tb.scorch = true;
+    if (g.mhand.includes('Smother') && play('Smother', 2)) g.tb.smother = 2;
+    if (g.mhand.includes('Choking Mist') && play('Choking Mist', 1)) g.tb.noFlee = true;
+    if (g.mhand.includes('Seep') && play('Seep', 0)) g.tb.seep = 2;
+    if (g.mhand.includes('Pounce') && play('Pounce', 2)) { g.tb.pounce = 2; g.tb.dice = (g.tb.dice || 0) + 1; }
+    if (g.mhand.includes('Maul') && play('Maul', 1)) g.tb.skulls = (g.tb.skulls || 0) + 2;
+    if (g.mhand.includes('Blood Trail') && living(g).some(h => h.hp < h.max) && play('Blood Trail', 0)) g.tb.surprise = true;
+    if (g.mhand.includes('Spawn Pool') && play('Spawn Pool', 2)) { summonNear(g, g.M); summonNear(g, g.M); }
+    if (g.mhand.includes('Hive Mind') && g.minions.length >= 2 && play('Hive Mind', 1)) { g.tb.minionDice = (g.tb.minionDice || 0) + 1; g.tb.hive = 2; }
+    if (g.mhand.includes('Mirror Image') && play('Mirror Image', 1)) g.M.mirror = true;
+    if (g.mhand.includes('Pickpocket') && play('Pickpocket', 1)) { const t = living(g).filter(h => h.hand.length).sort((a, b) => b.hand.length - a.hand.length)[0]; if (t) { g.W.discard.push(t.hand.splice(Math.floor(rnd() * t.hand.length), 1)[0]); monsterDraw(g, 1); } }
     // X cards with what's left
     if (pool > 0 && g.mhand.includes('Deathly Fear')) { const x = Math.min(pool, 5); useM(g, 'Deathly Fear'); pool -= x; living(g).slice(0, x).forEach(h => { h.mods.curseA = (h.mods.curseA || 0) + 2; h.mods.curseM = (h.mods.curseM || 0) + 4; }); }
     if (pool > 0 && g.mhand.includes('Curse of Shadows')) { const x = pool; useM(g, 'Curse of Shadows'); pool = 0; const t = living(g)[0]; if (t) { t.mods.curseA = (t.mods.curseA || 0) + x + 1; t.mods.curseM = (t.mods.curseM || 0) + x + 1; } }
     if (pool > 0 && g.mhand.includes('Summon X Minions')) { const x = pool; useM(g, 'Summon X Minions'); pool = 0; for (let i = 0; i < x; i++) summon(g); }
     g.minionBudget = pool + (g.mhand.includes('Creeping Death') && useM(g, 'Creeping Death') ? 0 : 0);
     const strikeAll = (P, list, atk, how) => list.forEach(h => { if (!g.over) monsterStrike(g, P, h, atk, how, rule); });
+    if (g.tb.hive) g.minionBudget += g.tb.hive * g.minions.length;
     if (id !== 'oblex' && g.minions.length) { minionPhase(g, g.minionBudget, rule); if (g.over) return; }
     const landed = (P) => { if (g.landedOn && !g.landedOn.dead) { const h = g.landedOn; g.landedOn = null; E(g, 'landing_on_hero_becomes_a_strike'); monsterStrike(g, P, h, (g.mon.combat.attack || 2) + 2, 'landing', rule); } g.landedOn = null; };
     if (id === 'maraurnzol') {
         const rolls = 1 + perEvery + (L >= 7 ? 1 : 0) + (g.tb.extraGrid || 0);
-        const blast = lad(0, c.blastLadder, L, 'radius');
+        const blast0 = lad(0, c.blastLadder, L, 'radius');
         for (const P of [g.M, g.clone].filter(Boolean)) {
             for (let i = 0; i < (P === g.M ? rolls : 1); i++) {
                 const steer = rule.aim || (P === g.M && i === 0 && (rule.aimAt != null ? L >= rule.aimAt : !!ms.steerFirst));   // first meteor: pick an axis
                 gridLanding(g, P, steer ? 'choose' : 'random'); if (g.over) return; landed(P); if (g.over) return;
+                const blast = blast0 + (g.tb.flare ? 1 : 0); g.tb.flare = 0;   // Flare: next blast +1 radius
+                if (g.tb.scorch) { g.tb.scorch = false; living(g).filter(h => cheb(h, P) <= 1).forEach(h => { h.hp -= 1; g.S.wounds++; if (h.hp <= 0) lastStandOr(g, h, 'scorch'); }); if (g.over) return; }
                 const seen = sightTargets(g, P, st.sight);
                 const blasted = blast ? living(g).filter(h => cheb(h, P) <= blast) : [];
                 blasted.forEach(h => { if (seen.includes(h)) E(g, 'hero_both_seen_and_in_blast'); });
@@ -594,6 +666,10 @@ function monsterTurn(g, rule) {
                 if (g.over) return;
             }
         }
+        for (let i = 0; i < (g.tb.meteors || 0); i++) {   // Meteor Shower: random landings, ⚔3, no blast
+            gridLanding(g, g.M, 'random'); if (g.over) return; landed(g.M); if (g.over) return;
+            strikeAll(g.M, sightTargets(g, g.M, st.sight), 3, 'sight'); if (g.over) return;
+        }
         // move: distance unwritten — assume the monster die (d6), then weak melee strike
         E(g, 'monster_move_distance_unwritten_' + id);
         moveToward(g, g.M, d(6), {}); const t = living(g).filter(h => cheb(h, g.M) <= 1 && !wallBlocks(g.B, h, g.M))[0];
@@ -602,7 +678,7 @@ function monsterTurn(g, rule) {
         const atk = lad(c.attack, c.attackLadder, L, 'attack');
         for (let gi = 0; gi < (g.tb.extraGrid || 0); gi++) { gridLanding(g, g.M, rule.aim ? 'choose' : 'random'); if (g.over) return; landed(g.M); if (g.over) return; strikeAll(g.M, sightTargets(g, g.M, st.sight), atk, 'sight'); if (g.over) return; }
         gridLanding(g, g.M, (rule.aim || st.steerFirst) ? 'choose' : 'random'); if (g.over) return; landed(g.M); if (g.over) return;
-        const stalk = L >= 4 ? 5 : 3, moves = 1 + Math.floor(L / 4) + (g.tb.extraMove || 0);
+        const stalk = (L >= 4 ? 5 : 3) + (g.tb.pounce || 0), moves = 1 + Math.floor(L / 4) + (g.tb.extraMove || 0);
         g.pendingThreat = (h) => {   // squares more the hero must get away to dodge the stalk
             const cm = costMap(g.B, g.M.x, g.M.y, { block: moveBlock(g, null), noDoors: true, max: stalk + 2 });
             if (g.B.indoor.has(K(h.x, h.y))) return 0;
@@ -619,7 +695,7 @@ function monsterTurn(g, rule) {
     } else if (id === 'thefog') {
       for (let fm = 0; fm <= (g.tb.fogMoves || 0) && !g.over; fm++) {
         const reach = lad(1, c.reachLadder, L, 'reach');
-        const mv = d(st.movementDie) + (L >= 3 ? d(4) : 0) + (st.moveFlat || 0);
+        const mv = d(st.movementDie) + (L >= 3 ? d(4) : 0) + (st.moveFlat || 0) + (fm === 0 ? (g.tb.seep || 0) : 0);
         // creep to the reachable square whose cloud covers the most exposed heroes
         const cm = costMap(g.B, g.M.x, g.M.y, { block: moveBlock(g, null), noDoors: true, max: mv });
         let best = [g.M.x, g.M.y], bs = -1;
@@ -659,7 +735,8 @@ function play(monId, rule, opt) {
     g.rule = rule; g.tb = {};
     g.S = { deaths: 0, revives: 0, reviveActions: 0, collected: 0, strikes: 0, wounds: 0, heroAttacks: 0, pushes: 0, counterWounds: 0, minionsKilled: 0,
         gridRolls: 0, followUpWounds: 0, handDiscards: 0, heroCards: 0, monCards: 0, paralyzedTurns: 0, braceWasted: 0, cardRevives: 0, fleeChances: 0, fleeWithSteps: 0, fleeSteps: 0, paidFleeLife: 0, paidFleeUses: 0, heroActions: 0, heroTurns: 0, objActions: 0,
-        maxMinions: 0, maxBarriers: 0, barriersToMinions: 0, sevenFired: 0, sevenWins: 0, relocations: 0, heals: 0, monsterPushedByCounter: 0, bigLeftover: 0, maxDownAtOnce: 0 };
+        maxMinions: 0, maxBarriers: 0, barriersToMinions: 0, sevenFired: 0, sevenWins: 0, relocations: 0, heals: 0, monsterPushedByCounter: 0, bigLeftover: 0, maxDownAtOnce: 0,
+        bodyguards: 0, lastStands: 0, ripostePushes: 0, counterSpells: 0, mirrorMisses: 0, misdirections: 0 };
     for (g.turn = 1; g.turn <= (opt.maxTurns || 30) && !g.over; g.turn++) {
         // heroes' turn: the closest hero to a grave revives; others chase objectives (nearest-first order)
         const dead = g.heroes.filter(h => h.dead);
@@ -684,11 +761,11 @@ if (require.main === module) {
     const ruleName = process.argv[3] || 'current';
     // rule string: comma list, e.g. "current" or "flee=paid,landing=strike,brace=fix,seven=now,aoe=falloff"
     const rule = { flee: 'current', landing: 'kill', braceFix: false, seven: 'next', aoe: 'flat', wyht: 'guard' };   // wyht=free: old unguarded relocation
-    ruleName.split(',').forEach(kv => { const [k, v] = kv.split('='); if (k === 'flee') rule.flee = v; if (k === 'landing') rule.landing = v; if (k === 'brace') rule.braceFix = v === 'fix'; if (k === 'seven') rule.seven = v; if (k === 'aoe') rule.aoe = v; if (k === 'hand') rule.handLimit = Number(v); if (k === 'obj') rule.obj2d6 = v === '2d6'; if (k === 'sight') rule.sightPlus = Number(v); if (k === 'goal') rule.goal = Number(v); if (k === 'grid') rule.gridPlus = Number(v); if (k === 'aim') rule.aim = v === '1'; if (k === 'down') rule.down = Number(v); if (k === 'ramp') rule.ramp = v.split('-').map(Number); if (k === 'own') rule.own = v; if (k === 'set') rule.set = v.split('+').map(s => s.split(':')); if (k === 'only') rule.only = v.split('-'); if (k === 'aimAt') rule.aimAt = Number(v); if (k === 'wyht') rule.wyht = v; if (k === 'mhp') rule.mhp = Number(v); });
+    ruleName.split(',').forEach(kv => { const [k, v] = kv.split('='); if (k === 'flee') rule.flee = v; if (k === 'landing') rule.landing = v; if (k === 'brace') rule.braceFix = v === 'fix'; if (k === 'seven') rule.seven = v; if (k === 'aoe') rule.aoe = v; if (k === 'hand') rule.handLimit = Number(v); if (k === 'obj') rule.obj2d6 = v === '2d6'; if (k === 'sight') rule.sightPlus = Number(v); if (k === 'goal') rule.goal = Number(v); if (k === 'grid') rule.gridPlus = Number(v); if (k === 'aim') rule.aim = v === '1'; if (k === 'down') rule.down = Number(v); if (k === 'ramp') rule.ramp = v.split('-').map(Number); if (k === 'own') rule.own = v; if (k === 'set') rule.set = v.split('+').map(s => s.split(':')); if (k === 'only') rule.only = v.split('-'); if (k === 'aimAt') rule.aimAt = Number(v); if (k === 'wyht') rule.wyht = v; if (k === 'mhp') rule.mhp = Number(v); if (k === 'nocard') rule.nocard = v.split('/'); if (k === 'seed') rule.seed = Number(v); });
     const all = {};
     for (const m of MONSTERS.filter(m => !rule.only || rule.only.includes(m.id))) {
         const Ev = { _ex: {} }; const res = { heroes: 0, monster: 0, timeout: 0, turns: 0 }; const agg = {};
-        seed = 1000;
+        seed = rule.seed || 1000;
         for (let i = 0; i < N; i++) {
             const r = play(m.id, rule, { E: Ev, maxTurns: 30 });
             res[r.winner]++; res.turns += r.turns;
@@ -702,7 +779,10 @@ if (require.main === module) {
         console.log(`deaths by: ${Object.keys(agg).filter(k => k.startsWith('death_')).map(k => k.slice(6) + ' ' + per(k)).join(', ')}`);
         console.log(`follow-up wounds (after a hero's first fight in the same monster turn): ${per('followUpWounds')} of ${per('wounds')}`);
         console.log(`flee: chances ${per('fleeChances')} withSteps ${per('fleeWithSteps')} squares ${per('fleeSteps')} paidLife ${per('paidFleeLife')} paidUses ${per('paidFleeUses')}`);
-        console.log(`cards: hero ${per('heroCards')} monster ${per('monCards')} braceWasted ${per('braceWasted')} paralyzed ${per('paralyzedTurns')} cardRevives ${per('cardRevives')} handDiscards ${per('handDiscards')}`);
+        console.log(`cards: hero ${per('heroCards')} monster ${per('monCards')} paralyzed ${per('paralyzedTurns')} cardRevives ${per('cardRevives')} handDiscards ${per('handDiscards')}`);
+        console.log(`  reactions: bodyguard ${per('bodyguards')} lastStand ${per('lastStands')} ripostePush ${per('ripostePushes')} counterSpell ${per('counterSpells')} mirrorMiss ${per('mirrorMisses')} misdirect ${per('misdirections')}`);
+        console.log(`  hero cards: ${Object.keys(agg).filter(k => k.startsWith('hc_')).map(k => k.slice(3) + ' ' + per(k)).join(', ')}`);
+        console.log(`  monster cards: ${Object.keys(agg).filter(k => k.startsWith('mc_')).map(k => k.slice(3) + ' ' + per(k)).join(', ')}`);
         console.log(`hero actions/turn ${(agg.heroActions / agg.heroTurns).toFixed(2)}  attacks/turn ${(agg.heroAttacks / agg.heroTurns).toFixed(2)}  minions peak ${agg.maxMinions_peak || 0} barriers peak ${agg.maxBarriers_peak || 0}  7◇ fired ${per('sevenFired')} 7◇ wins ${agg.sevenWins}`);
         const ev = Object.entries(Ev).filter(([k]) => k !== '_ex').sort((a, b) => b[1] - a[1]);
         console.log('edge cases (count over all games):'); ev.forEach(([k, v]) => console.log(`   ${String(v).padStart(6)}  ${k}${Ev._ex[k] ? '  e.g. ' + Ev._ex[k][0] : ''}`));

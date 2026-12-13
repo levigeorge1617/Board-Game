@@ -62,6 +62,7 @@
     // sight; minions see short unless Oblex extends their reach.
     const DEFAULT_SIGHT = 6;
     const HAND_LIMIT = 5;  // hero hand size: over it, the player discards down
+    const MONSTER_HAND_LIMIT = 10;
     const MONSTER_WINS_AT = 3;   // heroes dead at the same time for the monster to win
     // Resolve the character sheet a piece fights with (clone/monster → a monster,
     // hero → a hero); plain minions have no sheet.
@@ -175,7 +176,8 @@
         const state = empty();
         const buildDeck = (deckName) => {
             const pile = [];
-            (data.cards || []).filter(c => c.deck === deckName).forEach(c => {
+            const monId = ((data.monsters || [])[0] || {}).id;
+            (data.cards || []).filter(c => c.deck === deckName && (!c.monster || c.monster === monId)).forEach(c => {
                 for (let i = 0; i < (c.copies || 1); i++)
                     pile.push({ iid: `${c.id}-${i}-${Math.random().toString(36).slice(2, 7)}`, cid: c.id });
             });
@@ -200,6 +202,7 @@
         seats.push({ id: 'seat-monster', label: mon ? mon.name : 'Monster', kind: 'monster', deck: 'Black', color: 'MONSTER', characterId: mon ? mon.id : null, hand: [], x: 4, y: 9 });
 
         state.seats = seats;
+        dealSignature(state, data, SIGNATURE_START);
         state.phase = 'heroes';
         state.started = true;
         logEvent(state, null, 'Table dealt — heroes go first.');
@@ -209,6 +212,41 @@
     const seatOf = (s, id) => s.seats.find(x => x.id === id);
     const charOf = (data, seat) => seat && (seat.kind === 'monster' ? data.monsters : data.heroes).find(c => c.id === seat.characterId);
     const cardOf = (data, cid) => (data.cards || []).find(c => c.id === cid);
+    // Hand limit: heroes hold 5 (a hero sheet may raise it — the Wizard's spellbook
+    // holds 7); the monster holds 10.
+    const handLimitOf = (seat, data) => {
+        if (!seat) return HAND_LIMIT;
+        if (seat.kind === 'monster') return MONSTER_HAND_LIMIT;
+        const c = data && charOf(data, seat);
+        return (c && c.handLimit) || HAND_LIMIT;
+    };
+    // SIGNATURE CARDS: Black cards tagged `monster: <id>` belong only in that
+    // monster's deck. Swap them when the monster changes.
+    function swapSignatureCards(s, data, monId) {
+        const deck = s.decks && s.decks.Black; if (!deck) return;
+        const sig = c => { const card = c && cardOf(data, c.cid); return card && card.monster; };
+        const keep = c => !sig(c) || sig(c) === monId;
+        deck.draw = deck.draw.filter(keep); deck.discard = deck.discard.filter(keep);
+        let fromHand = 0;   // signature cards the monster was holding come back as the new monster's
+        (s.seats || []).forEach(seat => { if (seat.deck === 'Black') { const n = seat.hand.length; seat.hand = seat.hand.filter(keep); if (seat.kind === 'monster') fromHand += n - seat.hand.length; } });
+        const have = new Set(deck.draw.concat(deck.discard).concat(...(s.seats || []).filter(x => x.deck === 'Black').map(x => x.hand)).filter(c => c && sig(c)).map(c => c.cid));
+        (data.cards || []).filter(c => c.deck === 'Black' && c.monster === monId && !have.has(c.id)).forEach(c => {
+            for (let i = 0; i < (c.copies || 1); i++) deck.draw.push({ iid: `${c.id}-${i}-${Math.random().toString(36).slice(2, 7)}`, cid: c.id });
+        });
+        deck.draw = shuffle(deck.draw);
+        dealSignature(s, data, fromHand);
+    }
+    // The monster starts the game holding SIGNATURE_START of its signature cards.
+    const SIGNATURE_START = 2;
+    function dealSignature(s, data, n) {
+        const mon = (s.seats || []).find(x => x.kind === 'monster'); const deck = s.decks && s.decks.Black;
+        if (!mon || !deck) return;
+        for (let i = 0; i < n; i++) {
+            const k = deck.draw.findIndex(c => { const card = cardOf(data, c.cid); return card && card.monster; });
+            if (k < 0) break;
+            mon.hand.push(deck.draw.splice(k, 1)[0]);
+        }
+    }
 
     // ==================== ROLL / COMBAT MODIFIERS =========================
     // Cards, abilities and terrain can queue "modifiers" onto a combatant. Each
@@ -234,8 +272,13 @@
         if (!(m.flat || (m.dice && m.dice.length))) return false;
         return m.scope === kind || (m.scope === 'any' && SCOPE_ROLL[kind]);
     }
-    const modAffectsAttack = m => (m.attackDice || m.skull) && (m.scope === 'attack' || m.scope === 'any');
-    const modAffectsDefense = m => (m.defenseDice || m.shield) && (m.scope === 'defense' || m.scope === 'any');
+    // Combat-card keys: pierce (target rolls N fewer defense dice), shove (push the
+    // monster N farther on a hit), reroll (re-roll blanks once), riposte (take no
+    // wounds → attacker takes 1 hit, ignoring reach), laststand (a killing hit leaves
+    // you at 1), counterAny (hit back regardless of reach), dodge (attack misses).
+    const modAffectsAttack = m => (m.attackDice || m.skull || m.pierce || m.shove || m.reroll) && (m.scope === 'attack' || m.scope === 'any');
+    const modAffectsDefense = m => (m.defenseDice || m.shield || m.riposte || m.reroll || m.counterAny || m.dodge) && (m.scope === 'defense' || m.scope === 'any');
+    const COMBAT_KEYS = ['flat', 'extraDie', 'attackDice', 'defenseDice', 'skull', 'shield', 'pierce', 'shove', 'reroll', 'riposte', 'laststand', 'counterAny', 'dodge'];
     // Infer a roll kind from the dice keys when the caller didn't pass one.
     function rollKindOf(dieList) {
         const keys = (dieList || []).map(d => d.key || '');
@@ -251,6 +294,13 @@
         if (m.defenseDice) bits.push('+' + m.defenseDice + ' defense die');
         if (m.skull) bits.push('+' + m.skull + '☠');
         if (m.shield) bits.push('+' + m.shield + '🛡');
+        if (m.pierce) bits.push('target −' + m.pierce + ' defense dice');
+        if (m.shove) bits.push('push +' + m.shove + ' on a hit');
+        if (m.reroll) bits.push('re-roll blanks');
+        if (m.riposte) bits.push('riposte');
+        if (m.laststand) bits.push('last stand');
+        if (m.counterAny) bits.push('hits back at any range');
+        if (m.dodge) bits.push('next attack misses');
         return bits.join(', ') || 'effect';
     }
     // Translate a played card into one or more modifiers. Prefers a structured
@@ -260,7 +310,7 @@
         if (!card) return [];
         const src = card.name || 'card';
         const e = card.effect;
-        if (e && (e.flat || e.extraDie || e.attackDice || e.defenseDice || e.skull || e.shield)) {
+        if (e && COMBAT_KEYS.some(k => e[k])) {
             const mod = { source: src, scope: e.scope || 'any', duration: e.duration || 'once' };
             if (e.flat) mod.flat = Number(e.flat);
             if (e.extraDie) mod.dice = [{ die: Number(e.extraDie), key: 'mod' }];
@@ -268,6 +318,7 @@
             if (e.defenseDice) mod.defenseDice = Number(e.defenseDice);
             if (e.skull) mod.skull = Number(e.skull);
             if (e.shield) mod.shield = Number(e.shield);
+            ['pierce', 'shove', 'reroll', 'riposte', 'laststand', 'counterAny', 'dodge'].forEach(k => { if (e[k]) mod[k] = Number(e[k]); });
             return [mod];
         }
         // --- text inference for the shipped cards ---
@@ -309,7 +360,8 @@
                 if (!deck.draw.length) { deck.draw = shuffle(deck.discard); deck.discard = []; }
                 if (deck.draw.length) {
                     seat.hand.push(deck.draw.pop()); logEvent(s, seat.id, `drew a card`);
-                    if (seat.kind === 'hero' && seat.hand.length > HAND_LIMIT) logEvent(s, seat.id, `is over the hand limit (${seat.hand.length}/${HAND_LIMIT}) — discard down to ${HAND_LIMIT}`);
+                    const lim = handLimitOf(seat, data);
+                    if (seat.hand.length > lim) logEvent(s, seat.id, `is over the hand limit (${seat.hand.length}/${lim}) — discard down to ${lim}`);
                 }
                 break;
             }
@@ -431,6 +483,7 @@
                 const seat = seatOf(s, a.seatId); if (!seat) break;
                 seat.characterId = a.characterId;
                 const c = charOf(data, seat); if (c) seat.label = c.name;
+                if (seat.kind === 'monster') swapSignatureCards(s, data, seat.characterId);
                 logEvent(s, seat.id, `is now ${c ? c.name : 'a new character'}`);
                 break;
             }
@@ -504,22 +557,38 @@
                 // Uniform combat: each side rolls its Attack / Defense dice (+ any
                 // modifier dice), adds flat base skulls/shields, then tallies skulls
                 // against the opponent's shields. Pool length floored at 0.
+                const pierce = sum(atkMods, 'pierce');
+                if (pierce) ctxAtk.push(`target −${pierce} defense dice`);
                 const atkFaces = Array.from({ length: Math.max(0, ac.attack + ctxAtkDice + (a.bonusAttack || 0) + sum(atkMods, 'attackDice')) }, roll);
-                const defFaces = Array.from({ length: Math.max(0, dc.defense + (a.bonusDefense || 0) + sum(defMods, 'defenseDice')) }, roll);
+                const defFaces = Array.from({ length: Math.max(0, dc.defense + (a.bonusDefense || 0) + sum(defMods, 'defenseDice') - pierce) }, roll);
+                // Lucky Charm: re-roll blank faces (6) once
+                const rerollBlanks = f => f.map(v => v === 6 ? roll() : v);
+                const atkRerolled = atkMods.some(m => m.reroll) ? atkFaces.slice() : null;
+                const defRerolled = defMods.some(m => m.reroll) ? defFaces.slice() : null;
+                if (atkRerolled) atkFaces.splice(0, atkFaces.length, ...rerollBlanks(atkFaces));
+                if (defRerolled) defFaces.splice(0, defFaces.length, ...rerollBlanks(defFaces));
                 const atkSkulls = skulls(atkFaces) + ac.baseAttack + sum(atkMods, 'skull');
                 const atkShields = shields(atkFaces) + ac.baseShield;
                 const defSkulls = skulls(defFaces) + dc.baseAttack;
                 const defShields = shields(defFaces) + dc.baseShield + sum(defMods, 'shield');
-                const woundsToDef = Math.max(0, atkSkulls - defShields);
+                const dodged = defMods.some(m => m.dodge);
+                if (dodged) ctxDef.push('the attack misses completely');
+                const woundsToDef = dodged ? 0 : Math.max(0, atkSkulls - defShields);
                 // REACH GATES THE COUNTER-BLOW: the defender only hits back if the
                 // attacker is within the defender's reach. A melee fighter struck from
                 // range can't retaliate; a long-reach attacker (Ranger, a wide-reach
                 // monster) strikes safely.
                 // ...and nobody hits back through a wall.
                 const walled = wallBetween(s.board, atk.x, atk.y, def.x, def.y);
-                const canCounter = dist <= dc.reach && !walled;
+                const anyRange = defMods.some(m => m.counterAny);
+                const canCounter = (dist <= dc.reach || anyRange) && !walled;
                 let woundsToAtk = canCounter ? Math.max(0, defSkulls - atkShields) : 0;
                 if (!canCounter && defSkulls > atkShields) ctxDef.push(walled ? 'wall in the way — no counter' : 'out of reach — no counter');
+                // Riposte: the defender took nothing → the attacker takes 1 hit (any range, not through walls)
+                if (defMods.some(m => m.riposte) && woundsToDef === 0 && !walled) { woundsToAtk += 1; ctxDef.push('riposte +1 hit'); }
+                // Shield Bash: a hit on the monster shoves it farther
+                const shove = (def.kind === 'monster' || def.clone) && woundsToDef > 0 ? sum(atkMods, 'shove') : 0;
+                if (shove) ctxAtk.push(`shoved ${shove} farther`);
 
                 // Apply wounds to a fighter: the monster can't be killed (heroes shove
                 // it back instead); heroes/minions lose HP → gravestone/removal.
@@ -528,10 +597,13 @@
                     // the monster — and Maraurn'Zol's clone — can't be killed; heroes shove them back
                     if (target.kind === 'monster' || target.clone) return pushAway(s, target, from, wounds, a.cols, a.rows);
                     target.hp = Math.max(0, (target.hp || 0) - wounds);
+                    // Last Stand: the killing hit leaves you at 1 instead
+                    const ls = target.hp <= 0 && (target.mods || []).find(m => m.laststand);
+                    if (ls) { target.hp = 1; target.mods = target.mods.filter(m => m !== ls); logEvent(s, target.id, 'makes a LAST STAND — stays at 1 life'); }
                     if (target.hp <= 0 && !target.dead) die(s, target, data);
                     return 0;
                 };
-                const repelDef = applyWounds(def, atk, woundsToDef);
+                const repelDef = applyWounds(def, atk, woundsToDef + shove);
                 const repelAtk = applyWounds(atk, def, woundsToAtk);
 
                 // FLEE: a hero struck in a fight may step away right after it. Every
@@ -550,7 +622,7 @@
 
                 s.lastCombat = {
                     attackerId: atk.id, defenderId: def.id, atkFaces, defFaces,
-                    atkKey: colorKeyOf(atk), defKey: colorKeyOf(def),
+                    atkKey: colorKeyOf(atk), defKey: colorKeyOf(def), atkRerolled, defRerolled,
                     atkSkulls, atkShields, defSkulls, defShields, flee,
                     modsAtk: atkMods.map(describeMod).concat(ctxAtk), modsDef: defMods.map(describeMod).concat(ctxDef),
                     woundsToDef, woundsToAtk, repelDef, repelAtk, ts: Date.now(),
@@ -615,5 +687,5 @@
 
     g.GameLogic = { empty, newGame, apply, wallBetween, redactFor, seatOf, charOf, cardOf, shuffle,
         effectiveReach, effectiveSight, effectiveBlast, charSheetOf, oblexMinionBonus, scoreOf, monsterCharOf, ladderValue,
-        canDiagonal, stepDistance, combatStats, FORM_COMBAT, HAND_LIMIT, MONSTER_WINS_AT };
+        canDiagonal, stepDistance, combatStats, FORM_COMBAT, HAND_LIMIT, MONSTER_HAND_LIMIT, handLimitOf, swapSignatureCards, MONSTER_WINS_AT };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

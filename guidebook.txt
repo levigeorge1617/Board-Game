@@ -235,7 +235,7 @@ How one fight resolves — one roll each, never repeated:
 
 At 0 life a hero becomes a gravestone; a minion, pet or barrier is removed.
 
-Example: the Thief (⚔4, 🛡1, reach 1) attacks a minion (⚔2, 🛡1) next to her. The Thief rolls 4 dice: ☠ ☠ 🛡 blank. The minion rolls 1 die: ☠. Thief: 2 skulls − 0 shields = 2 hits, so the minion loses 2 life. The Thief is within the minion's reach, so it hits back: 1 skull − 1 shield = 0 hits.
+Example: the Thief (⚔5, 🛡1, reach 1) attacks a minion (⚔2, 🛡1) next to her. The Thief rolls 5 dice: ☠ ☠ 🛡 blank blank. The minion rolls 1 die: ☠. Thief: 2 skulls − 0 shields = 2 hits, so the minion loses 2 life. The Thief is within the minion's reach, so it hits back: 1 skull − 1 shield = 0 hits.
 
 Fights never loop: an attack costs an action and is one roll. To get out of a fight, break away — a wall, a corner, a building, or a Flee.
 
@@ -291,9 +291,17 @@ At the start of the monster's turn, it draws a card from the monster draw pile.
 
  
 
-Hero's Cards can be used at any time during the hero's turn. The one exception is Counter Spell: play it on the monster's turn, the moment the monster plays a card. 
+WHEN can a card be played? Look at its cost (bottom left), the same for heroes and the monster:
 
-Monster's Cards can be used during the monster's turn before moving. 
+- A card that COSTS something (1☼, 2☼, X☼…) is played only on YOUR OWN turn: you pay for it out of that turn's roll. A hero pays from their action roll; the monster pays from its monster die.
+- A FREE card (cost 0) can be played ANY TIME, on either side's turn — including in the middle of the other side's turn. That makes free cards your reactions: Brace or Parry the moment you are Struck, Counter Spell the moment the monster plays a card, Riposte or Lucky Charm when a fight starts, the monster's Thick Hide or Retaliate when a hero attacks it.
+- In a fight, cards go down BEFORE the dice are rolled. Attacker first, then defender, then the attacker may answer, and so on until both pass. Once the dice are rolled, no more cards for that fight.
+
+The app marks every card ⚡ ANY TIME (free) or ⏳ YOUR TURN (has a cost).
+
+Combat cards: many cards make a fight better for you — more dice (Whetstone, Flank, Brace), automatic skulls or shields (Called Shot, Parry), fewer dice for the enemy (Sunder), a re-roll (Lucky Charm), a harder shove (Shield Bash), or a hit back when you take nothing (Riposte). Some heroes roll many attack dice but few defense dice (⚔ Striker: Barbarian, Thief, Hunter, Ranger) and some the other way round (🛡 Guardian: Paladin, Scout). A Striker wants to swing first; a Guardian wants to be the one getting swung at. Cards are how you cover your weak side.
+
+SIGNATURE CARDS: each monster has three signature cards (2 copies each) that only it can use. At the start of the game, shuffle the six cards for the chosen monster and deal 2 of them face down into the monster's hand; shuffle the other 4 into the monster deck. Leave the other monsters' signature cards in the box. The app does this for you and marks them ★ with the monster's name.
 
 Effects that last "until your next turn" or until your "next defense" (Iron Skin, Brace, Guardian's Vow, Thick Hide, Carapace) carry through the other side's turn; that's when they matter. Everything else ends with the turn it was played in. 
 
@@ -301,7 +309,7 @@ Effects that last "until your next turn" or until your "next defense" (Iron Skin
 
 Hand size: 
 
-Each hero is limited to 5 cards; the monster is limited to 10. 
+Each hero is limited to 5 cards; the monster is limited to 10. The one exception is the Wizard, whose spellbook holds 7. The hand limit is the main thing that keeps cards in check: a small hand is meant to be spent. 
 
 If you draw a card and go over your limit, choose a card to discard to get back down to it. A small hand is meant to be spent: play cards, don't hoard them. 
 
@@ -331,6 +339,6 @@ If this card is drawn in the hero's draw pile; discard it, and the monster draws
 
 Playing a card:
 
-Pay the Action☼ or Movement֍ cost in the bottom left corner. 0 means it costs nothing. Resolve the effects of the card, and then place it in the appropriate discard pile.
+Pay the Action☼ or Movement֍ cost in the bottom left corner (only on your own turn). 0 means it costs nothing and can be played any time. Resolve the effects of the card, and then place it in the appropriate discard pile.
 
 Some cards buff a ROLL (a die of dice added to your next action/movement roll, e.g. SpellBook, Boots). Others add COMBAT dice to your next fight (Whetstone +2 attack dice, Brace +2 defense dice, Called Shot +1 automatic skull; the monster's Empowered/Thick Hide do the same for it). Those effects wait on your piece until the matching roll or exchange happens, then are spent — the app tracks them for you (see the "Active effects" chips).

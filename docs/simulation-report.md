@@ -210,7 +210,62 @@ Confirmation run, 300 games per monster, all rules as written now:
 | Oblex | 47% | 8.1 | 2.9 |
 | Wyht | 40% | 11.0 | 4.2 |
 
-## 7. Still open
+## 7. Card overhaul
+
+What changed:
+
+- **When cards are played.** A card with a cost (1☼, 2☼, X☼) is played only
+  on your own turn, paid from that turn's roll. A free card (cost 0) can be
+  played any time, on either side's turn, so free cards are the reactions.
+  In a fight, cards go down before the dice. Counter Spell is no longer an
+  exception; it is simply free.
+- **Hand limit is the balance lever.** Heroes hold 5 and the monster 10. The
+  Wizard's quirk is a 7-card spellbook.
+- **Stronger and weaker sides.** Heroes now differ in attack vs defense dice:
+  Barbarian ⚔5/🛡1, Thief ⚔5/🛡1, Ranger ⚔3/🛡1, Paladin ⚔2/🛡4, Scout ⚔1/🛡3,
+  Enchantress 🛡2. The sheet labels each hero ⚔ Striker, 🛡 Guardian or
+  ⚖ Balanced.
+- **New hero combat cards.**
+  - Free: Parry, Riposte, Last Stand, Bodyguard, Sidestep, Lucky Charm.
+  - Your turn: Flank, Sunder, Shield Bash, Cleave, War Cry.
+  - The engine applies Parry, Riposte, Last Stand, Lucky Charm, Flank, Sunder
+    and Shield Bash on its own. The rest are resolved by the players.
+- **New monster free cards:** Spite, Retaliate, Snare.
+- **Monster signature cards:** three per monster, 2 copies each. Only the
+  active monster's six are used, and the monster starts holding 2 of them.
+  Without that, a monster drew about 0.5 signature cards per game.
+- **Trims.** Some over-represented filler lost copies (Summon 1 Minion,
+  Crush Forward, the curses). SpellBook +1 is gone.
+
+The simulator now plays every new card by name:
+
+- Free hero reactions go down when a hero is Struck.
+- Attack cards are used when a hero attacks.
+- A hero cancels big monster cards with Counter Spell.
+- Each monster plays its signature cards.
+
+Before tuning, the defensive reactions made Maraurn'Zol (≈31%) and Wyht
+(≈34%) too weak. Fixes: **Maraurn'Zol ⚔7** (was 6) and **Wyht sight 7**
+(was 6). Wyht at ⚔3 jumped to 63%, so that was rejected.
+
+Confirmation run, 300 games per monster:
+
+| Monster | Monster win | Rounds | Hero deaths / game | Signature cards played / game |
+|---|---|---|---|---|
+| Maraurn'Zol | 43% | 7.6 | 3.1 | ≈2.4 |
+| The Fog | 45% | 7.7 | 2.4 | ≈2.5 |
+| Ghathag | 48% | 7.7 | 3.3 | ≈2.4 |
+| Oblex | 40% | 8.2 | 2.6 | ≈2.1 |
+| Wyht | 43% | 11.4 | 4.2 | ≈3.5 |
+
+Hero bots play about 3 reaction cards a game. Brace and Parry are used the
+most; Last Stand saves about one hero every four games.
+
+The bot heroes rarely attack the monster, so Flank, Sunder and Shield Bash
+are underused here. Real players will use them more, which slightly favours
+the heroes.
+
+## 8. Still open
 
 - The bots play fixed scripts, so treat these as a direction, not final odds.
   Real players will coordinate better than the hero bots, and the monster
