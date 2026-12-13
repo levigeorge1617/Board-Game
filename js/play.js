@@ -17,7 +17,9 @@ class PlayController {
         this.app = app;
         this.gs = new GameState();
         this.openSeatId = null;      // character popover currently open (local)
-        this.handOpen = true;
+        // small screens (phones, or any short landscape screen): the hand starts folded so the board is visible
+        this.smallScreen = () => !!(window.matchMedia && window.matchMedia('(max-width: 820px), (max-height: 520px)').matches);
+        this.handOpen = !this.smallScreen();
         this.logCollapsed = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;   // phones: log starts as a tab
         this.built = false;
         this.dragPiece = null;
@@ -87,7 +89,22 @@ class PlayController {
             '<div id="ph-legend" class="ph-legend" style="display:none"></div>' +
             '<div id="ph-played"></div>' +
             '<div id="ph-hand" class="ph-hand"></div>' +
+            '<div id="ph-viewctl" class="ph-viewctl"></div>' +
+            '<button id="ph-offscreen" class="ph-offscreen" style="display:none" title="The monster is off-screen — tap to look"></button>' +
             '<div id="ph-pop" class="ph-pop" style="display:none;"></div>';
+        // board view helpers: keep a fitted board fitted when the screen turns or the
+        // hand opens; point at the monster when it is off-screen
+        this.app.renderer.onAfterDraw = () => this.updateOffscreen();
+        window.addEventListener('resize', () => {
+            if (this.app.appMode !== 'play') return;
+            const r = this.app.renderer, was = r.isFitted();
+            setTimeout(() => { this.syncHandInset(); if (was) r.fitBoard(false); }, 120);
+        });
+        const hand = document.getElementById('ph-hand');
+        hand.addEventListener('transitionend', () => {
+            const r = this.app.renderer, was = r.isFitted();
+            this.syncHandInset(); if (was) r.fitBoard(true); else r.draw();
+        });
         hud.addEventListener('click', (e) => {
             if (e.target.id === 'ph-pop') return this.closePopover();
             // sheet reading aids: the toggles live on #ph-pop itself, so they
@@ -138,7 +155,7 @@ class PlayController {
         const pop = document.getElementById('ph-tray-pop');
         if (pop) pop.onclick = () => this.toggleTrayPopout(true);
         const dock = document.getElementById('ph-tray-dock');
-        if (dock) dock.onclick = () => this.toggleTrayPopout(false);
+        if (dock) dock.onclick = () => { if (this._flash) return this.endTrayFlash(); const i = document.getElementById('ph-rolls-inner'); if (i) i.style.width = ''; this.toggleTrayPopout(false); };
         this.initTrayResize();
         this.initTrayDrag();
     }
@@ -230,7 +247,7 @@ class PlayController {
 
     render() {
         this.ensureSidebar();
-        if (!this.gs.state.started) { this.renderWelcome(); this.syncBarInset(); return; }
+        if (!this.gs.state.started) { this._fittedOnce = false; this.renderWelcome(); this.syncBarInset(); return; }
         this.renderRoster();
         this.syncBarInset();
         this.renderDiceSection();
@@ -238,6 +255,12 @@ class PlayController {
         this.renderDecks();
         this.renderRollNums();
         this.renderHand();
+        this.syncHandInset();
+        this.renderViewCtl();
+        if (!this._fittedOnce) {            // a game just started (or the page loaded mid-game): show the whole board
+            this._fittedOnce = true;
+            requestAnimationFrame(() => this.app.renderer.fitBoard(false));
+        }
         this.renderLog();
         this.renderPlayed();
         this.maybeAnimateDice();
@@ -260,8 +283,8 @@ class PlayController {
             r.topInset = h;
             // first time the table is shown, nudge the untouched board down so
             // row A isn't hidden under the bar
-            if (h && r.panX === 50 && r.panY === 50) r.panY = h + 34;
-            r.draw();
+            if ((h && r.panX === 50 && r.panY === 50) || r.isFitted()) r.fitBoard(false);
+            else r.draw();
         }
         if (!this._barResizeHooked) {
             this._barResizeHooked = true;
@@ -277,7 +300,64 @@ class PlayController {
         this._gridTs = lg.ts;
         this.app.highlightedCol = (lg.col | 0) - 1;
         this.app.highlightedRow = String(lg.row).charCodeAt(0) - 65;
-        this.app.renderer.draw();
+        const r = this.app.renderer, cx = this.app.highlightedCol, cy = this.app.highlightedRow;
+        // on a small screen the landing square is often out of view: glide there so everyone sees it
+        if (cx >= 0 && cy >= 0 && !r.cellOnScreen(cx, cy)) r.centerOn(cx, cy, 0, true);
+        else r.draw();
+    }
+
+    // ---- board view: fit / find me / find the monster ------------------------
+    // How much of the canvas bottom the hand tray covers (its handle when folded).
+    boardBottomInset() {
+        const hand = document.getElementById('ph-hand'), cv = this.app.canvas;
+        if (!hand || !cv || hand.offsetParent === null) return 0;
+        const hr = hand.getBoundingClientRect(), cr = cv.getBoundingClientRect();
+        return Math.max(0, Math.round(cr.bottom - hr.top));
+    }
+    syncHandInset() {
+        const hud = document.getElementById('play-hud');
+        const inset = this.boardBottomInset();
+        if (hud) {
+            hud.style.setProperty('--ph-hand-h', inset + 'px');
+            // an open hand filling most of a short screen: tuck the view buttons away until it folds
+            const cv = this.app.canvas, room = cv ? cv.clientHeight - inset - (this.app.renderer.topInset || 0) : 999;
+            hud.classList.toggle('ph-view-cramped', room < 190);
+        }
+    }
+    renderViewCtl() {
+        const el = document.getElementById('ph-viewctl'); if (!el) return;
+        const s = this.gs.state, me = this.gs.seat(this.gs.mySeatId);
+        const mon = s.seats.find(x => x.kind === 'monster' && x.x != null && !x.dead);
+        const meOk = me && me.x != null && !me.dead && me.kind !== 'monster';
+        const sig = [meOk ? me.id + me.color : '', mon ? 1 : 0].join('|');
+        if (sig === this._viewSig && el.innerHTML) return;
+        this._viewSig = sig;
+        el.innerHTML =
+            `<button class="ph-vbtn" data-v="fit" title="Show the whole board">⤢</button>` +
+            (meOk ? `<button class="ph-vbtn ph-vbtn-me" data-v="me" style="--c:${PH_COLOR[me.color] || '#888'}" title="Find my hero"><span></span></button>` : '') +
+            (mon ? `<button class="ph-vbtn ph-vbtn-mon" data-v="mon" title="Find the monster">👹</button>` : '');
+        el.onclick = (e) => {
+            const b = e.target.closest('.ph-vbtn'); if (!b) return;
+            const r = this.app.renderer, near = 34 / r.state.cellSize;   // close enough to tap squares
+            if (b.dataset.v === 'fit') return r.fitBoard(true);
+            const who = b.dataset.v === 'me' ? this.gs.seat(this.gs.mySeatId) : this.gs.state.seats.find(x => x.kind === 'monster');
+            if (who && who.x != null) r.centerOn(who.x, who.y, near, true);
+        };
+    }
+    // An arrow on the screen edge pointing at the monster whenever it is out of view.
+    updateOffscreen() {
+        const btn = document.getElementById('ph-offscreen'); if (!btn) return;
+        const r = this.app.renderer, s = this.gs.state;
+        const m = this.app.appMode === 'play' && s.started && s.seats.find(x => x.kind === 'monster' && x.x != null && !x.dead);
+        if (!m || r.cellOnScreen(m.x, m.y)) { if (btn.style.display !== 'none') btn.style.display = 'none'; return; }
+        const f = r.freeRect(), sz = r.state.cellSize * r.zoom;
+        const x = r.panX + (m.x + 0.5) * sz, y = r.panY + (m.y + 0.5) * sz;
+        const cx = (f.left + f.right) / 2, cy = (f.top + f.bottom) / 2, dx = x - cx, dy = y - cy;
+        const k = Math.min(Math.max(10, (f.right - f.left) / 2 - 26) / Math.max(1e-6, Math.abs(dx)), Math.max(10, (f.bottom - f.top) / 2 - 26) / Math.max(1e-6, Math.abs(dy)));
+        btn.style.left = Math.round(cx + dx * k) + 'px'; btn.style.top = Math.round(cy + dy * k) + 'px';
+        btn.innerHTML = `<span class="ph-off-arrow" style="transform:rotate(${Math.atan2(dy, dx).toFixed(3)}rad)">➤</span>👹`;
+        btn.style.display = 'flex';
+        if (!btn.onclick) btn.onclick = () => { const mm = this.gs.state.seats.find(q => q.kind === 'monster'); if (mm && mm.x != null) this.app.renderer.centerOn(mm.x, mm.y, 0, true); };
     }
 
     // HTML key for the board inspector overlay (shown while a piece is inspected).
@@ -317,7 +397,53 @@ class PlayController {
             type: 'd' + r.die, value: r.value, colorKey, marble: r.key === 'ba' || r.key === 'bm',
         }));
         if (!specs.length) return;
-        window.DiceTray.roll(specs, colorKey, null);
+        const done = this.showTrayForRoll();
+        window.DiceTray.roll(specs, colorKey, done);
+    }
+
+    // The 3D tray lives in the menu. When a roll happens and the tray can't be seen
+    // (always, on a phone with the menu shut), float it over the board for the roll,
+    // then tuck it back a moment after the dice settle. Touching it keeps it out.
+    trayVisible() {
+        const inner = document.getElementById('ph-rolls-inner'), tray = document.getElementById('ph-tray');
+        if (!inner || !tray) return false;
+        if (inner.classList.contains('popped')) return true;
+        const r = tray.getBoundingClientRect();
+        return r.width > 60 && r.height > 60 && r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight;
+    }
+    showTrayForRoll() {
+        const inner = document.getElementById('ph-rolls-inner');
+        if (!inner || this.app.appMode !== 'play') return null;
+        if (!this._flash && this.trayVisible()) return null;
+        clearTimeout(this._flashT);
+        if (!this._flash) {
+            this._flash = true;
+            document.body.appendChild(inner);
+            inner.classList.add('popped', 'flash');
+            const w = Math.min(window.innerWidth * 0.92, 380);
+            const cv = this.app.canvas.getBoundingClientRect(), f = this.app.renderer.freeRect();
+            const hostH = Math.min(window.innerHeight * 0.42, 260) + 60;      // tray + roll numbers
+            const midY = cv.top + (f.top + f.bottom) / 2;
+            inner.style.left = Math.round((window.innerWidth - w) / 2) + 'px';
+            inner.style.top = Math.round(Math.max(8, Math.min(window.innerHeight - hostH - 8, midY - hostH / 2))) + 'px';
+            inner.style.width = Math.round(w) + 'px'; inner.style.right = inner.style.bottom = 'auto';
+            if (!inner._pinHooked) {
+                inner._pinHooked = true;
+                inner.addEventListener('pointerdown', () => {      // the player grabbed it: it stays until docked
+                    if (!this._flash) return;
+                    this._flash = false; clearTimeout(this._flashT); inner.classList.remove('flash');
+                });
+            }
+        }
+        if (window.DiceTray) window.DiceTray.resize();
+        return () => { if (this._flash) { clearTimeout(this._flashT); this._flashT = setTimeout(() => this.endTrayFlash(), 2200); } };
+    }
+    endTrayFlash() {
+        if (!this._flash) return;
+        this._flash = false;
+        const inner = document.getElementById('ph-rolls-inner');
+        if (inner) { inner.classList.remove('flash'); inner.style.width = ''; }
+        this.toggleTrayPopout(false);
     }
 
     // ---- sidebar: Dice tray -----------------------------------------------
@@ -485,7 +611,7 @@ class PlayController {
             const mon = seat.kind === 'monster';
             const col = mon ? '#d0344a' : (PH_COLOR[seat.color] || '#888');   // brighter red than the piece color so the chip reads
             return `<button class="ph-chip${active}${mine}${mon ? ' ph-chip-mon' : ''}" data-seat="${seat.id}" style="--c:${col}">` +
-                `<span class="ph-chip-dot"></span>` +
+                `<span class="ph-chip-dot"><span class="ph-chip-ini">${esc((seat.label || '?').charAt(0))}</span></span>` +
                 `<span class="ph-chip-name">${esc(seat.label)}</span>` +
                 `<span class="ph-chip-count" title="${seat.hand.length} card${seat.hand.length === 1 ? '' : 's'} in hand">${seat.hand.length}${ICON_CARD}</span></button>`;
         };
@@ -631,6 +757,8 @@ class PlayController {
             `<button class="ph-hand-handle" id="ph-hand-handle">` +
                 `<span class="ph-hand-grip">${this.handOpen ? '▾' : '▴'}</span>` +
                 `<b style="color:${PH_COLOR[seat.color]}">${esc(seat.label)}</b> · hand ${seat.hand.length}/${seat.kind === 'hero' ? (window.GameLogic.HAND_LIMIT || 5) : 10}` +
+                // folded: a peek at what's in hand (cost + name), so you know without opening it
+                `<span class="ph-hand-mini">${seat.hand.map(inst => { const c = this.gs.card(inst.cid); return c ? `<span class="ph-mini">${c.cost != null && c.cost !== '' ? `<i>${symbolize(esc(String(c.cost)))}</i> ` : ''}${esc(c.name)}</span>` : ''; }).join('')}</span>` +
             `</button>` +
             `<div class="ph-hand-body">` +
                 `<div class="ph-cards">${cards || '<div class="ph-hand-empty">Empty — draw from your pile.</div>'}</div>` +
@@ -717,7 +845,8 @@ class PlayController {
         this._combatTs = lc.ts;
         if (!window.DiceTray || !window.DiceTray.rollCombat) return;
         if (!(lc.atkFaces || []).length && !(lc.defFaces || []).length) return;
-        window.DiceTray.rollCombat(lc.atkFaces || [], lc.defFaces || [], lc.atkKey || 'monster', lc.defKey || 'monster');
+        const done = this.showTrayForRoll();
+        window.DiceTray.rollCombat(lc.atkFaces || [], lc.defFaces || [], lc.atkKey || 'monster', lc.defKey || 'monster', done);
     }
 
     // ---- event log --------------------------------------------------------

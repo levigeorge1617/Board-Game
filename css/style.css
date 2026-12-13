@@ -724,3 +724,87 @@ body[data-mode="play"] .palette-item { flex-direction: column; gap: 2px; padding
     .ph-sheet-top .ph-dcol-bonus .ph-dset { flex-wrap: nowrap; }
     .ph-cf-art { height: 64px; }
 }
+
+/* ============================================================
+   PHONE TABLE PASS — board view, dice over the board, compact bar
+   ============================================================ */
+
+/* board view buttons: right edge, just above the hand tray */
+.ph-viewctl { position: absolute; right: 10px; bottom: calc(var(--ph-hand-h, 40px) + 12px); z-index: 17;
+    display: flex; flex-direction: column; gap: 8px; transition: bottom .22s ease; }
+.ph-vbtn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid #3a4147; background: #12151aee; color: #e6ebef;
+    font-size: 19px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 14px #000a;
+    -webkit-tap-highlight-color: transparent; }
+.ph-vbtn:hover { background: #1d2329; }
+.ph-vbtn:active { transform: scale(.94); }
+.ph-vbtn-me span { width: 18px; height: 18px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px #12151a, 0 0 0 5px var(--c); }
+.ph-vbtn-mon { border-color: #5c2028; background: #2a1418ee; }
+
+/* the monster is off-screen: a chip on the edge, pointing at it */
+.ph-offscreen { position: absolute; z-index: 15; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 2px;
+    padding: 4px 8px 4px 6px; border-radius: 16px; border: 1px solid #d0344a; background: #2a1418ee; color: #fff;
+    font-size: 15px; cursor: pointer; box-shadow: 0 0 0 3px #d0344a33, 0 4px 14px #000a; animation: ph-off-pulse 1.6s ease-in-out infinite; }
+.ph-off-arrow { display: inline-block; color: #ff6b7d; font-size: 13px; }
+@keyframes ph-off-pulse { 50% { box-shadow: 0 0 0 7px #d0344a22, 0 4px 14px #000a; } }
+
+/* dice tray popped over the board for one roll (auto-tucks away) */
+#ph-rolls-inner.flash { animation: ph-flash-in .18s ease-out; box-shadow: 0 18px 60px #000e, 0 0 0 1px #00ccff44; }
+#ph-rolls-inner.flash #ph-tray-host { height: min(42vh, 260px) !important; }
+#ph-rolls-inner.flash .ph-tray-move { pointer-events: auto; }
+#ph-rolls-inner.flash .ph-tray-resize { display: none; }
+@keyframes ph-flash-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+
+/* folded hand: a peek at the cards (cost + name) on the handle */
+.ph-hand-mini { display: none; }
+.ph-hand:not(.open) .ph-hand-mini { display: flex; gap: 4px; flex-wrap: nowrap; overflow: hidden; min-width: 0; }
+.ph-mini { flex: 0 1 auto; min-width: 0; max-width: 92px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 10px; color: #cdd3d8; background: #1d2228; border: 1px solid #2f363d; border-radius: 6px; padding: 2px 6px; }
+.ph-mini i { font-style: normal; color: #e0a800; font-weight: 700; }
+.ph-hand-handle { max-width: calc(100% - 16px); min-width: 0; }
+
+/* seat chip initials only show on phones */
+.ph-chip-ini { display: none; }
+
+#play-hud.ph-view-cramped .ph-viewctl { display: none; }
+
+@media (max-width: 680px), (max-height: 520px) {
+    /* seat bar: colored initial discs so all six seats fit; your own chip keeps its card count */
+    .ph-chip { padding: 3px 5px; gap: 3px; border-left-width: 3px; }
+    .ph-team .ph-chip { padding: 3px 5px; gap: 3px; }
+    .ph-chip-name { display: none; }
+    .ph-chip-dot { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
+    .ph-chip-ini { display: block; font-size: 12px; font-weight: 800; color: #0d0f11; line-height: 1; }
+    .ph-chip:not(.mine) .ph-chip-count { display: none; }
+    .ph-chip.mine { box-shadow: 0 0 0 2px #46c6a6; }
+    .ph-vs { font-size: 10px; padding: 0 1px; }
+    /* the handle spans the screen when folded so the card peek has room */
+    .ph-hand:not(.open) .ph-hand-handle { align-self: stretch; margin-left: 8px; margin-right: 8px; flex-wrap: wrap; justify-content: center; row-gap: 4px; }
+    .ph-hand:not(.open) .ph-hand-mini { flex: 1 1 100%; justify-content: center; }
+}
+
+/* short screens (phones held sideways): the hand is a low strip without card art */
+@media (max-height: 520px) {
+    .ph-hand.open .ph-hand-body { max-height: 58vh; }
+    #ph-hand .ph-cf-art { display: none; }
+    #ph-hand .ph-card { width: 150px; }
+    #ph-hand .ph-cards { padding: 6px 10px 8px; }
+    .ph-vbtn { width: 36px; height: 36px; font-size: 16px; }
+    .ph-viewctl { gap: 6px; }
+    #ph-rolls-inner.flash #ph-tray-host { height: min(48vh, 200px) !important; }
+}
+
+@media (max-height: 520px) {
+    /* sideways phone: the whole bar on one row */
+    .ph-bar { flex-wrap: nowrap; padding-top: 5px; padding-bottom: 5px; }
+    .ph-seats { flex: 0 1 auto; overflow-x: auto; min-width: 0; }
+    .ph-bar-ctl { flex: 0 0 auto; margin-left: auto; }
+    .ph-next-unlock { display: none; }
+}
+@media (max-width: 360px) {
+    /* the smallest phones: tighter seat discs, no VS label, smaller view buttons */
+    .ph-chip-dot { width: 21px; height: 21px; }
+    .ph-chip-ini { font-size: 11px; }
+    .ph-chip.mine .ph-chip-count, .ph-vs { display: none; }
+    .ph-team { gap: 3px; }
+    .ph-vbtn { width: 36px; height: 36px; font-size: 16px; }
+}

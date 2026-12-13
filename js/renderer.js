@@ -18,10 +18,68 @@ class Renderer {
         return img;
     }
 
+    // The canvas is sized in DEVICE pixels (sharp on phones' 2–3x screens) but every
+    // coordinate the app uses — pan, zoom, pointer positions — stays in CSS pixels.
     resizeCanvas() {
-        this.canvas.width = this.canvas.parentElement.clientWidth;
-        this.canvas.height = this.canvas.parentElement.clientHeight;
+        const el = this.canvas.parentElement;
+        this.cssW = el.clientWidth; this.cssH = el.clientHeight;
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        this.canvas.width = Math.round(this.cssW * this.dpr);
+        this.canvas.height = Math.round(this.cssH * this.dpr);
+        this.canvas.style.width = this.cssW + 'px'; this.canvas.style.height = this.cssH + 'px';
         this.draw();
+    }
+
+    // ---- view: fit / centre / glide ------------------------------------------
+    // The part of the canvas not covered by the play bar, coordinate strips or the
+    // hand tray (window.app.play supplies the overlays' edges).
+    freeRect() {
+        const W = this.cssW || this.canvas.width, H = this.cssH || this.canvas.height;
+        const play = window.app && window.app.appMode === 'play' && window.app.play;
+        const r = { left: 30, top: (this.topInset || 0) + 30, right: W - 8, bottom: H - 8 };
+        if (play && play.boardBottomInset) r.bottom = H - Math.max(8, play.boardBottomInset());
+        if (r.bottom - r.top < 80) r.bottom = Math.min(H, r.top + 80);
+        return r;
+    }
+    // Whole board in view.
+    fitBoard(animate) {
+        const f = this.freeRect(), s = this.state.cellSize, bw = this.state.cols * s, bh = this.state.rows * s;
+        const z = Math.max(this.minZoom, Math.min(this.maxZoom, Math.min((f.right - f.left) / bw, (f.bottom - f.top) / bh)));
+        const px = f.left + ((f.right - f.left) - bw * z) / 2, py = f.top + ((f.bottom - f.top) - bh * z) / 2;
+        this.viewTo(z, px, py, animate);
+        this._fitView = { z, px, py };
+    }
+    // Is the view still exactly where the last fit left it (the user hasn't panned/zoomed)?
+    isFitted() { const v = this._fitView; return !!v && Math.abs(v.z - this.zoom) < 1e-6 && Math.abs(v.px - this.panX) < 0.5 && Math.abs(v.py - this.panY) < 0.5; }
+    // Centre a square in the free area, zooming in to at least `minZoom`.
+    centerOn(cx, cy, minZoom, animate) {
+        const f = this.freeRect(), s = this.state.cellSize;
+        const z = Math.max(this.zoom, Math.min(this.maxZoom, minZoom || 0));
+        this.viewTo(z, (f.left + f.right) / 2 - (cx + 0.5) * s * z, (f.top + f.bottom) / 2 - (cy + 0.5) * s * z, animate);
+    }
+    // Is a square's centre inside the free area?
+    cellOnScreen(cx, cy) {
+        const f = this.freeRect(), s = this.state.cellSize * this.zoom;
+        const x = this.panX + (cx + 0.5) * s, y = this.panY + (cy + 0.5) * s;
+        return x >= f.left && x <= f.right && y >= f.top && y <= f.bottom;
+    }
+    // Glide to a view. A pan/pinch from the player mid-glide wins: the glide stops.
+    viewTo(z, px, py, animate) {
+        if (this._glide) cancelAnimationFrame(this._glide);
+        this._glide = null;
+        if (!animate) { this.zoom = z; this.panX = px; this.panY = py; this.draw(); return; }
+        const z0 = this.zoom, x0 = this.panX, y0 = this.panY, t0 = performance.now(), dur = 280;
+        let last = { z: z0, x: x0, y: y0 };
+        const step = (now) => {
+            if (this.zoom !== last.z || this.panX !== last.x || this.panY !== last.y) { this._glide = null; return; }   // player took over
+            const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+            this.zoom = z0 + (z - z0) * e; this.panX = x0 + (px - x0) * e; this.panY = y0 + (py - y0) * e;
+            last = { z: this.zoom, x: this.panX, y: this.panY };
+            this.draw();
+            this._glide = k < 1 ? requestAnimationFrame(step) : null;
+            if (k >= 1) { this.zoom = z; this.panX = px; this.panY = py; if (this._fitView && this._fitView.z === z) this._fitView = { z, px, py }; }
+        };
+        this._glide = requestAnimationFrame(step);
     }
 
     screenToWorld(screenX, screenY) {
@@ -37,7 +95,9 @@ class Renderer {
 
     draw(stampTemplate = null, stampX = 0, stampY = 0, selectionBox = null) {
         const ctx = this.ctx;
-        ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        const dpr = this.dpr || 1;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, this.cssW || this.canvas.width, this.cssH || this.canvas.height);
         ctx.save();
         ctx.translate(this.panX, this.panY);
         ctx.scale(this.zoom, this.zoom);
@@ -170,6 +230,7 @@ class Renderer {
         ctx.restore();
 
         this.drawLabels();
+        if (this.onAfterDraw) this.onAfterDraw();
     }
 
     // Light surface detail drawn over a floor square's base color.
@@ -208,14 +269,14 @@ class Renderer {
         const size = this.state.cellSize, z = this.zoom;
         const top = this.topInset || 0;
         const font = Math.max(10, Math.min(16, Math.round(16 * Math.min(1, z * 1.15))));
-        const colNat = this.panY - 16 * z, rowNat = this.panX - 18 * z;
+        const colNat = this.panY - Math.max(16 * z, 12), rowNat = this.panX - Math.max(18 * z, 12);
         const colY = Math.max(colNat, top + 14), rowX = Math.max(rowNat, 16);
         return { size, z, top, font, colY, rowX, colStuck: colY > colNat + 0.5, rowStuck: rowX > rowNat + 0.5 };
     }
 
     drawLabels() {
         const ctx = this.ctx, L = this.labelLayout(), { size, z } = L;
-        const W = this.canvas.width, H = this.canvas.height;
+        const W = this.cssW || this.canvas.width, H = this.cssH || this.canvas.height;
         const app = window.app, play = app && app.appMode === 'play';
         const c0 = Math.max(0, Math.floor(-this.panX / (size * z))), c1 = Math.min(this.state.cols - 1, Math.ceil((W - this.panX) / (size * z)));
         const r0 = Math.max(0, Math.floor(-this.panY / (size * z))), r1 = Math.min(this.state.rows - 1, Math.ceil((H - this.panY) / (size * z)));
@@ -227,14 +288,20 @@ class Renderer {
         ctx.font = `bold ${L.font}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.shadowColor = 'rgba(0, 0, 0, 0.85)'; ctx.shadowBlur = 4; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 1;
+        // zoomed far out (a phone showing the whole board): label every 2nd / 5th line so numbers don't run together
+        const px = size * z, cStep = px >= 22 ? 1 : px >= 11 ? 2 : 5, rStep = px >= 15 ? 1 : px >= 8 ? 2 : 4;
         for (let c = c0; c <= c1; c++) {
-            ctx.fillStyle = (play && app.highlightedCol === c) ? '#00ccff' : '#b0b6bd';
+            const hl = play && app.highlightedCol === c;
+            if (!hl && c !== 0 && (c + 1) % cStep) continue;
+            ctx.fillStyle = hl ? '#00ccff' : '#b0b6bd';
             ctx.fillText(c + 1, this.panX + (c + 0.5) * size * z, L.colY);
         }
         for (let r = r0; r <= r1; r++) {
             const y = this.panY + (r + 0.5) * size * z;
             if (y < L.colY + 10) continue;            // don't collide with the column strip
-            ctx.fillStyle = (play && app.highlightedRow === r) ? '#00ccff' : '#b0b6bd';
+            const hlr = play && app.highlightedRow === r;
+            if (!hlr && r % rStep) continue;
+            ctx.fillStyle = hlr ? '#00ccff' : '#b0b6bd';
             ctx.fillText(String.fromCharCode(65 + r), L.rowX, y);
         }
         ctx.restore();
