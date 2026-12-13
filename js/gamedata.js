@@ -457,7 +457,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "1☼",
       "text": "Add +3 to your next action roll (this turn).",
-      "art": "",
+      "art": "cards/focus.jpg",
       "effect": {
         "flat": 3,
         "scope": "action",
@@ -532,7 +532,7 @@ window.GAME_DATA = {
       "copies": 3,
       "cost": "1☼",
       "text": "+2 attack dice on your next attack this turn.",
-      "art": "",
+      "art": "cards/whetstone.jpg",
       "effect": {
         "attackDice": 2,
         "scope": "attack",
@@ -548,7 +548,7 @@ window.GAME_DATA = {
       "copies": 4,
       "cost": "0",
       "text": "+2 defense dice on your next defense.",
-      "art": "",
+      "art": "cards/brace.jpg",
       "effect": {
         "defenseDice": 2,
         "scope": "defense",
@@ -564,7 +564,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "1☼",
       "text": "Your next attack lands +1 automatic skull, before any dice.",
-      "art": "",
+      "art": "cards/called-shot.jpg",
       "effect": {
         "skull": 1,
         "scope": "attack",
@@ -580,7 +580,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "2☼",
       "text": "+3 attack dice on your next attack this turn.",
-      "art": "",
+      "art": "cards/battle-fury.jpg",
       "effect": {
         "attackDice": 3,
         "scope": "attack",
@@ -596,7 +596,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "1☼",
       "text": "Until your next turn, you always block 1 extra hit (+1 shield).",
-      "art": "",
+      "art": "cards/iron-skin.jpg",
       "effect": {
         "shield": 1,
         "scope": "defense",
@@ -634,7 +634,7 @@ window.GAME_DATA = {
       "copies": 4,
       "cost": "1☼",
       "text": "Restore 3 life to any hero within 1 space.",
-      "art": ""
+      "art": "cards/first-aid.jpg"
     },
     {
       "id": 314,
@@ -645,7 +645,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "2☼",
       "text": "Restore 2 life to yourself and draw a card.",
-      "art": ""
+      "art": "cards/second-wind.jpg"
     },
     {
       "id": 315,
@@ -656,7 +656,7 @@ window.GAME_DATA = {
       "copies": 3,
       "cost": "1☼",
       "text": "Draw 2 cards.",
-      "art": ""
+      "art": "cards/scavenge.jpg"
     },
     {
       "id": 205,
@@ -678,7 +678,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "0",
       "text": "Give a card to an ally (use the Give button), then draw a card.",
-      "art": ""
+      "art": "cards/trade-secrets.jpg"
     },
     {
       "id": 175,
@@ -722,7 +722,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "2☼",
       "text": "Until your next turn you cannot be seen or targeted — slip out of any fight.",
-      "art": ""
+      "art": "cards/smoke-bomb.jpg"
     },
     {
       "id": 318,
@@ -733,7 +733,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "2☼",
       "text": "Swap places with any ally hero anywhere on the board.",
-      "art": ""
+      "art": "cards/blink.jpg"
     },
     {
       "id": 319,
@@ -744,7 +744,7 @@ window.GAME_DATA = {
       "copies": 3,
       "cost": "1☼",
       "text": "An ally within 1 space gets +2 defense dice on their next defense.",
-      "art": ""
+      "art": "cards/guardian-s-vow.jpg"
     },
     {
       "id": 285,
@@ -766,7 +766,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "2☼",
       "text": "Move an objective 1 space in any direction (not through walls).",
-      "art": ""
+      "art": "cards/beacon.jpg"
     },
     {
       "id": 192,
@@ -804,7 +804,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "2☼",
       "text": "The monster's Strikes this turn roll +3 attack dice.",
-      "art": "",
+      "art": "cards/frenzy.jpg",
       "effect": {
         "attackDice": 3,
         "scope": "attack",
@@ -820,7 +820,7 @@ window.GAME_DATA = {
       "copies": 3,
       "cost": "0",
       "text": "Until your next turn: the monster gets +2 defense dice when attacked.",
-      "art": "",
+      "art": "cards/thick-hide.jpg",
       "effect": {
         "defenseDice": 2,
         "scope": "defense",
@@ -836,7 +836,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "3☼",
       "text": "Until your next turn: the monster gets +3 defense dice when attacked.",
-      "art": "",
+      "art": "cards/carapace.jpg",
       "effect": {
         "defenseDice": 3,
         "scope": "defense",
@@ -852,7 +852,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "1☼",
       "text": "The monster's Strikes this turn land +2 automatic skulls, before dice.",
-      "art": "",
+      "art": "cards/savage-blow.jpg",
       "effect": {
         "skull": 2,
         "scope": "attack",
@@ -890,7 +890,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "4☼",
       "text": "Summon 3 minions next to the monster, each at full 4 health.",
-      "art": ""
+      "art": "cards/dark-ritual.jpg"
     },
     {
       "id": 142,
@@ -912,7 +912,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "2☼",
       "text": "Every minion rolls +1 attack die this turn.",
-      "art": ""
+      "art": "cards/feeding-frenzy.jpg"
     },
     {
       "id": 268,
@@ -945,7 +945,7 @@ window.GAME_DATA = {
       "copies": 3,
       "cost": "3☼",
       "text": "Take one extra move this turn.",
-      "art": ""
+      "art": "cards/relentless.jpg"
     },
     {
       "id": 336,
@@ -956,7 +956,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "5☼",
       "text": "Take one extra grid-roll attack this turn.",
-      "art": ""
+      "art": "cards/overrun.jpg"
     },
     {
       "id": 337,
@@ -967,7 +967,7 @@ window.GAME_DATA = {
       "copies": 3,
       "cost": "2☼",
       "text": "Re-roll your next grid roll and keep whichever landing you prefer.",
-      "art": ""
+      "art": "cards/ambush.jpg"
     },
     {
       "id": 338,
@@ -978,7 +978,7 @@ window.GAME_DATA = {
       "copies": 3,
       "cost": "2☼",
       "text": "Place two barriers side by side (2 life each). They block movement and line of sight.",
-      "art": ""
+      "art": "cards/wall-of-bone.jpg"
     },
     {
       "id": 77,
@@ -1033,7 +1033,7 @@ window.GAME_DATA = {
       "copies": 3,
       "cost": "2☼",
       "text": "Every hero discards 1 card of their choice.",
-      "art": ""
+      "art": "cards/mind-fog.jpg"
     },
     {
       "id": 340,
@@ -1044,7 +1044,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "3☼",
       "text": "A hero of your choice discards 2 cards.",
-      "art": ""
+      "art": "cards/nightmare.jpg"
     },
     {
       "id": 341,
@@ -1055,7 +1055,7 @@ window.GAME_DATA = {
       "copies": 3,
       "cost": "1☼",
       "text": "A hero of your choice rolls 2 fewer defense dice on their next defense.",
-      "art": ""
+      "art": "cards/terrify.jpg"
     },
     {
       "id": 342,
@@ -1066,7 +1066,7 @@ window.GAME_DATA = {
       "copies": 3,
       "cost": "2☼",
       "text": "Relocate an objective to a random space on the board.",
-      "art": ""
+      "art": "cards/scatter.jpg"
     },
     {
       "id": 343,
@@ -1077,7 +1077,7 @@ window.GAME_DATA = {
       "copies": 1,
       "cost": "6☼",
       "text": "Choose a hero within the monster's sight: they take 3 wounds (no defense roll).",
-      "art": ""
+      "art": "cards/blood-price.jpg"
     },
     {
       "id": 344,
@@ -1088,7 +1088,7 @@ window.GAME_DATA = {
       "copies": 1,
       "cost": "6☼",
       "text": "Strike every hero the monster can see.",
-      "art": ""
+      "art": "cards/cataclysm.jpg"
     },
     {
       "deck": "White",
@@ -1103,7 +1103,8 @@ window.GAME_DATA = {
         "shield": 1,
         "scope": "defense",
         "duration": "once"
-      }
+      },
+      "art": "cards/parry.jpg"
     },
     {
       "deck": "White",
@@ -1118,7 +1119,8 @@ window.GAME_DATA = {
         "riposte": 1,
         "scope": "defense",
         "duration": "once"
-      }
+      },
+      "art": "cards/riposte.jpg"
     },
     {
       "deck": "White",
@@ -1133,7 +1135,8 @@ window.GAME_DATA = {
         "laststand": 1,
         "scope": "defense",
         "duration": "once"
-      }
+      },
+      "art": "cards/last-stand.jpg"
     },
     {
       "deck": "White",
@@ -1143,7 +1146,8 @@ window.GAME_DATA = {
       "name": "Bodyguard",
       "copies": 2,
       "cost": "0",
-      "text": "An ally next to you is Struck: take that fight instead."
+      "text": "An ally next to you is Struck: take that fight instead.",
+      "art": "cards/bodyguard.jpg"
     },
     {
       "deck": "White",
@@ -1153,7 +1157,8 @@ window.GAME_DATA = {
       "name": "Sidestep",
       "copies": 2,
       "cost": "0",
-      "text": "Right after a fight you were in: step up to 2 spaces away for free (like a Flee)."
+      "text": "Right after a fight you were in: step up to 2 spaces away for free (like a Flee).",
+      "art": "cards/sidestep.jpg"
     },
     {
       "deck": "White",
@@ -1168,7 +1173,8 @@ window.GAME_DATA = {
         "reroll": 1,
         "scope": "any",
         "duration": "once"
-      }
+      },
+      "art": "cards/lucky-charm.jpg"
     },
     {
       "deck": "White",
@@ -1183,7 +1189,8 @@ window.GAME_DATA = {
         "attackDice": 3,
         "scope": "attack",
         "duration": "once"
-      }
+      },
+      "art": "cards/flank.jpg"
     },
     {
       "deck": "White",
@@ -1198,7 +1205,8 @@ window.GAME_DATA = {
         "pierce": 2,
         "scope": "attack",
         "duration": "once"
-      }
+      },
+      "art": "cards/sunder.jpg"
     },
     {
       "deck": "White",
@@ -1213,7 +1221,8 @@ window.GAME_DATA = {
         "shove": 2,
         "scope": "attack",
         "duration": "once"
-      }
+      },
+      "art": "cards/shield-bash.jpg"
     },
     {
       "deck": "White",
@@ -1223,7 +1232,8 @@ window.GAME_DATA = {
       "name": "Cleave",
       "copies": 2,
       "cost": "1☼",
-      "text": "Your next attack: if it destroys a minion or barrier, attack another enemy next to you for free."
+      "text": "Your next attack: if it destroys a minion or barrier, attack another enemy next to you for free.",
+      "art": "cards/cleave.jpg"
     },
     {
       "deck": "White",
@@ -1233,7 +1243,8 @@ window.GAME_DATA = {
       "name": "War Cry",
       "copies": 2,
       "cost": "2☼",
-      "text": "Every ally within 2 spaces gets +1 attack die on their next attack this turn."
+      "text": "Every ally within 2 spaces gets +1 attack die on their next attack this turn.",
+      "art": "cards/war-cry.jpg"
     },
     {
       "deck": "Black",
@@ -1243,7 +1254,8 @@ window.GAME_DATA = {
       "name": "Spite",
       "copies": 2,
       "cost": "0",
-      "text": "When a hero destroys one of your minions or barriers, that hero takes 1 wound."
+      "text": "When a hero destroys one of your minions or barriers, that hero takes 1 wound.",
+      "art": "cards/spite.jpg"
     },
     {
       "deck": "Black",
@@ -1258,7 +1270,8 @@ window.GAME_DATA = {
         "counterAny": 1,
         "scope": "defense",
         "duration": "once"
-      }
+      },
+      "art": "cards/retaliate.jpg"
     },
     {
       "deck": "Black",
@@ -1268,7 +1281,8 @@ window.GAME_DATA = {
       "name": "Snare",
       "copies": 2,
       "cost": "0",
-      "text": "When a hero steps next to an objective, that hero's movement ends."
+      "text": "When a hero steps next to an objective, that hero's movement ends.",
+      "art": "cards/snare.jpg"
     },
     {
       "deck": "Black",
@@ -1279,7 +1293,8 @@ window.GAME_DATA = {
       "monster": "maraurnzol",
       "copies": 2,
       "cost": "3☼",
-      "text": "2 extra grid rolls this turn, fully random. They strike with ⚔3 and no blast."
+      "text": "2 extra grid rolls this turn, fully random. They strike with ⚔3 and no blast.",
+      "art": "cards/meteor-shower.jpg"
     },
     {
       "deck": "Black",
@@ -1290,7 +1305,8 @@ window.GAME_DATA = {
       "monster": "maraurnzol",
       "copies": 2,
       "cost": "0",
-      "text": "Maraurn'Zol's next blast: +1 radius."
+      "text": "Maraurn'Zol's next blast: +1 radius.",
+      "art": "cards/flare.jpg"
     },
     {
       "deck": "Black",
@@ -1301,7 +1317,8 @@ window.GAME_DATA = {
       "monster": "maraurnzol",
       "copies": 2,
       "cost": "1☼",
-      "text": "Your next grid roll: every hero within 1 square of the landing takes 1 wound."
+      "text": "Your next grid roll: every hero within 1 square of the landing takes 1 wound.",
+      "art": "cards/scorched-earth.jpg"
     },
     {
       "deck": "Black",
@@ -1312,7 +1329,8 @@ window.GAME_DATA = {
       "monster": "thefog",
       "copies": 2,
       "cost": "1☼",
-      "text": "This turn, heroes inside the cloud can't Flee."
+      "text": "This turn, heroes inside the cloud can't Flee.",
+      "art": "cards/choking-mist.jpg"
     },
     {
       "deck": "Black",
@@ -1323,7 +1341,8 @@ window.GAME_DATA = {
       "monster": "thefog",
       "copies": 2,
       "cost": "0",
-      "text": "The Fog creeps up to 2 spaces (no strike)."
+      "text": "The Fog creeps up to 2 spaces (no strike).",
+      "art": "cards/seep.jpg"
     },
     {
       "deck": "Black",
@@ -1334,7 +1353,8 @@ window.GAME_DATA = {
       "monster": "thefog",
       "copies": 2,
       "cost": "2☼",
-      "text": "This turn, every hero inside the cloud rolls 2 fewer defense dice."
+      "text": "This turn, every hero inside the cloud rolls 2 fewer defense dice.",
+      "art": "cards/smother.jpg"
     },
     {
       "deck": "Black",
@@ -1350,7 +1370,8 @@ window.GAME_DATA = {
         "attackDice": 1,
         "scope": "attack",
         "duration": "turn"
-      }
+      },
+      "art": "cards/pounce.jpg"
     },
     {
       "deck": "Black",
@@ -1361,7 +1382,8 @@ window.GAME_DATA = {
       "monster": "ghathag",
       "copies": 2,
       "cost": "0",
-      "text": "Ghathag's next blink: choose both the row and the column, next to a wounded hero."
+      "text": "Ghathag's next blink: choose both the row and the column, next to a wounded hero.",
+      "art": "cards/blood-trail.jpg"
     },
     {
       "deck": "Black",
@@ -1377,7 +1399,8 @@ window.GAME_DATA = {
         "skull": 2,
         "scope": "attack",
         "duration": "once"
-      }
+      },
+      "art": "cards/maul.jpg"
     },
     {
       "deck": "Black",
@@ -1388,7 +1411,8 @@ window.GAME_DATA = {
       "monster": "oblex",
       "copies": 2,
       "cost": "2☼",
-      "text": "Summon 2 minions next to Oblex, each at full 4 health."
+      "text": "Summon 2 minions next to Oblex, each at full 4 health.",
+      "art": "cards/spawn-pool.jpg"
     },
     {
       "deck": "Black",
@@ -1399,7 +1423,8 @@ window.GAME_DATA = {
       "monster": "oblex",
       "copies": 2,
       "cost": "0",
-      "text": "One of your minions is destroyed: put it back next to Oblex with 1 life."
+      "text": "One of your minions is destroyed: put it back next to Oblex with 1 life.",
+      "art": "cards/absorb.jpg"
     },
     {
       "deck": "Black",
@@ -1410,7 +1435,8 @@ window.GAME_DATA = {
       "monster": "oblex",
       "copies": 2,
       "cost": "1☼",
-      "text": "This turn every minion moves 2 extra spaces and strikes with +1 attack die."
+      "text": "This turn every minion moves 2 extra spaces and strikes with +1 attack die.",
+      "art": "cards/hive-mind.jpg"
     },
     {
       "deck": "Black",
@@ -1421,7 +1447,8 @@ window.GAME_DATA = {
       "monster": "wyhtthetrickster",
       "copies": 2,
       "cost": "0",
-      "text": "A hero starts working an objective: move it up to 2 spaces. It keeps its value."
+      "text": "A hero starts working an objective: move it up to 2 spaces. It keeps its value.",
+      "art": "cards/misdirection.jpg"
     },
     {
       "deck": "Black",
@@ -1437,7 +1464,8 @@ window.GAME_DATA = {
         "dodge": 1,
         "scope": "defense",
         "duration": "once"
-      }
+      },
+      "art": "cards/mirror-image.jpg"
     },
     {
       "deck": "Black",
@@ -1448,7 +1476,8 @@ window.GAME_DATA = {
       "monster": "wyhtthetrickster",
       "copies": 2,
       "cost": "1☼",
-      "text": "A hero in Wyht's sight discards 1 card at random, and Wyht draws 1."
+      "text": "A hero in Wyht's sight discards 1 card at random, and Wyht draws 1.",
+      "art": "cards/pickpocket.jpg"
     }
   ],
   "colors": {

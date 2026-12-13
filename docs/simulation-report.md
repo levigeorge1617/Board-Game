@@ -265,7 +265,34 @@ The bot heroes rarely attack the monster, so Flank, Sunder and Shield Bash
 are underused here. Real players will use them more, which slightly favours
 the heroes.
 
-## 8. Still open
+## 8. Colour quirks and the Hunter's wolf
+
+Each colour now shares one quirk between its two heroes (`data/colors.json`):
+
+| Colour | Quirk | Effect |
+|---|---|---|
+| Red | Unyielding | Always hit back when Struck, even from outside your reach (not through walls) |
+| Yellow | Nimble | +1 Flee step when Struck |
+| Blue | Spellbook | Hand of 7 cards (others 5) |
+| Green | Agile | Moves diagonally |
+| Purple | Lifebinder | Each ☼ spent on a gravestone counts double |
+
+The Hunter's pet is now a wolf summoned for 2☼ (⚔2 🛡1 ❤3, alpha ⚔3 ❤5 at 5◆).
+It moves 4 free each turn and attacks for 1☼.
+
+300 games per monster, with the quirks and the wolf modelled:
+
+| Monster | Monster wins |
+|---|---|
+| Ghathag | 51% |
+| Maraurn'Zol | 45% |
+| The Fog | 45% |
+| Oblex | 42% |
+| Wyht | 39% |
+
+All five monsters are within about 6 points of 45%, so I made no further changes. If playtests agree, the levers to watch are Ghathag (slightly strong) and Wyht (slightly weak).
+
+## 9. Still open
 
 - The bots play fixed scripts, so treat these as a direction, not final odds.
   Real players will coordinate better than the hero bots, and the monster
