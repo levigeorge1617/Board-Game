@@ -1,0 +1,7 @@
+{
+  "RED":    { "quirk": "Unyielding", "text": "Always hit back when Struck, even from beyond your reach (not through walls).", "counterAny": true },
+  "YELLOW": { "quirk": "Nimble",     "text": "+1 Flee step whenever you are Struck.", "nimble": true },
+  "BLUE":   { "quirk": "Spellbook",  "text": "Hold up to 7 cards. Once per turn: discard a card to draw one.", "handLimit": 7 },
+  "GREEN":  { "quirk": "Agile",      "text": "Move diagonally.", "diagonal": true },
+  "PURPLE": { "quirk": "Lifebinder", "text": "Each ☼ you spend on a gravestone counts double.", "reviveMult": 2 }
+}

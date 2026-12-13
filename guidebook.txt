@@ -175,6 +175,15 @@ In the app: right-click (or touch-and-hold) a piece to light up its reach (red �
 
  
 
+Hero colours:
+
+Each colour's two heroes share one quirk:
+- RED (Paladin, Barbarian) — Unyielding: always hit back when Struck, even from beyond your reach (not through walls).
+- YELLOW (Hunter, Scout) — Nimble: +1 Flee step whenever you are Struck.
+- BLUE (Wizard, Enchantress) — Spellbook: hold up to 7 cards. Once per turn: discard a card to draw one.
+- GREEN (Thief, Ranger) — Agile: move diagonally.
+- PURPLE (Druid, Cleric) — Lifebinder: each ☼ you spend on a gravestone counts double.
+
 Heroes Dying: 
 
 When a hero dies, they roll their action dice☼(not their bonus dice). That is how many actions☼ must be spent by an ally to revive them. 
@@ -205,9 +214,12 @@ Minions should be moved BEFORE the monster's movement.
 
 
 
-Pets (Hunter):
+The Hunter's wolf:
 
-The Hunter may summon a pet — a hero-side piece (Attack 1 / Defense 1 / 3 life). A pet fights the monster's side (its minions, barriers and clones) and can be attacked by them. It acts when the Hunter spends 2☼ — moving up to 5 spaces or attacking — and flies over obstacles (but not walls). A pet is destroyed if it ever fights the MONSTER itself — keep it on minions. The monster's minion buffs (Oblex) never apply to a pet.
+2☼: summon the wolf next to the Hunter (⚔2 🛡1 ❤3). Only one wolf at a time.
+Each heroes' turn the wolf moves up to 4 spaces for free. 1☼ (the Hunter's): the wolf attacks.
+The wolf is a hero-side piece: it counts as an ally (Flank, Bodyguard, Paladin), and the monster's side can attack it. At 0 life it leaves the board until summoned again.
+5◆: the wolf becomes an alpha (⚔3 ❤5).
 
 
 
@@ -246,7 +258,7 @@ Escaping (Flee):
 Whenever a hero is attacked, its Defense roll does double duty: shields block hits, and every shield LEFT OVER is a step away.
 
 - Count your shields beyond what you needed to block the attacker's skulls. Each spare shield = move 1 space, right now, before anything else happens.
-- The Scout and Thief are nimble: they always get 1 extra step.
+- YELLOW heroes (Hunter, Scout) are nimble: they always get 1 extra step.
 - Flee steps are free (no Movement֍, and no action to go through a door), follow normal movement (walls block, doors are open, pieces block), and can be shorter than allowed. With nowhere free to step, you stay put.
 - Fleeing never costs life: you can't trade wounds for extra steps.
 
@@ -309,7 +321,7 @@ Effects that last "until your next turn" or until your "next defense" (Iron Skin
 
 Hand size: 
 
-Each hero is limited to 5 cards; the monster is limited to 10. The one exception is the Wizard, whose spellbook holds 7. The hand limit is the main thing that keeps cards in check: a small hand is meant to be spent. 
+Each hero is limited to 5 cards; the monster is limited to 10. BLUE heroes (Wizard, Enchantress) hold 7. The hand limit is the main thing that keeps cards in check: a small hand is meant to be spent. 
 
 If you draw a card and go over your limit, choose a card to discard to get back down to it. A small hand is meant to be spent: play cards, don't hoard them. 
 

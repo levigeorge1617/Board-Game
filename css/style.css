@@ -121,6 +121,16 @@ textarea.dz-input { resize: vertical; line-height: 1.5; }
 .gi-action { color: #f2b032; }
 .gi-move   { color: #46c6a6; }
 .gi-obj    { color: #37c0dd; }
+.gi.gi-p { width: 1.2em; height: 1.2em; vertical-align: -0.24em; }
+/* game icons (js/icons.js): one colour per meaning */
+.gi-attack { color: #ff6b4f; } .gi-defense { color: #6ea8ff; } .gi-skull { color: #eadfc6; } .gi-life { color: #ff4d5e; }
+.gi-roll { color: #f3ecdc; } .gi-grid { color: #f2b032; } .gi-lock { color: #9aa3ab; } .gi-wall { color: #c4774e; }
+.gi-barrier { color: #b58650; } .gi-pet { color: #e6a83c; } .gi-monster, .gi-minion { color: #ff4a3d; } .gi-sight { color: #7fe0d6; }
+.gi-log { color: #e8d3a0; } .gi-action { color: #f2b032; } .gi-move, .gi-speed { color: #46c6a6; } .gi-flee { color: #ffd166; }
+.gi-anytime { color: #6fd0ff; } .gi-claw { color: #ff5a4a; } .gi-balance { color: #e7c45a; } .gi-draw { color: #c9a8ff; }
+.gi-online { color: #6fd0ff; } .gi-link { color: #c0c8d0; } .gi-warn { color: #ffb020; } .gi-gear { color: #c8b07a; }
+.gi-board { color: #8fd0c8; } .gi-cards { color: #e8d3a0; } .gi-bucket { color: #6fb6ff; } .gi-clone { color: #ff8a8a; }
+.gi-play { color: #ffd166; } .gi-grave { color: #b9c0c6; }
 .dz-pc-cost .gi { vertical-align: -0.18em; }
 
 .dz-legend { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 2px; }
@@ -297,6 +307,9 @@ textarea.dz-input { resize: vertical; line-height: 1.5; }
 .ph-cf-top { display: flex; align-items: center; gap: 6px; }
 .ph-cf-cost { background: #e0a800; color: #000; font-weight: bold; border-radius: 10px; padding: 0 7px; font-size: 11px; }
 .ph-cf-name { font-weight: bold; font-size: 12px; color: #fff; }
+.ph-quirk { background: color-mix(in srgb, var(--c, #888) 22%, #15181b); border-left: 3px solid var(--c, #888); border-radius: 6px; padding: 6px 9px; margin-bottom: 8px; font-size: 12px; color: #dfe4e8; line-height: 1.4; }
+.ph-quirk b { color: #fff; margin-right: 4px; text-transform: uppercase; letter-spacing: .4px; font-size: 11px; }
+.ph-pet-note { font-size: 12px; color: #e9d9a8; background: #2a2412; border-radius: 6px; padding: 6px 9px; margin-bottom: 6px; }
 .ph-cf-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .ph-cf-when, .ph-cf-sig { font-size: 9px; font-weight: bold; letter-spacing: .3px; border-radius: 8px; padding: 0 6px; line-height: 15px; text-transform: uppercase; }
 .ph-cf-when.any { background: #1f5f8b; color: #e6f4ff; }
@@ -814,3 +827,6 @@ body[data-mode="play"] .palette-item { flex-direction: column; gap: 2px; padding
     .ph-team { gap: 3px; }
     .ph-vbtn { width: 36px; height: 36px; font-size: 16px; }
 }
+
+/* the monster's portrait in its find/off-screen buttons */
+.ph-mon-face { width: 100%; height: 100%; max-width: 30px; max-height: 30px; border-radius: 50%; object-fit: cover; object-position: center 20%; display: block; }

@@ -16,7 +16,7 @@ def load(name):
         return json.load(f)
 
 
-data = {"heroes": load("heroes.json"), "monsters": load("monsters.json"), "cards": load("cards.json")}
+data = {"heroes": load("heroes.json"), "monsters": load("monsters.json"), "cards": load("cards.json"), "colors": load("colors.json")}
 
 with open(os.path.join(ROOT, "js", "gamedata.js"), "w") as f:
     f.write("// AUTO-GENERATED from data/*.json by tools/embed.py — do not hand-edit.\n")

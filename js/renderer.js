@@ -1,3 +1,5 @@
+const PET_ART = 'players/wolf.jpg';   // the Hunter's wolf token
+
 class Renderer {
     constructor(canvas, boardState) {
         this.canvas = canvas;
@@ -6,6 +8,15 @@ class Renderer {
         this.panX = 50; this.panY = 50; this.zoom = 1.0;
         this.minZoom = 0.1; this.maxZoom = 3.0;
         this.imgCache = {};
+    }
+
+    // Draw a painted icon (js/icons.js) centred at cx,cy, `w` wide. False until it has loaded.
+    drawIcon(ctx, key, cx, cy, w, color) {
+        const img = window.GameIcons && window.GameIcons.image(key, color);
+        if (!img) return false;
+        if (!img.complete || !img.naturalWidth) { if (!img._hooked) { img._hooked = true; img.addEventListener('load', () => this.draw()); } return false; }
+        ctx.drawImage(img, cx - w / 2, cy - w / 2, w, w);
+        return true;
     }
 
     getImg(src) {
@@ -350,9 +361,11 @@ class Renderer {
                 ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
                 ctx.fillStyle = '#3a3f43'; ctx.fill();
                 ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.stroke();
-                ctx.fillStyle = '#cfd6db'; ctx.font = `bold ${size * 0.5}px sans-serif`;
-                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText('☠', cx, cy - size * 0.05);
+                if (!this.drawIcon(ctx, 'grave', cx, cy - size * 0.02, r * 1.25, '#cfd6db')) {
+                    ctx.fillStyle = '#cfd6db'; ctx.font = `bold ${size * 0.5}px sans-serif`;
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText('☠', cx, cy - size * 0.05);
+                }
                 this.badge(ctx, cx + r * 0.7, cy + r * 0.7, size, seat.grave ? seat.grave.count : 0, '#111', '#e0a800');
             } else {
                 const ch = gs.character(seat);
@@ -423,17 +436,24 @@ class Renderer {
                 ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
                 ctx.fillStyle = '#ffd7d7'; ctx.font = `${size * 0.18}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
                 ctx.fillText('clone', cx, cy + r + 1);
-            } else if (m.pet) {   // a hero-side pet: gold, paw glyph, name below
-                ctx.lineWidth = 2.5; ctx.strokeStyle = '#7a5c10'; ctx.stroke();
-                ctx.fillStyle = '#3a2e08'; ctx.font = `${size * 0.32}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText('🐾', cx, cy);
+            } else if (m.pet) {   // the Hunter's wolf: portrait token, gold ring, name below
+                const wolf = this.getImg(PET_ART);
+                if (wolf && wolf.complete && wolf.naturalWidth) {
+                    ctx.save(); ctx.clip();
+                    const sc = Math.max((r * 2) / wolf.naturalWidth, (r * 2) / wolf.naturalHeight);
+                    ctx.drawImage(wolf, cx - wolf.naturalWidth * sc / 2, cy - wolf.naturalHeight * sc / 2, wolf.naturalWidth * sc, wolf.naturalHeight * sc);
+                    ctx.restore();
+                } else this.drawIcon(ctx, 'pet', cx, cy, r * 1.25, '#3a2e08');
+                ctx.lineWidth = 2.5; ctx.strokeStyle = '#d9a520'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
                 this.badge(ctx, cx + r * 0.7, cy + r * 0.7, size, m.hp, '#111', '#d9a520', '#fff');
                 ctx.fillStyle = '#e8ecef'; ctx.font = `${size * 0.18}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
                 ctx.shadowColor = '#000'; ctx.shadowBlur = 3; ctx.fillText(m.label || 'Pet', cx, cy + r + 1);
             } else {
                 ctx.lineWidth = 2.5; ctx.strokeStyle = '#3a0d0d'; ctx.stroke();
-                ctx.fillStyle = '#f2e6e6'; ctx.font = `${size * 0.34}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText('☠', cx, cy - size * 0.02);
+                if (!this.drawIcon(ctx, 'minion', cx, cy - size * 0.01, r * 1.3, '#f2e6e6')) {
+                    ctx.fillStyle = '#f2e6e6'; ctx.font = `${size * 0.34}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText('☠', cx, cy - size * 0.02);
+                }
                 this.badge(ctx, cx + r * 0.7, cy + r * 0.7, size, m.hp, '#111', '#9b2d2d', '#fff');
             }
             ctx.restore();

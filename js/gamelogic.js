@@ -214,11 +214,14 @@
     const cardOf = (data, cid) => (data.cards || []).find(c => c.id === cid);
     // Hand limit: heroes hold 5 (a hero sheet may raise it — the Wizard's spellbook
     // holds 7); the monster holds 10.
+    // COLOR QUIRKS (data/colors.json): both heroes of a colour share one quirk —
+    // RED hits back at any range, YELLOW flees 1 farther, BLUE holds 7 cards,
+    // GREEN moves diagonally, PURPLE revives at double speed.
+    const quirkOf = (data, ent) => (ent && ent.kind === 'hero' && data && data.colors && data.colors[ent.color]) || {};
     const handLimitOf = (seat, data) => {
         if (!seat) return HAND_LIMIT;
         if (seat.kind === 'monster') return MONSTER_HAND_LIMIT;
-        const c = data && charOf(data, seat);
-        return (c && c.handLimit) || HAND_LIMIT;
+        return quirkOf(data, seat).handLimit || HAND_LIMIT;
     };
     // SIGNATURE CARDS: Black cards tagged `monster: <id>` belong only in that
     // monster's deck. Swap them when the monster changes.
@@ -468,7 +471,8 @@
             case 'KILL': { const ent = combatantOf(s, a.seatId); if (ent && ent.kind !== 'monster' && !ent.dead) { ent.hp = 0; die(s, ent, data); } break; }
             case 'REVIVE_TICK': {
                 const seat = seatOf(s, a.seatId); if (!seat || !seat.dead || !seat.grave) break;
-                seat.grave.count = Math.max(0, seat.grave.count - (a.amount || 1));
+                const mult = quirkOf(data, seatOf(s, a.byId)).reviveMult || 1;   // PURPLE: each ☼ counts double
+                seat.grave.count = Math.max(0, seat.grave.count - (a.amount || 1) * mult);
                 if (seat.grave.count <= 0) { seat.dead = false; seat.grave = null; seat.hp = Math.min(4, seat.maxHp || 4); logEvent(s, seat.id, 'was revived (life 4)'); }
                 else logEvent(s, seat.id, `revive progress (${seat.grave.count} to go)`);
                 break;
@@ -580,7 +584,7 @@
                 // monster) strikes safely.
                 // ...and nobody hits back through a wall.
                 const walled = wallBetween(s.board, atk.x, atk.y, def.x, def.y);
-                const anyRange = defMods.some(m => m.counterAny);
+                const anyRange = defMods.some(m => m.counterAny) || !!quirkOf(data, def).counterAny;
                 const canCounter = (dist <= dc.reach || anyRange) && !walled;
                 let woundsToAtk = canCounter ? Math.max(0, defSkulls - atkShields) : 0;
                 if (!canCounter && defSkulls > atkShields) ctxDef.push(walled ? 'wall in the way — no counter' : 'out of reach — no counter');
@@ -612,7 +616,7 @@
                 let flee = null;
                 if (def.kind === 'hero' && !def.dead) {
                     const spare = Math.max(0, defShields - atkSkulls);
-                    const nimble = (rd.fleeMod || 0) < 0 ? 1 : 0;
+                    const nimble = ((rd.fleeMod || 0) < 0 || quirkOf(data, def).nimble) ? 1 : 0;
                     flee = { spare, nimble, steps: spare + nimble };
                 }
 
@@ -687,5 +691,5 @@
 
     g.GameLogic = { empty, newGame, apply, wallBetween, redactFor, seatOf, charOf, cardOf, shuffle,
         effectiveReach, effectiveSight, effectiveBlast, charSheetOf, oblexMinionBonus, scoreOf, monsterCharOf, ladderValue,
-        canDiagonal, stepDistance, combatStats, FORM_COMBAT, HAND_LIMIT, MONSTER_HAND_LIMIT, handLimitOf, swapSignatureCards, MONSTER_WINS_AT };
+        canDiagonal, stepDistance, combatStats, FORM_COMBAT, HAND_LIMIT, MONSTER_HAND_LIMIT, handLimitOf, quirkOf, swapSignatureCards, MONSTER_WINS_AT };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

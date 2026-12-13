@@ -20,6 +20,8 @@ const ROOT = path.join(__dirname, '..');
 const HEROES = JSON.parse(fs.readFileSync(ROOT + '/data/heroes.json', 'utf8'));
 const MONSTERS = JSON.parse(fs.readFileSync(ROOT + '/data/monsters.json', 'utf8'));
 const CARDS = JSON.parse(fs.readFileSync(ROOT + '/data/cards.json', 'utf8'));
+const COLORS = JSON.parse(fs.readFileSync(ROOT + '/data/colors.json', 'utf8'));   // per-colour hero quirks
+const quirk = h => (h && COLORS[h.color]) || {};
 function buildDeck(name, monId) { const p = []; CARDS.filter(c => c.deck === name && (!c.monster || c.monster === monId)).forEach(c => { for (let i = 0; i < (c.copies || 1); i++) p.push(c.name); }); return p; }
 vm.runInThisContext(fs.readFileSync(ROOT + '/js/prefabs.js', 'utf8') + ';globalThis.__PB = PREFAB_BUILDINGS;');
 const PREFABS = globalThis.__PB;
@@ -247,7 +249,7 @@ function heroDraw(g, h, n) {
         if (c === 'Corrupted Potion') { g.W.discard.push(c); monsterDraw(g, 1); continue; }
         if (c === 'empty') { g.W.discard.push(c); continue; }
         h.hand.push(c);
-        while (h.hand.length > Math.max(g.rule.handLimit || 5, h.ch.handLimit || 0)) { g.W.discard.push(h.hand.shift()); g.S.handDiscards++; }
+        while (h.hand.length > Math.max(g.rule.handLimit || 5, quirk(h).handLimit || 0)) { g.W.discard.push(h.hand.shift()); g.S.handDiscards++; }
     }
 }
 function monsterDraw(g, n) { for (let i = 0; i < n; i++) { const c = drawFrom(g.Bk); if (c) g.mhand.push(c); } while (g.mhand.length > 10) g.Bk.discard.push(g.mhand.shift()); }
@@ -334,7 +336,7 @@ function heroTurn(g, h, plan) {
         const gr = dead.sort((a, b) => a.grave - b.grave)[0];
         const r = walkTo(adjCells(gr).filter(([x, y]) => !losBlocked(g.B, x, y, gr.x, gr.y, new Set())), Mv + Math.max(0, A - 1));
         if (r.reached && A > 0) {
-            const use = Math.min(A, gr.grave); gr.grave -= use; A -= use; g.S.reviveActions += use;
+            const mult = quirk(h).reviveMult || 1, use = Math.min(A, Math.ceil(gr.grave / mult)); gr.grave -= use * mult; A -= use; g.S.reviveActions += use;
             if (gr.grave <= 0) { gr.dead = false; gr.hp = Math.min(4, gr.max); gr.revivedThisRound = true; g.S.revives++; }
         }
     }
@@ -376,6 +378,23 @@ function heroTurn(g, h, plan) {
             g.objs = g.objs.filter(x => x !== o); g.L++; g.S.collected++;
             onObjective(g);
             if (g.L >= g.goal) { g.over = g.over || 'heroes'; return; }
+        }
+    }
+    // Hunter's wolf: 2☼ summon; moves 4 free toward the nearest minion/barrier; 1☼ to attack
+    if (ch.id === 'hunter' && !h.revivedThisRound) {
+        if (!h.wolf && A >= 3 && (g.minions.length || g.barriers.length)) { A -= 2; const [x, y] = freeNear(g, h); h.wolf = { x, y, hp: g.L >= 5 ? 5 : 3, atk: g.L >= 5 ? 3 : 2 }; g.S.wolves++; }
+        const w = h.wolf;
+        if (w) {
+            const foes = g.minions.concat(g.barriers).sort((a, b) => cheb(w, a) - cheb(w, b));
+            const f = foes[0];
+            if (f) {
+                for (let st = 0; st < 4 && cheb(w, f) > 1; st++) { const nx = w.x + Math.sign(f.x - w.x), ny = w.y + Math.sign(f.y - w.y); if (occupied(g, nx, ny)) break; w.x = nx; w.y = ny; }
+                if (cheb(w, f) <= 1 && A >= 1 && !wallBlocks(g.B, w, f)) {
+                    A -= 1; const r = fight(w.atk, 0, 0, f.def || 0, 0);
+                    if (r.toAtk > 0) { w.hp -= r.toAtk; if (w.hp <= 0) h.wolf = null; }
+                    f.hp -= r.toDef; if (f.hp <= 0) { if (f.barrier) g.barriers = g.barriers.filter(b => b !== f); else g.minions = g.minions.filter(m => m !== f); g.S.minionsKilled++; g.S.wolfKills++; }
+                }
+            }
         }
     }
     // 3) leftover actions: hit a minion/barrier in reach, else shove the monster away
@@ -506,11 +525,11 @@ function monsterStrike(g, P, h, atkN, how, rule) {
     h.hp -= r.toDef; g.S.wounds += r.toDef;
     if (g.fought.has(h)) g.S.followUpWounds += r.toDef; else g.fought.add(h);
     const walled = wallBlocks(g.B, h, P);
-    if (r.toAtk > 0 && cheb(h, P) <= (ch.combat.reach || 1) && !walled) { g.S.monsterPushedByCounter += push(g, P, h, r.toAtk); }
+    if (r.toAtk > 0 && (cheb(h, P) <= (ch.combat.reach || 1) || quirk(h).counterAny) && !walled) { g.S.monsterPushedByCounter += push(g, P, h, r.toAtk); }
     if (riposte && r.toDef === 0 && !walled) { g.S.ripostePushes += push(g, P, h, 1); }
     if (h.hp <= 0) { lastStandOr(g, h, how); if (h.dead) return; }
     // FLEE
-    const nimble = (ch.combat.fleeMod || 0) < 0 ? 1 : 0;
+    const nimble = ((ch.combat.fleeMod || 0) < 0 || quirk(h).nimble) ? 1 : 0;
     let steps = r.spare + nimble;
     if (how === 'cloud' && g.tb.noFlee) steps = 0;   // Choking Mist (Fog)
     else if (steps < 2 && cheb(h, P) <= 2 && free('Sidestep')) steps += 2;
@@ -736,7 +755,7 @@ function play(monId, rule, opt) {
     g.S = { deaths: 0, revives: 0, reviveActions: 0, collected: 0, strikes: 0, wounds: 0, heroAttacks: 0, pushes: 0, counterWounds: 0, minionsKilled: 0,
         gridRolls: 0, followUpWounds: 0, handDiscards: 0, heroCards: 0, monCards: 0, paralyzedTurns: 0, braceWasted: 0, cardRevives: 0, fleeChances: 0, fleeWithSteps: 0, fleeSteps: 0, paidFleeLife: 0, paidFleeUses: 0, heroActions: 0, heroTurns: 0, objActions: 0,
         maxMinions: 0, maxBarriers: 0, barriersToMinions: 0, sevenFired: 0, sevenWins: 0, relocations: 0, heals: 0, monsterPushedByCounter: 0, bigLeftover: 0, maxDownAtOnce: 0,
-        bodyguards: 0, lastStands: 0, ripostePushes: 0, counterSpells: 0, mirrorMisses: 0, misdirections: 0 };
+        wolves: 0, wolfKills: 0, bodyguards: 0, lastStands: 0, ripostePushes: 0, counterSpells: 0, mirrorMisses: 0, misdirections: 0 };
     for (g.turn = 1; g.turn <= (opt.maxTurns || 30) && !g.over; g.turn++) {
         // heroes' turn: the closest hero to a grave revives; others chase objectives (nearest-first order)
         const dead = g.heroes.filter(h => h.dead);
@@ -780,7 +799,7 @@ if (require.main === module) {
         console.log(`follow-up wounds (after a hero's first fight in the same monster turn): ${per('followUpWounds')} of ${per('wounds')}`);
         console.log(`flee: chances ${per('fleeChances')} withSteps ${per('fleeWithSteps')} squares ${per('fleeSteps')} paidLife ${per('paidFleeLife')} paidUses ${per('paidFleeUses')}`);
         console.log(`cards: hero ${per('heroCards')} monster ${per('monCards')} paralyzed ${per('paralyzedTurns')} cardRevives ${per('cardRevives')} handDiscards ${per('handDiscards')}`);
-        console.log(`  reactions: bodyguard ${per('bodyguards')} lastStand ${per('lastStands')} ripostePush ${per('ripostePushes')} counterSpell ${per('counterSpells')} mirrorMiss ${per('mirrorMisses')} misdirect ${per('misdirections')}`);
+        console.log(`  reactions: wolves ${per('wolves')} wolfKills ${per('wolfKills')} bodyguard ${per('bodyguards')} lastStand ${per('lastStands')} ripostePush ${per('ripostePushes')} counterSpell ${per('counterSpells')} mirrorMiss ${per('mirrorMisses')} misdirect ${per('misdirections')}`);
         console.log(`  hero cards: ${Object.keys(agg).filter(k => k.startsWith('hc_')).map(k => k.slice(3) + ' ' + per(k)).join(', ')}`);
         console.log(`  monster cards: ${Object.keys(agg).filter(k => k.startsWith('mc_')).map(k => k.slice(3) + ' ' + per(k)).join(', ')}`);
         console.log(`hero actions/turn ${(agg.heroActions / agg.heroTurns).toFixed(2)}  attacks/turn ${(agg.heroAttacks / agg.heroTurns).toFixed(2)}  minions peak ${agg.maxMinions_peak || 0} barriers peak ${agg.maxBarriers_peak || 0}  7◇ fired ${per('sevenFired')} 7◇ wins ${agg.sevenWins}`);
