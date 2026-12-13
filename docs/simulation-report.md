@@ -290,6 +290,9 @@ It flies 5 spaces free each turn over obstacles and pieces (not walls), and atta
 | Oblex | 42% |
 | Wyht | 39% |
 
+A re-run after the pet became a flying hawk gave Ghathag 53%, The Fog 45%, Oblex 43%, Maraurn'Zol 39% and Wyht 39%.
+The bots summon the hawk in only about 1 game in 20, so the differences between the two runs are mostly run-to-run noise (about ±3 points at 300 games).
+
 All five monsters are within about 6 points of 45%, so I made no further changes. If playtests agree, the levers to watch are Ghathag (slightly strong) and Wyht (slightly weak).
 
 ## 9. Still open
