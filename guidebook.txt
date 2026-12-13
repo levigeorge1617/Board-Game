@@ -149,7 +149,7 @@ Grid-roll attacks reach as far as the monster's SIGHT; move attacks reach as far
 Where the monster lands:
 - On a HERO or PET: that piece dies and leaves a gravestone. The monster takes the nearest free space (its choice if tied).
 - On anything else (a minion, objective, barrier or gravestone): nothing happens to that piece; the monster takes the nearest free space.
-- INSIDE A BUILDING: that counts as entering it, so every hero inside may immediately step 1 space away (2 for the Scout or Thief). A monster that can't enter buildings (Ghathag) takes the nearest free space outside instead.
+- INSIDE A BUILDING: that counts as entering it, so every hero inside may immediately step 1 space away (2 for YELLOW heroes, who are nimble). A monster that can't enter buildings (Ghathag) takes the nearest free space outside instead.
 
 Ghathag and The Fog can't pass through doors (they can't enter buildings), and no pushed monster ever goes through a door.
 
@@ -241,7 +241,7 @@ How one fight resolves — one roll each, never repeated:
 1. Play any cards or effects first; they add dice, skulls or shields.
 2. Roll together: the attacker rolls its Attack dice, the defender rolls its Defense dice. Add flat skulls/shields (for example the Paladin's +1🛡).
 3. The attacker's skulls minus the defender's shields = hits on the defender.
-4. The defender hits back ONLY if the attacker is within the defender's REACH and there's no wall between them: the defender's skulls minus the attacker's shields = hits on the attacker. Out-reach your target and you are safe. (A hero struck by The Fog's cloud through a wall can't hit back.)
+4. The defender hits back ONLY if the attacker is within the defender's REACH and there's no wall between them: the defender's skulls minus the attacker's shields = hits on the attacker. Out-reach your target and you are safe, except from RED heroes, who always hit back (see Hero colours). (A hero struck by The Fog's cloud through a wall can't hit back.)
 5. Each hit: a hero, minion, pet or barrier loses 1 life. A MONSTER or clone can't be hurt — it is PUSHED 1 space per hit, straight away from the attacker. A push stops early at a wall, a door, the board edge or any piece or object.
 6. A hero who was attacked may FLEE: every spare shield is a step away (below).
 
@@ -315,7 +315,7 @@ Combat cards: many cards make a fight better for you — more dice (Whetstone, F
 
 SIGNATURE CARDS: each monster has three signature cards (2 copies each) that only it can use. At the start of the game, shuffle the six cards for the chosen monster and deal 2 of them face down into the monster's hand; shuffle the other 4 into the monster deck. Leave the other monsters' signature cards in the box. The app does this for you and marks them ★ with the monster's name.
 
-Effects that last "until your next turn" or until your "next defense" (Iron Skin, Brace, Guardian's Vow, Thick Hide, Carapace) carry through the other side's turn; that's when they matter. Everything else ends with the turn it was played in. 
+Effects that last "until your next turn", until your "next defense" or "next fight" (Iron Skin, Brace, Parry, Riposte, Last Stand, Lucky Charm, Guardian's Vow, Thick Hide, Carapace, Mirror Image) carry through the other side's turn; that's when they matter. Everything else ends with the turn it was played in. 
 
  
 

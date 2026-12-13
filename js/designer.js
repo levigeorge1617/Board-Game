@@ -5,7 +5,7 @@
  */
 const DZ_STORE_KEY = 'board_designer_data';
 const DZ_VERSION_KEY = 'board_designer_version';
-const DZ_VERSION = 4;   // bump when the data schema changes to drop stale local copies
+const DZ_VERSION = 5;   // bump when the data schema changes to drop stale local copies
 
 // Declarative field schema drives the editor form for each entity type.
 const DZ_FIELDS = {

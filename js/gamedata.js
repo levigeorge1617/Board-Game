@@ -457,7 +457,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "1☼",
       "text": "Add +3 to your next action roll (this turn).",
-      "art": "cards/focus.jpg",
+      "art": "cards/spell1.png",
       "effect": {
         "flat": 3,
         "scope": "action",
@@ -755,7 +755,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "0",
       "text": "The monster plays a card: cancel it.",
-      "art": "cards/aid.png"
+      "art": "cards/counter.png"
     },
     {
       "id": 320,
@@ -1147,7 +1147,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "0",
       "text": "An ally next to you is Struck: take that fight instead.",
-      "art": "cards/bodyguard.jpg"
+      "art": "cards/aid.png"
     },
     {
       "deck": "White",

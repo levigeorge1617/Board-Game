@@ -212,8 +212,7 @@
     const seatOf = (s, id) => s.seats.find(x => x.id === id);
     const charOf = (data, seat) => seat && (seat.kind === 'monster' ? data.monsters : data.heroes).find(c => c.id === seat.characterId);
     const cardOf = (data, cid) => (data.cards || []).find(c => c.id === cid);
-    // Hand limit: heroes hold 5 (a hero sheet may raise it — the Wizard's spellbook
-    // holds 7); the monster holds 10.
+    // Hand limit: heroes hold 5 (BLUE heroes 7, from their colour quirk); the monster holds 10.
     // COLOR QUIRKS (data/colors.json): both heroes of a colour share one quirk —
     // RED hits back at any range, YELLOW flees 1 farther, BLUE holds 7 cards,
     // GREEN moves diagonally, PURPLE revives at double speed.
@@ -401,11 +400,12 @@
                 // (Brace, Iron Skin, Thick Hide…) are played on your own turn but only
                 // matter on the other side's turn, so they survive the hand-over; the
                 // rest (roll boosts, attack dice) end with the turn they were played in.
+                // Lucky Charm ("your next fight") also carries over, since that fight may be a defense.
                 const sideOf = e => (e.kind === 'hero' || e.side === 'hero' || e.pet) ? 'heroes' : 'monster';
                 (s.seats || []).concat(s.minions || []).forEach(e => {
                     if (!e.mods) return;
                     const ownTurnStarts = sideOf(e) === s.phase;
-                    e.mods = e.mods.filter(m => m.duration === 'persist' || (!ownTurnStarts && m.scope === 'defense'));
+                    e.mods = e.mods.filter(m => m.duration === 'persist' || (!ownTurnStarts && (m.scope === 'defense' || m.reroll)));
                 });
                 logEvent(s, null, s.phase === 'heroes' ? "Heroes' turn" : "Monster's turn");
                 break;
@@ -612,7 +612,7 @@
 
                 // FLEE: a hero struck in a fight may step away right after it. Every
                 // shield beyond what it needed to block the hits = 1 step; nimble
-                // heroes (fleeMod < 0: Scout, Thief) always get 1 step more.
+                // heroes (the YELLOW quirk) always get 1 step more.
                 let flee = null;
                 if (def.kind === 'hero' && !def.dead) {
                     const spare = Math.max(0, defShields - atkSkulls);

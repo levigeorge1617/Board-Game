@@ -4,8 +4,6 @@
  */
 const CARD_SCENES = {
     // ---------------- hero cards ----------------
-    'Focus': { palette: 'arcane', setting: 'dungeon', subject: [{ shape: 'book', y: 12, s: .9 }, { shape: 'orb', y: -18, s: .5, glow: '#8fd3ff' }],
-        fx: [{ type: 'swirl', n: 9, r: 150, dy: -40 }, { type: 'particles', n: 90 }, { type: 'light', dy: -18, r: 220 }] },
     'Whetstone': { palette: 'dusk', setting: 'dungeon', subject: [{ shape: 'whetstone', y: 8, s: 1.1 }, { shape: 'sword', rot: -62, x: 4, y: -6, s: 1.05 }],
         fx: [{ type: 'particles', n: 140, size: 2.4, color: '#ffc060', spread: 130, dx: 40, dy: 20, streak: [-1, .6] }, { type: 'light', dx: 6, dy: 14, r: 200 }] },
     'Brace': { palette: 'heroic', setting: 'city', subject: [{ shape: 'shield', s: 1.05 }], fx: [{ type: 'shock', dy: 0, flat: .9, color: '#bfe0ff' }, { type: 'particles', n: 50 }] },
@@ -33,8 +31,6 @@ const CARD_SCENES = {
     'Riposte': { palette: 'frost', setting: 'city', subject: [{ shape: 'sword', rot: 62, s: 1.2 }], fx: [{ type: 'slash', n: 1, bend: 120, color: '#cfeaff' }, { type: 'motion', angle: .45, n: 20 }] },
     'Last Stand': { palette: 'dusk', setting: 'ruins', subject: [{ shape: 'shieldRed', x: -10, y: 4, rot: -8, s: .8 }, { shape: 'sword', x: 16, y: -4, rot: 6, s: 1.05 }],
         fx: [{ type: 'smoke', n: 70, dy: 160, a: .15 }, { type: 'particles', n: 120, color: '#ff9050', streak: [0, -1] }] },
-    'Bodyguard': { palette: 'heroic', setting: 'city', subject: [{ shape: 'figure', x: 26, y: 8, s: .7, alpha: .8 }, { shape: 'knight', x: -14, s: 1 }, { shape: 'shield', x: -30, y: 12, s: .62 }],
-        fx: [{ type: 'eyes', n: 3, color: '#ff4030' }, { type: 'particles', n: 40 }] },
     'Sidestep': { palette: 'nature', setting: 'city', subject: [{ shape: 'figure', x: 18, s: .95 }, { shape: 'figure', x: -14, s: .95, alpha: .25 }, { shape: 'figure', x: -38, s: .95, alpha: .12 }],
         fx: [{ type: 'motion', dx: -60, n: 30 }, { type: 'smoke', n: 30, dy: 170, a: .12 }] },
     'Lucky Charm': { palette: 'holy', setting: 'sky', subject: [{ shape: 'horseshoe', x: -16, s: .85, rot: -10 }, { shape: 'clover', x: 22, y: 4, s: .6 }, { shape: 'coin', x: 6, y: 34, s: .22 }],

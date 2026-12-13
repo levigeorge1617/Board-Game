@@ -1,6 +1,6 @@
 # Card art: prompts for painted replacements
 
-Every card now has an illustration. The 59 new ones (the `.jpg` files in `cards/`) were made with the procedural painter in `tools/art/`.
+Every card now has an illustration. Focus and Bodyguard reuse painted art that was already in the repo. The 57 new ones (the `.jpg` files in `cards/`) were made with the procedural painter in `tools/art/`.
 No image model was available, so they are stylised placeholders. They are lit objects in atmospheric scenes, not full paintings like the hero and monster portraits.
 
 To replace one, paint or generate it, save it at **1000×611**, and overwrite the file named below. No code change is needed.
@@ -14,7 +14,6 @@ To re-render the placeholders, run `node tools/art/render.js` (all cards) or `no
 
 | Card | File | Prompt (after the style prefix) |
 |---|---|---|
-| Focus | `cards/focus.jpg` | a wizard's open spellbook on a dungeon lectern, a floating blue orb above it, arcane light swirling |
 | Whetstone | `cards/whetstone.jpg` | a warrior's sword drawn across a whetstone, a shower of orange sparks, warm forge light |
 | Brace | `cards/brace.jpg` | a knight bracing behind a blue-and-gold heater shield as a blow lands, shockwave rings, city at night |
 | Called Shot | `cards/called-shot.jpg` | an arrow in flight striking the bullseye of a target in a dark forest, motion streaks |
@@ -31,7 +30,6 @@ To re-render the placeholders, run `node tools/art/render.js` (all cards) or `no
 | Parry | `cards/parry.jpg` | two swords crossing mid-clash, a bright burst of sparks at the point of contact |
 | Riposte | `cards/riposte.jpg` | a fencer's sword thrusting back after a block, a pale blue slash of motion |
 | Last Stand | `cards/last-stand.jpg` | a battered red shield and a sword planted in the ground in smoking ruins, embers rising, dusk |
-| Bodyguard | `cards/bodyguard.jpg` | an armoured knight stepping in front of a companion, raising a shield, monster eyes in the dark |
 | Sidestep | `cards/sidestep.jpg` | an adventurer side-stepping out of a fight, leaving blurred after-images, street dust |
 | Lucky Charm | `cards/lucky-charm.jpg` | an iron horseshoe, a four-leaf clover and a gold coin glowing with luck |
 | Flank | `cards/flank.jpg` | two heroes striking a monster from both sides at once, crossing slash arcs |
