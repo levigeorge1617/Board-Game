@@ -119,8 +119,8 @@ Please still confirm these art guesses:
   Flesh (Oblex)→`bad3` are a best guess between the two remaining images; swap
   them in the Designer if reversed.
 - **Card art** — the painted `cards/*.png` were matched by name (Boots 2/4/6
-  colour order is a best guess). The `cards/*.jpg` art is procedural, made by
-  `tools/art/`; `docs/card-art-prompts.md` has a prompt for each card so it can be
-  replaced with painted art under the same file name.
+  colour order is a best guess). The `cards/*.jpg` illustrations are drawn in code
+  by `tools/art/` (`kit.js` holds the parts, `scenes.js` one scene per card). Run
+  `node tools/art/render.js` to redraw them all, or name cards to redraw a few.
 - Druid transformation art (`players/druid1-4.jpg`, likely Turtle/Cheetah/Bear/Deer)
   is not yet wired to any field — a candidate for a future "hero forms" schema.
