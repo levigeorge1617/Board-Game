@@ -214,12 +214,12 @@ Minions should be moved BEFORE the monster's movement.
 
 
 
-The Hunter's wolf:
+The Hunter's hawk:
 
-2☼: summon the wolf next to the Hunter (⚔2 🛡1 ❤3). Only one wolf at a time.
-Each heroes' turn the wolf moves up to 4 spaces for free. 1☼ (the Hunter's): the wolf attacks.
-The wolf is a hero-side piece: it counts as an ally (Flank, Bodyguard, Paladin), and the monster's side can attack it. At 0 life it leaves the board until summoned again.
-5◆: the wolf becomes an alpha (⚔3 ❤5).
+2☼: summon the hawk next to the Hunter (⚔2 🛡1 ❤3). Only one hawk at a time.
+Each heroes' turn the hawk flies up to 5 spaces for free. It flies over obstacles, barriers and other pieces, but not through walls, and must end on an empty space. 1☼ (the Hunter's): the hawk attacks.
+The hawk is a hero-side piece: it counts as an ally (Flank, Bodyguard, Paladin), and the monster's side can attack it. At 0 life it leaves the board until summoned again.
+5◆: the hawk becomes a great hawk (⚔3 ❤5).
 
 
 

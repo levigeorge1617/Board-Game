@@ -1,5 +1,5 @@
 // Render card art: node tools/art/render.js [name ...]   (no names = every scene)
-// Writes cards/<slug>.jpg (and players/wolf.jpg) and prints a name → path map.
+// Writes cards/<slug>.jpg (and players/hawk.jpg) and prints a name → path map.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '../..');

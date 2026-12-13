@@ -1,4 +1,4 @@
-const PET_ART = 'players/wolf.jpg';   // the Hunter's wolf token
+const PET_ART = 'players/hawk.jpg';   // the Hunter's hawk token
 
 class Renderer {
     constructor(canvas, boardState) {
@@ -436,12 +436,12 @@ class Renderer {
                 ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
                 ctx.fillStyle = '#ffd7d7'; ctx.font = `${size * 0.18}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
                 ctx.fillText('clone', cx, cy + r + 1);
-            } else if (m.pet) {   // the Hunter's wolf: portrait token, gold ring, name below
-                const wolf = this.getImg(PET_ART);
-                if (wolf && wolf.complete && wolf.naturalWidth) {
+            } else if (m.pet) {   // the Hunter's hawk: portrait token, gold ring, name below
+                const pet = this.getImg(PET_ART);
+                if (pet && pet.complete && pet.naturalWidth) {
                     ctx.save(); ctx.clip();
-                    const sc = Math.max((r * 2) / wolf.naturalWidth, (r * 2) / wolf.naturalHeight);
-                    ctx.drawImage(wolf, cx - wolf.naturalWidth * sc / 2, cy - wolf.naturalHeight * sc / 2, wolf.naturalWidth * sc, wolf.naturalHeight * sc);
+                    const sc = Math.max((r * 2) / pet.naturalWidth, (r * 2) / pet.naturalHeight);
+                    ctx.drawImage(pet, cx - pet.naturalWidth * sc / 2, cy - pet.naturalHeight * sc / 2, pet.naturalWidth * sc, pet.naturalHeight * sc);
                     ctx.restore();
                 } else this.drawIcon(ctx, 'pet', cx, cy, r * 1.25, '#3a2e08');
                 ctx.lineWidth = 2.5; ctx.strokeStyle = '#d9a520'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();

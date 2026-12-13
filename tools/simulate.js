@@ -380,19 +380,21 @@ function heroTurn(g, h, plan) {
             if (g.L >= g.goal) { g.over = g.over || 'heroes'; return; }
         }
     }
-    // Hunter's wolf: 2☼ summon; moves 4 free toward the nearest minion/barrier; 1☼ to attack
+    // Hunter's hawk: 2☼ summon; flies 5 free (over pieces, not walls) toward the nearest minion/barrier; 1☼ to attack
     if (ch.id === 'hunter' && !h.revivedThisRound) {
-        if (!h.wolf && A >= 3 && (g.minions.length || g.barriers.length)) { A -= 2; const [x, y] = freeNear(g, h); h.wolf = { x, y, hp: g.L >= 5 ? 5 : 3, atk: g.L >= 5 ? 3 : 2 }; g.S.wolves++; }
-        const w = h.wolf;
+        if (!h.hawk && A >= 3 && (g.minions.length || g.barriers.length)) { A -= 2; const [x, y] = freeNear(g, h); h.hawk = { x, y, hp: g.L >= 5 ? 5 : 3, atk: g.L >= 5 ? 3 : 2 }; g.S.hawks++; }
+        const w = h.hawk;
         if (w) {
             const foes = g.minions.concat(g.barriers).sort((a, b) => cheb(w, a) - cheb(w, b));
             const f = foes[0];
             if (f) {
-                for (let st = 0; st < 4 && cheb(w, f) > 1; st++) { const nx = w.x + Math.sign(f.x - w.x), ny = w.y + Math.sign(f.y - w.y); if (occupied(g, nx, ny)) break; w.x = nx; w.y = ny; }
+                { let px = w.x, py = w.y, ex = w.x, ey = w.y;   // fly over pieces; land on the last empty cell reached
+                  for (let st = 0; st < 5 && cheb({ x: px, y: py }, f) > 1; st++) { const nx = px + Math.sign(f.x - px), ny = py + Math.sign(f.y - py); if (wallBlocks(g.B, { x: px, y: py }, { x: nx, y: ny })) break; px = nx; py = ny; if (!occupied(g, px, py)) { ex = px; ey = py; } }
+                  w.x = ex; w.y = ey; }
                 if (cheb(w, f) <= 1 && A >= 1 && !wallBlocks(g.B, w, f)) {
                     A -= 1; const r = fight(w.atk, 0, 0, f.def || 0, 0);
-                    if (r.toAtk > 0) { w.hp -= r.toAtk; if (w.hp <= 0) h.wolf = null; }
-                    f.hp -= r.toDef; if (f.hp <= 0) { if (f.barrier) g.barriers = g.barriers.filter(b => b !== f); else g.minions = g.minions.filter(m => m !== f); g.S.minionsKilled++; g.S.wolfKills++; }
+                    if (r.toAtk > 0) { w.hp -= r.toAtk; if (w.hp <= 0) h.hawk = null; }
+                    f.hp -= r.toDef; if (f.hp <= 0) { if (f.barrier) g.barriers = g.barriers.filter(b => b !== f); else g.minions = g.minions.filter(m => m !== f); g.S.minionsKilled++; g.S.hawkKills++; }
                 }
             }
         }
@@ -755,7 +757,7 @@ function play(monId, rule, opt) {
     g.S = { deaths: 0, revives: 0, reviveActions: 0, collected: 0, strikes: 0, wounds: 0, heroAttacks: 0, pushes: 0, counterWounds: 0, minionsKilled: 0,
         gridRolls: 0, followUpWounds: 0, handDiscards: 0, heroCards: 0, monCards: 0, paralyzedTurns: 0, braceWasted: 0, cardRevives: 0, fleeChances: 0, fleeWithSteps: 0, fleeSteps: 0, paidFleeLife: 0, paidFleeUses: 0, heroActions: 0, heroTurns: 0, objActions: 0,
         maxMinions: 0, maxBarriers: 0, barriersToMinions: 0, sevenFired: 0, sevenWins: 0, relocations: 0, heals: 0, monsterPushedByCounter: 0, bigLeftover: 0, maxDownAtOnce: 0,
-        wolves: 0, wolfKills: 0, bodyguards: 0, lastStands: 0, ripostePushes: 0, counterSpells: 0, mirrorMisses: 0, misdirections: 0 };
+        hawks: 0, hawkKills: 0, bodyguards: 0, lastStands: 0, ripostePushes: 0, counterSpells: 0, mirrorMisses: 0, misdirections: 0 };
     for (g.turn = 1; g.turn <= (opt.maxTurns || 30) && !g.over; g.turn++) {
         // heroes' turn: the closest hero to a grave revives; others chase objectives (nearest-first order)
         const dead = g.heroes.filter(h => h.dead);
@@ -799,7 +801,7 @@ if (require.main === module) {
         console.log(`follow-up wounds (after a hero's first fight in the same monster turn): ${per('followUpWounds')} of ${per('wounds')}`);
         console.log(`flee: chances ${per('fleeChances')} withSteps ${per('fleeWithSteps')} squares ${per('fleeSteps')} paidLife ${per('paidFleeLife')} paidUses ${per('paidFleeUses')}`);
         console.log(`cards: hero ${per('heroCards')} monster ${per('monCards')} paralyzed ${per('paralyzedTurns')} cardRevives ${per('cardRevives')} handDiscards ${per('handDiscards')}`);
-        console.log(`  reactions: wolves ${per('wolves')} wolfKills ${per('wolfKills')} bodyguard ${per('bodyguards')} lastStand ${per('lastStands')} ripostePush ${per('ripostePushes')} counterSpell ${per('counterSpells')} mirrorMiss ${per('mirrorMisses')} misdirect ${per('misdirections')}`);
+        console.log(`  reactions: hawks ${per('hawks')} hawkKills ${per('hawkKills')} bodyguard ${per('bodyguards')} lastStand ${per('lastStands')} ripostePush ${per('ripostePushes')} counterSpell ${per('counterSpells')} mirrorMiss ${per('mirrorMisses')} misdirect ${per('misdirections')}`);
         console.log(`  hero cards: ${Object.keys(agg).filter(k => k.startsWith('hc_')).map(k => k.slice(3) + ' ' + per(k)).join(', ')}`);
         console.log(`  monster cards: ${Object.keys(agg).filter(k => k.startsWith('mc_')).map(k => k.slice(3) + ' ' + per(k)).join(', ')}`);
         console.log(`hero actions/turn ${(agg.heroActions / agg.heroTurns).toFixed(2)}  attacks/turn ${(agg.heroAttacks / agg.heroTurns).toFixed(2)}  minions peak ${agg.maxMinions_peak || 0} barriers peak ${agg.maxBarriers_peak || 0}  7◇ fired ${per('sevenFired')} 7◇ wins ${agg.sevenWins}`);

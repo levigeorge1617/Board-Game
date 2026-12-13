@@ -1054,7 +1054,7 @@ class PlayController {
         pop.innerHTML =
             `<div class="ph-sheet" style="--c:#9b2d2d;max-width:360px">` +
                 `<button class="ph-cc-close" title="Close">✕</button>` +
-                `<div class="ph-sheet-top"><div class="ph-sheet-head"><h3>${gi(m.pet ? 'pet' : m.barrier ? 'barrier' : 'minion')} ${esc(m.label)}</h3><span>${m.pet ? 'wolf' : m.barrier ? 'barrier' : 'minion'}</span>${this.losBtn()}</div></div>` +
+                `<div class="ph-sheet-top"><div class="ph-sheet-head"><h3>${gi(m.pet ? 'pet' : m.barrier ? 'barrier' : 'minion')} ${esc(m.label)}</h3><span>${m.pet ? 'hawk' : m.barrier ? 'barrier' : 'minion'}</span>${this.losBtn()}</div></div>` +
                 `<div class="ph-sheet-body" style="display:block"><div class="ph-sheet-info">` +
                     this.attackTargetBtn(m) +
                     `<div class="ph-cc-block"><h4 title="Drag on the board to move. HP is rolled (d4) on spawn.">Life · ${m.x + 1}-${String.fromCharCode(65 + m.y)}</h4>` +
@@ -1235,20 +1235,20 @@ class PlayController {
         return `<div class="ph-quirk" title="Both ${esc(seat.color.toLowerCase())} heroes share this quirk">` +
             `<b>${esc(q.quirk)}</b> ${fmt(q.text)}</div>`;
     }
-    // Per-hero board actions (Hunter's wolf). Rendered on the hero sheet.
+    // Per-hero board actions (Hunter's hawk). Rendered on the hero sheet.
     heroActions(seat, ch) {
         if (!ch || seat.kind !== 'hero' || ch.id !== 'hunter') return '';
-        const wolf = (this.gs.state.minions || []).find(m => m.pet);
-        return wolf ? `<div class="ph-pet-note">${gi('pet')} Wolf on the board (❤${wolf.hp}). It moves 4 free; 1☼ to attack.</div>`
-            : `<button class="ph-btn ph-hero-pet" style="width:100%;margin-bottom:6px;">${gi('pet')} Summon wolf (2☼)</button>`;
+        const hawk = (this.gs.state.minions || []).find(m => m.pet);
+        return hawk ? `<div class="ph-pet-note">${gi('pet')} Hawk on the board (❤${hawk.hp}). It flies 5 free over obstacles (not walls); 1☼ to attack.</div>`
+            : `<button class="ph-btn ph-hero-pet" style="width:100%;margin-bottom:6px;">${gi('pet')} Summon hawk (2☼)</button>`;
     }
     wireHeroActions(pop, seat) {
         const pet = pop.querySelector('.ph-hero-pet');
         if (pet) pet.onclick = () => {
             const c = this.nearCell(seat);
-            const alpha = ((this.gs.state.score && this.gs.state.score.collected) || 0) >= 5;   // 5◆: alpha wolf
+            const alpha = ((this.gs.state.score && this.gs.state.score.collected) || 0) >= 5;   // 5◆: great hawk
             this.gs.addMinion({ x: c.x, y: c.y, side: 'hero', pet: true, attack: alpha ? 3 : 2, defense: 1, hp: alpha ? 5 : 3,
-                ownerColor: seat.color, label: alpha ? 'Alpha wolf' : 'Wolf' });
+                ownerColor: seat.color, label: alpha ? 'Great hawk' : 'Hawk' });
             this.closePopover();
         };
     }

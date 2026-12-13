@@ -265,7 +265,7 @@ The bot heroes rarely attack the monster, so Flank, Sunder and Shield Bash
 are underused here. Real players will use them more, which slightly favours
 the heroes.
 
-## 8. Colour quirks and the Hunter's wolf
+## 8. Colour quirks and the Hunter's hawk
 
 Each colour now shares one quirk between its two heroes (`data/colors.json`):
 
@@ -277,10 +277,10 @@ Each colour now shares one quirk between its two heroes (`data/colors.json`):
 | Green | Agile | Moves diagonally |
 | Purple | Lifebinder | Each ☼ spent on a gravestone counts double |
 
-The Hunter's pet is now a wolf summoned for 2☼ (⚔2 🛡1 ❤3, alpha ⚔3 ❤5 at 5◆).
-It moves 4 free each turn and attacks for 1☼.
+The Hunter's pet is a hawk summoned for 2☼ (⚔2 🛡1 ❤3; a great hawk with ⚔3 ❤5 at 5◆).
+It flies 5 spaces free each turn over obstacles and pieces (not walls), and attacks for 1☼.
 
-300 games per monster, with the quirks and the wolf modelled:
+300 games per monster, with the quirks and the hawk modelled:
 
 | Monster | Monster wins |
 |---|---|

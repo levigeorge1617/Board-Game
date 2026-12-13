@@ -229,11 +229,13 @@
         { d: 'M6 50 Q50 10 94 50 Q50 90 6 50 Z', mat: 'bone' },
         { d: circ(50, 50, 20), mat: 'red', glow: '#ff3020' },
         { d: ell(50, 50, 4, 17), flat: '#050202' }] };
-    S.wolfHead = { parts: [   // front-facing wolf head for the Hunter's pet token
-        { d: 'M50 94 L38 84 Q28 78 26 64 L14 56 Q10 40 18 28 L20 4 L36 22 Q50 17 64 22 L80 4 L82 28 Q90 40 86 56 L74 64 Q72 78 62 84 Z', mat: 'wolf', grain: 1.57 },
-        { d: 'M24 12 L32 24 L24 30 Z M76 12 L68 24 L76 30 Z', flat: '#2a1c18' },
-        { d: 'M38 60 Q50 54 62 60 L60 82 L50 90 L40 82 Z', mat: 'greyfur', grain: 1.57 },
-        { d: 'M28 46 Q34 40 42 46 Q36 50 28 46 Z M72 46 Q66 40 58 46 Q64 50 72 46 Z', mat: 'ember', glow: '#ffc040' },
-        { d: 'M44 74 Q50 70 56 74 Q54 80 50 81 Q46 80 44 74 Z', flat: '#0c0a0a' }] };
+    S.hawk = { parts: [   // the Hunter's hawk: wings swept up in flight, head turned in profile
+        { d: 'M55 31 L56 34 Q66 22 78 21 Q88 21 96 28 L94 34 L90 32 L89 39 L84 36 L83 43 L78 40 L76 47 L70 44 L66 50 L58 48 L56 53 L55 64 L61 84 Q50 90 39 84 L45 64 L44 53 L42 48 L34 50 L30 44 L24 47 L22 40 L17 43 L16 36 L11 39 L10 32 L6 34 L4 28 Q12 21 22 21 Q34 22 44 34 L45 31 Q50 29 55 31 Z', mat: 'feather', grain: 0, rimA: .7 },
+        { d: 'M43 26 C42 18 47 12 53 12.5 C58 13 61 16 62 20 L60 27 L57 33 L44 33 Z', mat: 'feather', grain: 1, rimA: .7 },
+        { d: 'M45 32 Q50 29 55 32 L55.5 58 L50 65 L44.5 58 Z', mat: 'paper', grain: 1.57 },
+        { d: 'M14 30 Q28 27 44 38 L44 41 Q28 31 14 34 Z M86 30 Q72 27 56 38 L56 41 Q72 31 86 34 Z M41 76 Q50 79 59 76 L60 79 Q50 82 40 79 Z M46 42 L47 44 L48 42 Z M52 46 L53 48 L54 46 Z M47 51 L48 53 L49 51 Z', flat: 'rgba(30,16,6,.32)' },
+        { d: 'M53 20 L62 22 L58 25 Z', flat: 'rgba(20,10,4,.55)' },
+        { d: 'M60 17.5 Q67 18 68.5 24.5 Q66 23 63 23.5 L61 24 Z', mat: 'gold' },
+        { d: 'M53.2 18.6 a1.6 1.5 0 1 0 3.2 0 a1.6 1.5 0 1 0 -3.2 0Z', mat: 'ember', glow: '#ffc040' }] };
     S.moon = { d: circ(50, 50, 40), mat: 'moon', glow: '#fff4c0' };
 })();

@@ -73,4 +73,4 @@ To re-render the placeholders, run `node tools/art/render.js` (all cards) or `no
 | Misdirection | `cards/misdirection.jpg` | a glowing crystal objective sliding away as a hero reaches for it, violet illusion magic |
 | Mirror Image | `cards/mirror-image.jpg` | an ornate gold mirror showing a hooded trickster's reflection, purple sparkles |
 | Pickpocket | `cards/pickpocket.jpg` | a shadowy gloved hand lifting a coin pouch, violet night light |
-| Hunter's wolf token | `players/wolf.jpg` (square, 600×600) | head-on portrait of a grey wolf with glowing amber eyes, dark forest, moonlight; it is shown in a small circle, so keep the head big and centred |
+| Hunter's hawk token | `players/hawk.jpg` (square, 600×600) | a hawk in flight, wings swept up, head turned in profile with a hooked beak and amber eye, against a cold dawn sky; it is shown in a small circle, so keep the bird big and centred |

@@ -67,9 +67,10 @@
         // Ghathag's barrier — a spiked wooden barricade
         barrier: `<path d="M3.5 21 9 5.5M20.5 21 15 5.5" ${ST(2.2)}/><rect x="1.5" y="10" width="21" height="3.6" rx=".8" fill="${C}"/><rect x="1.5" y="15.2" width="21" height="3" rx=".8" fill="${C}"/>` +
             `<path d="M3 10 1.6 6.6 5 10M8.4 10l-.6-4.2L10.8 10M13.6 10l1-4 2 4M19 10l2.4-3.4-.2 3.4" fill="${C}"/><rect x="1.5" y="10" width="21" height="1.2" ${LIGHT}/>`,
-        // 🐾 the Hunter's wolf
-        pet: `<path fill-rule="evenodd" fill="${C}" d="M12 22.2 9.8 20.2 8 16.8 6.4 13.2 5.4 8.8 5.2 2.4l4.2 4C10.2 6.1 11.1 6 12 6s1.8.1 2.6.4l4.2-4-.2 6.4-1 4.4-1.6 3.6-1.8 3.4zM8.2 10.8l2.8 1.2-2.3 1zm7.6 0L13 12l2.3 1z"/>` +
-            `<path d="M10.4 17.8h3.2L12 20z" fill="#1b1410"/><path d="M6.4 13.2 3.2 15l3.8-.2M17.6 13.2l3.2 1.8-3.8-.2" fill="${C}"/><path d="M12 6v5.4" stroke="#000" stroke-opacity=".25" stroke-width="1.2"/>`,
+        // 🦅 the Hunter's hawk — wings spread in flight
+        pet: `<path fill="${C}" d="M12 4.3c1.1 0 1.8.8 1.8 1.8 0 .8-.3 1.4-.5 1.9q4.8-1.6 9.7-.5l-1.2 2.5-.8-.6-.8 2.2-1-.8-1 2-1.2-.8-1 1.6-2.4-.6v2.4l1 4.2L12 21l-2.6-1.4 1-4.2V13l-2.4.6-1-1.6-1.2.8-1-2-1 .8-.8-2.2-.8.6L1 7.5q4.9-1.1 9.7.5c-.2-.5-.5-1.1-.5-1.9 0-1 .7-1.8 1.8-1.8z"/>` +
+            `<path d="M11.2 7.1h1.6L12 8.7z" fill="#ffd23a"/><circle cx="11.1" cy="5.9" r=".5" fill="#1b1410"/><circle cx="12.9" cy="5.9" r=".5" fill="#1b1410"/>` +
+            `<path d="M4.6 9.2l2.6 1.2M7.4 8.9l2.4 1.4M19.4 9.2l-2.6 1.2M16.6 8.9l-2.4 1.4M12 13.6v5.6" stroke="#000" stroke-opacity=".28" stroke-width="1" fill="none"/>`,
         // 👹 the monster — horned, fanged
         monster: `<path fill="${C}" d="M22 21.6c.6-5.4.6-11-.6-15.4-2.2-2.6-5.8-3.4-8.6-2.4L14.4 1l-3.8 2.4C8.4 4.1 6.6 5.4 5.2 7L1.6 8.2l2.2 1.6-1.8 1.6 4 .4 1.4-1 1.6 1.6-3.4 3.2-3.2-.2 2.2 2 3.4.2 3-2.2c1 2.8 2.6 4.8 5.2 6.2z"/>` +
             `<path d="M9.6 6.8l3.2.8-2.6 1z" fill="#ffd23a"/><path d="M3.4 9.6l.8 1.4.6-1.6M5.8 15.4l.8-1.4.7 1.3" fill="#fff"/><path d="M15 8.6c1.6 2.6 1.8 6 .8 9.4M18.6 7c1.4 3.6 1.4 8 .2 12" stroke="#000" stroke-opacity=".28" stroke-width="1.1" fill="none"/>`,

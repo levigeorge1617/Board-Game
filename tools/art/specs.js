@@ -102,9 +102,9 @@ const CARD_SCENES = {
     'Pickpocket': { palette: 'void', setting: 'city', subject: [{ shape: 'pouch', x: 18, y: 12, s: .65 }, { shape: 'hand', x: -16, y: -6, s: .85, rot: 60 }], fx: [{ type: 'particles', n: 50, color: '#ffd080' }] },
 };
 
-// The Hunter's wolf token (square, painted large so it reads in a small circle).
+// The Hunter's hawk token (square, painted large so it reads in a small circle).
 const EXTRA_SCENES = {
-    'players/wolf': { width: 600, height: 600, palette: 'frost', setting: 'forest', box: { cx: 300, cy: 300, s: 5.2 }, light: { x: 300, y: 80 },
-        subject: [{ shape: 'wolfHead', s: 1 }], fx: [{ type: 'particles', n: 50 }] },
+    'players/hawk': { width: 600, height: 600, palette: 'frost', pal: { accent: '#ffe2b0' }, setting: 'sky', box: { cx: 300, cy: 300, s: 6.2 }, light: { x: 300, y: 70 },
+        subject: [{ shape: 'hawk', s: 1 }], fx: [{ type: 'particles', n: 50 }] },
 };
 if (typeof module !== 'undefined') module.exports = { CARD_SCENES, EXTRA_SCENES };

@@ -61,7 +61,7 @@
         purple: ['#e0b8ff', '#7a3fb8', '#220a3a'], red: ['#ff9a8a', '#c0282a', '#3a0606'], crystal: ['#e8fbff', '#58c8e8', '#0c3a52'],
         ember: ['#fff4c0', '#ff9a30', '#6a1a04'], dark: ['#5a5050', '#241e1e', '#060404'], iron: ['#b8bec4', '#5c646c', '#1a1e22'],
         glass: ['#f0fbff', '#9fc8d8', '#2c4a58'], potionR: ['#ff9a9a', '#d02a3a', '#4a0610'], potionG: ['#c8ffa8', '#3cc04a', '#0c3a10'],
-        moon: ['#fffbe8', '#d8d0b0', '#6a6450'], wolf: ['#b8b4ae', '#625c56', '#1a1714'],
+        moon: ['#fffbe8', '#d8d0b0', '#6a6450'], feather: ['#c8955a', '#6e4220', '#1e1006'],
     };
 
     // ---------- the painter ----------

@@ -26,8 +26,8 @@
   {
     "id": "hunter",
     "name": "Hunter",
-    "abilities": "2☼: Summon your wolf next to you (⚔2 🛡1 ❤3). One at a time.\nThe wolf moves up to 4 spaces free each turn. 1☼: it attacks.",
-    "objectiveAbilities": "5◆: Your wolf becomes an alpha (⚔3 ❤5).",
+    "abilities": "2☼: Summon your hawk next to you (⚔2 🛡1 ❤3). One at a time.\nThe hawk flies up to 5 spaces free each turn, over obstacles and pieces (not walls). 1☼: it attacks.",
+    "objectiveAbilities": "5◆: Your hawk becomes a great hawk (⚔3 ❤5).",
     "color": "YELLOW",
     "pair": "yellow",
     "cardFace": "front",
