@@ -1,6 +1,6 @@
 class AppController {
     constructor() {
-        this.board = new BoardState(90, 26);
+        this.board = new BoardState(36, 24);   // a 36 x 24 city, the size of a standard battle mat
         this.canvas = document.getElementById('boardCanvas');
         this.renderer = new Renderer(this.canvas, this.board);
         this.designer = new Designer(this);
@@ -113,6 +113,16 @@ class AppController {
             this.activeTemplate = templates[name];
             this.currentTool = 'stamp';
         }
+    }
+
+    // Arm a prefab building for stamping (a fresh copy, so rotate/flip never
+    // change the built-in definition).
+    selectPrefab(id) {
+        if (this.appMode !== 'design' || typeof PREFAB_BUILDINGS === 'undefined') return;
+        const p = PREFAB_BUILDINGS.find(b => b.id === id); if (!p) return;
+        this.activeTemplate = JSON.parse(JSON.stringify({ edges: p.edges, floors: p.floors, width: p.width, height: p.height }));
+        this.currentTool = 'stamp';
+        this.ui.setActiveTool('stamp');
     }
 
     rotateTemplate() {
@@ -261,7 +271,7 @@ class AppController {
                 } 
                 // Objective batch processing tool drops logic handler
                 else if (this.activeLibraryItem.type === 'objective') {
-                    let countInput = prompt("How many objective targets would you like to distribute over the field? (Enter 6 - 10)", "6");
+                    let countInput = prompt("How many objective dice? (8 recommended: the ability ladders top out at 7)", "8");
                     let count = parseInt(countInput, 10);
                     if (isNaN(count) || count < 6) count = 6;
                     if (count > 10) count = 10;
@@ -370,13 +380,12 @@ class AppController {
             // Gutter Label Target Intersection Router
             if (this.appMode === 'play') {
                 let clickedGutter = false;
-                if (ry >= -32 && ry < 0 && rx >= 0 && rx < this.board.cols * size) {
-                    const targetCol = Math.floor(rx / size);
-                    this.highlightedCol = (this.highlightedCol === targetCol) ? null : targetCol;
+                const lbl = this.renderer.labelAt(mouseX, mouseY);
+                if (lbl && lbl.col != null) {
+                    this.highlightedCol = (this.highlightedCol === lbl.col) ? null : lbl.col;
                     clickedGutter = true;
-                } else if (rx >= -32 && rx < 0 && ry >= 0 && ry < this.board.rows * size) {
-                    const targetRow = Math.floor(ry / size);
-                    this.highlightedRow = (this.highlightedRow === targetRow) ? null : targetRow;
+                } else if (lbl && lbl.row != null) {
+                    this.highlightedRow = (this.highlightedRow === lbl.row) ? null : lbl.row;
                     clickedGutter = true;
                 }
 
@@ -614,13 +623,11 @@ class AppController {
 
     // Tap in a play-mode row/column gutter toggles that lane's highlight (mirrors the mouse path).
     handleGutterTap(g) {
-        const size = this.board.cellSize;
-        const rx = (g.mx - this.renderer.panX) / this.renderer.zoom;
-        const ry = (g.my - this.renderer.panY) / this.renderer.zoom;
-        if (ry >= -32 && ry < 0 && rx >= 0 && rx < this.board.cols * size) {
-            const col = Math.floor(rx / size); this.highlightedCol = (this.highlightedCol === col) ? null : col; this.renderer.draw();
-        } else if (rx >= -32 && rx < 0 && ry >= 0 && ry < this.board.rows * size) {
-            const row = Math.floor(ry / size); this.highlightedRow = (this.highlightedRow === row) ? null : row; this.renderer.draw();
+        const lbl = this.renderer.labelAt(g.mx, g.my);
+        if (lbl && lbl.col != null) {
+            this.highlightedCol = (this.highlightedCol === lbl.col) ? null : lbl.col; this.renderer.draw();
+        } else if (lbl && lbl.row != null) {
+            this.highlightedRow = (this.highlightedRow === lbl.row) ? null : lbl.row; this.renderer.draw();
         }
     }
 

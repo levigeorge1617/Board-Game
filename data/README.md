@@ -11,7 +11,8 @@ auto-generated embedded copy that lets `index.html` run when opened directly
 |------|----------|
 | `heroes.json`   | 10 heroes (5 colors × 2 characters, one reversible card per color) |
 | `monsters.json` | 5 monsters (one is randomly assigned to the monster player) |
-| `cards.json`    | 24 deck cards across the White (hero) and Black (monster) decks |
+| `cards.json`    | 82 deck cards across the White (hero) and Black (monster) decks, including 3 signature cards per monster |
+| `colors.json`   | The quirk both heroes of a colour share (RED Unyielding, YELLOW Nimble, BLUE Spellbook, GREEN Agile, PURPLE Lifebinder) |
 
 ## Editing
 
@@ -20,12 +21,12 @@ in your browser (`localStorage`), then **Export** downloads the JSON to drop bac
 in this folder. After editing the JSON, regenerate the embedded copy:
 
 ```
-python3 tools/convert.py    # rebuilds data/*.json AND js/gamedata.js from the CSVs
+python3 tools/embed.py      # rebuilds js/gamedata.js from data/*.json
 ```
 
-> `tools/convert.py` currently regenerates from the original CSVs. Once you author
-> primarily through the Designer, switch it (or add a sibling script) to read
-> `data/*.json` and emit only `js/gamedata.js`.
+> **Never run `tools/convert.py`.** It is the original one-shot importer from the
+> CSV spreadsheets. It would overwrite every rules and balance change made to the
+> JSON since then.
 
 ## Symbol legend
 
@@ -68,7 +69,7 @@ python3 tools/convert.py    # rebuilds data/*.json AND js/gamedata.js from the C
   "name": "Maraurn'Zol",
   "element": "Fire",            // Fire | Mind | Claw | Smoke | Flesh
   "art": "players/bad5.jpg",
-  "stats": { "monsterDie": 6, "movementDie": null },  // The Fog's movementDie is 20 (D20)
+  "stats": { "monsterDie": 6, "movementDie": null },  // The Fog's movementDie is 6 (D6)
   "abilities": "…",
   "objectiveAbilities": "…",
   "raw": ["…"]
@@ -87,6 +88,12 @@ python3 tools/convert.py    # rebuilds data/*.json AND js/gamedata.js from the C
   "cost": "0",                  // e.g. 0, 3☼, X☼, 1֍
   "art": "cards/surprise.png",
   "text": "…",
+  "monster": "ghathag",         // optional: a signature card, only in that monster's deck
+  "effect": {                   // optional: what the app applies automatically when played
+    "attackDice": 2,            // also defenseDice, skull, shield, flat, pierce, shove,
+    "scope": "attack",          //   reroll, riposte, laststand, counterAny, dodge
+    "duration": "once"          // once | turn | persist
+  },
   "raw": ["…"]
 }
 ```
@@ -103,7 +110,7 @@ the optional second). There is **no "life" or "special" column** — earlier dra
 mislabelled col 9 as life; it is the movement die. Cross-checks that confirm it:
 Cleric's two dice (6/8) appear as both its action dice *and* movement dice
 ("Both Dice count towards actions OR Movements"); Thief & Ranger get `M1`=d10
-("D10 can move diagonally"); The Fog's `movementDie`=d20 ("moves with a D20").
+("D10 can move diagonally"); The Fog's `movementDie`=d6 ("rolls a D6 and creeps that far").
 
 Please still confirm these art guesses:
 
@@ -111,8 +118,9 @@ Please still confirm these art guesses:
   Fire→bad5, Claw→bad2, Smoke→bad4 are confident. Mind (Wyht)→`bad1` and
   Flesh (Oblex)→`bad3` are a best guess between the two remaining images; swap
   them in the Designer if reversed.
-- **Card art** — matched to `cards/*.png` by name where obvious; some cards
-  (e.g. Counter Spell, Boots2/4/6 color order) are best-effort. Reassign in the
-  Designer's Art field as needed.
+- **Card art** — the painted `cards/*.png` were matched by name (Boots 2/4/6
+  colour order is a best guess). The `cards/*.jpg` illustrations are drawn in code
+  by `tools/art/` (`kit.js` holds the parts, `scenes.js` one scene per card). Run
+  `node tools/art/render.js` to redraw them all, or name cards to redraw a few.
 - Druid transformation art (`players/druid1-4.jpg`, likely Turtle/Cheetah/Bear/Deer)
   is not yet wired to any field — a candidate for a future "hero forms" schema.

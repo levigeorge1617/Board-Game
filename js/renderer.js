@@ -1,3 +1,5 @@
+const PET_ART = 'players/hawk.jpg';   // the Hunter's hawk token
+
 class Renderer {
     constructor(canvas, boardState) {
         this.canvas = canvas;
@@ -6,6 +8,15 @@ class Renderer {
         this.panX = 50; this.panY = 50; this.zoom = 1.0;
         this.minZoom = 0.1; this.maxZoom = 3.0;
         this.imgCache = {};
+    }
+
+    // Draw a painted icon (js/icons.js) centred at cx,cy, `w` wide. False until it has loaded.
+    drawIcon(ctx, key, cx, cy, w, color) {
+        const img = window.GameIcons && window.GameIcons.image(key, color);
+        if (!img) return false;
+        if (!img.complete || !img.naturalWidth) { if (!img._hooked) { img._hooked = true; img.addEventListener('load', () => this.draw()); } return false; }
+        ctx.drawImage(img, cx - w / 2, cy - w / 2, w, w);
+        return true;
     }
 
     getImg(src) {
@@ -18,10 +29,68 @@ class Renderer {
         return img;
     }
 
+    // The canvas is sized in DEVICE pixels (sharp on phones' 2–3x screens) but every
+    // coordinate the app uses — pan, zoom, pointer positions — stays in CSS pixels.
     resizeCanvas() {
-        this.canvas.width = this.canvas.parentElement.clientWidth;
-        this.canvas.height = this.canvas.parentElement.clientHeight;
+        const el = this.canvas.parentElement;
+        this.cssW = el.clientWidth; this.cssH = el.clientHeight;
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        this.canvas.width = Math.round(this.cssW * this.dpr);
+        this.canvas.height = Math.round(this.cssH * this.dpr);
+        this.canvas.style.width = this.cssW + 'px'; this.canvas.style.height = this.cssH + 'px';
         this.draw();
+    }
+
+    // ---- view: fit / centre / glide ------------------------------------------
+    // The part of the canvas not covered by the play bar, coordinate strips or the
+    // hand tray (window.app.play supplies the overlays' edges).
+    freeRect() {
+        const W = this.cssW || this.canvas.width, H = this.cssH || this.canvas.height;
+        const play = window.app && window.app.appMode === 'play' && window.app.play;
+        const r = { left: 30, top: (this.topInset || 0) + 30, right: W - 8, bottom: H - 8 };
+        if (play && play.boardBottomInset) r.bottom = H - Math.max(8, play.boardBottomInset());
+        if (r.bottom - r.top < 80) r.bottom = Math.min(H, r.top + 80);
+        return r;
+    }
+    // Whole board in view.
+    fitBoard(animate) {
+        const f = this.freeRect(), s = this.state.cellSize, bw = this.state.cols * s, bh = this.state.rows * s;
+        const z = Math.max(this.minZoom, Math.min(this.maxZoom, Math.min((f.right - f.left) / bw, (f.bottom - f.top) / bh)));
+        const px = f.left + ((f.right - f.left) - bw * z) / 2, py = f.top + ((f.bottom - f.top) - bh * z) / 2;
+        this.viewTo(z, px, py, animate);
+        this._fitView = { z, px, py };
+    }
+    // Is the view still exactly where the last fit left it (the user hasn't panned/zoomed)?
+    isFitted() { const v = this._fitView; return !!v && Math.abs(v.z - this.zoom) < 1e-6 && Math.abs(v.px - this.panX) < 0.5 && Math.abs(v.py - this.panY) < 0.5; }
+    // Centre a square in the free area, zooming in to at least `minZoom`.
+    centerOn(cx, cy, minZoom, animate) {
+        const f = this.freeRect(), s = this.state.cellSize;
+        const z = Math.max(this.zoom, Math.min(this.maxZoom, minZoom || 0));
+        this.viewTo(z, (f.left + f.right) / 2 - (cx + 0.5) * s * z, (f.top + f.bottom) / 2 - (cy + 0.5) * s * z, animate);
+    }
+    // Is a square's centre inside the free area?
+    cellOnScreen(cx, cy) {
+        const f = this.freeRect(), s = this.state.cellSize * this.zoom;
+        const x = this.panX + (cx + 0.5) * s, y = this.panY + (cy + 0.5) * s;
+        return x >= f.left && x <= f.right && y >= f.top && y <= f.bottom;
+    }
+    // Glide to a view. A pan/pinch from the player mid-glide wins: the glide stops.
+    viewTo(z, px, py, animate) {
+        if (this._glide) cancelAnimationFrame(this._glide);
+        this._glide = null;
+        if (!animate) { this.zoom = z; this.panX = px; this.panY = py; this.draw(); return; }
+        const z0 = this.zoom, x0 = this.panX, y0 = this.panY, t0 = performance.now(), dur = 280;
+        let last = { z: z0, x: x0, y: y0 };
+        const step = (now) => {
+            if (this.zoom !== last.z || this.panX !== last.x || this.panY !== last.y) { this._glide = null; return; }   // player took over
+            const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+            this.zoom = z0 + (z - z0) * e; this.panX = x0 + (px - x0) * e; this.panY = y0 + (py - y0) * e;
+            last = { z: this.zoom, x: this.panX, y: this.panY };
+            this.draw();
+            this._glide = k < 1 ? requestAnimationFrame(step) : null;
+            if (k >= 1) { this.zoom = z; this.panX = px; this.panY = py; if (this._fitView && this._fitView.z === z) this._fitView = { z, px, py }; }
+        };
+        this._glide = requestAnimationFrame(step);
     }
 
     screenToWorld(screenX, screenY) {
@@ -37,28 +106,33 @@ class Renderer {
 
     draw(stampTemplate = null, stampX = 0, stampY = 0, selectionBox = null) {
         const ctx = this.ctx;
-        ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        const dpr = this.dpr || 1;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, this.cssW || this.canvas.width, this.cssH || this.canvas.height);
         ctx.save();
         ctx.translate(this.panX, this.panY);
         ctx.scale(this.zoom, this.zoom);
 
         const size = this.state.cellSize;
 
-        // 1. Paint Tileset Floor Textures
-        const tilesetColors = {
+        // 1. Floors — flat color plus a light pattern per material so indoor
+        //    floors read as tile / planks / flagstone (matches the printed look)
+        const tilesetColors = (typeof FLOOR_COLORS !== 'undefined') ? FLOOR_COLORS : {
             'grass': '#345e37', 'mud': '#5c4033', 'path': '#7a6b58',
-            'tile': '#8b2500', 'wood': '#a0522d', 'stone': '#555555'
+            'tile': '#94442a', 'wood': '#9a5a32', 'stone': '#5b5e62'
         };
 
         for (let r = 0; r < this.state.rows; r++) {
             for (let c = 0; c < this.state.cols; c++) {
                 const terrainType = this.state.floors[`${c},${r}`];
+                const x = c * size, y = r * size;
                 if (terrainType && tilesetColors[terrainType]) {
                     ctx.fillStyle = tilesetColors[terrainType];
-                    ctx.fillRect(c * size, r * size, size, size);
+                    ctx.fillRect(x, y, size, size);
+                    this.floorPattern(ctx, terrainType, x, y, size, c, r);
                 } else {
                     ctx.fillStyle = '#161a1d';
-                    ctx.fillRect(c * size, r * size, size, size);
+                    ctx.fillRect(x, y, size, size);
                 }
             }
         }
@@ -89,23 +163,8 @@ class Renderer {
         for (let r = 0; r <= this.state.rows; r++) { ctx.moveTo(0, r * size); ctx.lineTo(this.state.cols * size, r * size); }
         ctx.stroke();
 
-        // 4. Grid Coordinate System Labels 
-        ctx.save();
-        ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.85)'; ctx.shadowBlur = 4; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 1;
-
-        for (let c = 0; c < this.state.cols; c++) {
-            const isTargeted = window.app && window.app.appMode === 'play' && window.app.highlightedCol === c;
-            ctx.fillStyle = isTargeted ? '#00ccff' : '#b0b6bd';
-            ctx.fillText(c + 1, c * size + size / 2, -16);
-        }
-        for (let r = 0; r < this.state.rows; r++) {
-            const letter = String.fromCharCode(65 + r); 
-            const isTargeted = window.app && window.app.appMode === 'play' && window.app.highlightedRow === r;
-            ctx.fillStyle = isTargeted ? '#00ccff' : '#b0b6bd';
-            ctx.fillText(letter, -18, r * size + size / 2);
-        }
-        ctx.restore(); 
+        // 4. Grid coordinate labels are drawn last, in screen space (drawLabels),
+        //    so they stay pinned to the edges of the view while the board pans.
 
         // 5. Draw Structural Walls & Doors
         const drawEdgeLayer = (edgesMap, ox = 0, oy = 0, isPreview = false) => {
@@ -180,6 +239,92 @@ class Renderer {
             ctx.setLineDash([]);
         }
         ctx.restore();
+
+        this.drawLabels();
+        if (this.onAfterDraw) this.onAfterDraw();
+    }
+
+    // Light surface detail drawn over a floor square's base color.
+    floorPattern(ctx, type, x, y, size, c, r) {
+        ctx.save();
+        if (type === 'tile') {                       // 2x2 checker of square tiles
+            ctx.fillStyle = 'rgba(0,0,0,0.13)';
+            const h = size / 2;
+            if ((c + r) % 2 === 0) { ctx.fillRect(x, y, h, h); ctx.fillRect(x + h, y + h, h, h); }
+            else { ctx.fillRect(x + h, y, h, h); ctx.fillRect(x, y + h, h, h); }
+            ctx.strokeStyle = 'rgba(255,230,200,0.10)'; ctx.lineWidth = 1;
+            ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
+        } else if (type === 'wood') {                // planks with staggered butt joints
+            ctx.strokeStyle = 'rgba(40,20,5,0.35)'; ctx.lineWidth = 1; ctx.beginPath();
+            for (let i = 1; i < 4; i++) { const py = y + Math.round(i * size / 4) + 0.5; ctx.moveTo(x, py); ctx.lineTo(x + size, py); }
+            for (let i = 0; i < 4; i++) {
+                const jx = x + ((c * 3 + r * 5 + i * 7) % 4 + 0.5) * size / 4;
+                ctx.moveTo(jx, y + i * size / 4); ctx.lineTo(jx, y + (i + 1) * size / 4);
+            }
+            ctx.stroke();
+        } else if (type === 'stone') {               // offset flagstones
+            ctx.strokeStyle = 'rgba(0,0,0,0.30)'; ctx.lineWidth = 1.5; ctx.beginPath();
+            const h = size / 2, off = (r % 2) ? h / 2 : 0;
+            ctx.moveTo(x, y + h); ctx.lineTo(x + size, y + h);
+            ctx.moveTo(x + h - off, y); ctx.lineTo(x + h - off, y + h);
+            ctx.moveTo(x + h / 2 + off, y + h); ctx.lineTo(x + h / 2 + off, y + size);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    // Where the column numbers / row letters sit on screen. Each set follows the
+    // board, but sticks to the top / left edge of the view (below the play bar,
+    // if any) once the board is panned past it, so coordinates never scroll away.
+    labelLayout() {
+        const size = this.state.cellSize, z = this.zoom;
+        const top = this.topInset || 0;
+        const font = Math.max(10, Math.min(16, Math.round(16 * Math.min(1, z * 1.15))));
+        const colNat = this.panY - Math.max(16 * z, 12), rowNat = this.panX - Math.max(18 * z, 12);
+        const colY = Math.max(colNat, top + 14), rowX = Math.max(rowNat, 16);
+        return { size, z, top, font, colY, rowX, colStuck: colY > colNat + 0.5, rowStuck: rowX > rowNat + 0.5 };
+    }
+
+    drawLabels() {
+        const ctx = this.ctx, L = this.labelLayout(), { size, z } = L;
+        const W = this.cssW || this.canvas.width, H = this.cssH || this.canvas.height;
+        const app = window.app, play = app && app.appMode === 'play';
+        const c0 = Math.max(0, Math.floor(-this.panX / (size * z))), c1 = Math.min(this.state.cols - 1, Math.ceil((W - this.panX) / (size * z)));
+        const r0 = Math.max(0, Math.floor(-this.panY / (size * z))), r1 = Math.min(this.state.rows - 1, Math.ceil((H - this.panY) / (size * z)));
+        ctx.save();
+        // a soft band behind a label strip once it is pinned over the board
+        ctx.fillStyle = 'rgba(12, 14, 16, 0.78)';
+        if (L.colStuck) ctx.fillRect(Math.max(0, this.panX), L.colY - 12, Math.min(W, this.panX + this.state.cols * size * z) - Math.max(0, this.panX), 24);
+        if (L.rowStuck) ctx.fillRect(L.rowX - 13, Math.max(L.top, this.panY), 26, Math.min(H, this.panY + this.state.rows * size * z) - Math.max(L.top, this.panY));
+        ctx.font = `bold ${L.font}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.85)'; ctx.shadowBlur = 4; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 1;
+        // zoomed far out (a phone showing the whole board): label every 2nd / 5th line so numbers don't run together
+        const px = size * z, cStep = px >= 22 ? 1 : px >= 11 ? 2 : 5, rStep = px >= 15 ? 1 : px >= 8 ? 2 : 4;
+        for (let c = c0; c <= c1; c++) {
+            const hl = play && app.highlightedCol === c;
+            if (!hl && c !== 0 && (c + 1) % cStep) continue;
+            ctx.fillStyle = hl ? '#00ccff' : '#b0b6bd';
+            ctx.fillText(c + 1, this.panX + (c + 0.5) * size * z, L.colY);
+        }
+        for (let r = r0; r <= r1; r++) {
+            const y = this.panY + (r + 0.5) * size * z;
+            if (y < L.colY + 10) continue;            // don't collide with the column strip
+            const hlr = play && app.highlightedRow === r;
+            if (!hlr && r % rStep) continue;
+            ctx.fillStyle = hlr ? '#00ccff' : '#b0b6bd';
+            ctx.fillText(String.fromCharCode(65 + r), L.rowX, y);
+        }
+        ctx.restore();
+    }
+
+    // Screen point → { col } / { row } if it lands on a coordinate label strip.
+    labelAt(sx, sy) {
+        const L = this.labelLayout(), cell = L.size * L.z;
+        const bx = sx - this.panX, by = sy - this.panY;
+        if (Math.abs(sy - L.colY) <= 14 && bx >= 0 && bx < this.state.cols * cell) return { col: Math.floor(bx / cell) };
+        if (Math.abs(sx - L.rowX) <= 16 && by >= 0 && by < this.state.rows * cell) return { row: Math.floor(by / cell) };
+        return null;
     }
 
     drawPieces(ctx, size) {
@@ -216,9 +361,11 @@ class Renderer {
                 ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
                 ctx.fillStyle = '#3a3f43'; ctx.fill();
                 ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.stroke();
-                ctx.fillStyle = '#cfd6db'; ctx.font = `bold ${size * 0.5}px sans-serif`;
-                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText('☠', cx, cy - size * 0.05);
+                if (!this.drawIcon(ctx, 'grave', cx, cy - size * 0.02, r * 1.25, '#cfd6db')) {
+                    ctx.fillStyle = '#cfd6db'; ctx.font = `bold ${size * 0.5}px sans-serif`;
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText('☠', cx, cy - size * 0.05);
+                }
                 this.badge(ctx, cx + r * 0.7, cy + r * 0.7, size, seat.grave ? seat.grave.count : 0, '#111', '#e0a800');
             } else {
                 const ch = gs.character(seat);
@@ -289,17 +436,24 @@ class Renderer {
                 ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
                 ctx.fillStyle = '#ffd7d7'; ctx.font = `${size * 0.18}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
                 ctx.fillText('clone', cx, cy + r + 1);
-            } else if (m.pet) {   // a hero-side pet: gold, paw glyph, name below
-                ctx.lineWidth = 2.5; ctx.strokeStyle = '#7a5c10'; ctx.stroke();
-                ctx.fillStyle = '#3a2e08'; ctx.font = `${size * 0.32}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText('🐾', cx, cy);
+            } else if (m.pet) {   // the Hunter's hawk: portrait token, gold ring, name below
+                const pet = this.getImg(PET_ART);
+                if (pet && pet.complete && pet.naturalWidth) {
+                    ctx.save(); ctx.clip();
+                    const sc = Math.max((r * 2) / pet.naturalWidth, (r * 2) / pet.naturalHeight);
+                    ctx.drawImage(pet, cx - pet.naturalWidth * sc / 2, cy - pet.naturalHeight * sc / 2, pet.naturalWidth * sc, pet.naturalHeight * sc);
+                    ctx.restore();
+                } else this.drawIcon(ctx, 'pet', cx, cy, r * 1.25, '#3a2e08');
+                ctx.lineWidth = 2.5; ctx.strokeStyle = '#d9a520'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
                 this.badge(ctx, cx + r * 0.7, cy + r * 0.7, size, m.hp, '#111', '#d9a520', '#fff');
                 ctx.fillStyle = '#e8ecef'; ctx.font = `${size * 0.18}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
                 ctx.shadowColor = '#000'; ctx.shadowBlur = 3; ctx.fillText(m.label || 'Pet', cx, cy + r + 1);
             } else {
                 ctx.lineWidth = 2.5; ctx.strokeStyle = '#3a0d0d'; ctx.stroke();
-                ctx.fillStyle = '#f2e6e6'; ctx.font = `${size * 0.34}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText('☠', cx, cy - size * 0.02);
+                if (!this.drawIcon(ctx, 'minion', cx, cy - size * 0.01, r * 1.3, '#f2e6e6')) {
+                    ctx.fillStyle = '#f2e6e6'; ctx.font = `${size * 0.34}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText('☠', cx, cy - size * 0.02);
+                }
                 this.badge(ctx, cx + r * 0.7, cy + r * 0.7, size, m.hp, '#111', '#9b2d2d', '#fff');
             }
             ctx.restore();
@@ -371,6 +525,15 @@ class Renderer {
     }
     reachOf(ent) { return ent ? this.inspectStats(ent).reach : 1; }
 
+    // Can this piece's ATTACK reach that square? Attacks only stop at walls (doors are
+    // open; pieces don't block). The monster's strike uses its sight line, unless it
+    // ignores cover (the Fog's cloud, the meteor).
+    canHit(ent, x, y, ignoreCover) {
+        if (ignoreCover) return true;
+        if (ent.kind === 'monster' || ent.clone) return !this.losBlocked(ent.x, ent.y, x, y, false);
+        return !window.GameLogic.wallBetween(this.state, ent.x, ent.y, x, y);
+    }
+
     // Draw the SIGHT area (what it can see) + REACH area (what it can attack) +
     // line-of-sight rays with a distance label on every enemy — even out of sight.
     // SEEN = within sight + clear line; IN RANGE = within reach + clear line.
@@ -396,8 +559,9 @@ class Renderer {
                 if (xx === ent.x && yy === ent.y) continue;
                 const d = rangeDist(xx, yy);
                 const clear = !this.losBlocked(ent.x, ent.y, xx, yy, ignoreCover);
+                const hittable = this.canHit(ent, xx, yy, ignoreCover);   // attacks: only walls block
                 let fill = null;
-                if (clear && d <= reach) fill = 'rgba(224,90,60,0.30)';          // in range / can be hit
+                if (hittable && d <= reach) fill = 'rgba(224,90,60,0.30)';          // in range / can be hit
                 else if (clear && d <= sight) fill = 'rgba(224,168,0,0.16)';     // seen (not in range)
                 else if (d <= sight) fill = 'rgba(120,130,140,0.10)';           // in sight distance but cover blocks
                 if (fill) { ctx.fillStyle = fill; ctx.fillRect(xx * size, yy * size, size, size); }
@@ -420,7 +584,7 @@ class Renderer {
             const ex = e.x * size + size / 2, ey = e.y * size + size / 2;
             const blocked = this.losBlocked(ent.x, ent.y, e.x, e.y, ignoreCover);
             const d = rangeDist(e.x, e.y);
-            const inRange = !blocked && d <= reach;
+            const inRange = this.canHit(ent, e.x, e.y, ignoreCover) && d <= reach;
             const seen = !blocked && d <= sight;
             let col = 'rgba(150,160,170,0.5)';                 // out of sight / behind cover
             if (inRange) col = 'rgba(224,90,60,0.95)';

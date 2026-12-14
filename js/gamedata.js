@@ -5,34 +5,33 @@ window.GAME_DATA = {
     {
       "id": "paladin",
       "name": "Paladin",
-      "abilities": "The wall — 🛡3 and always blocks 1 hit (+1🛡). Heavy armour makes him slow to Flee. Reach 1: a foe striking from beyond his reach takes no blow back, so keep him in the front line.\n\n2☼: Give an ally +1 to their next roll (lose 1 life).\n3☼: Draw an extra card.\nEnd your turn beside an ally to regain 2 life.",
-      "objectiveAbilities": "7◆: Allies 1 space away get +1 to their rolls.\n\n5◆ (6☼): Teleport next to any living ally (lose 2 life).",
+      "abilities": "2☼: An ally gets +1 on their next roll (you lose 1 life).\n3☼: Draw a card.\nEnd your turn next to an ally: regain 2 life.",
+      "objectiveAbilities": "5◆ (4☼): Teleport next to any living ally (lose 2 life).\n7◆: Allies next to you get +1 on their rolls.",
       "color": "RED",
       "pair": "red",
       "cardFace": "front",
       "art": "players/red2.jpg",
       "stats": {
-        "a1": 4,
+        "a1": 6,
         "a2": null,
-        "m1": 12,
+        "m1": 4,
         "m2": null,
-        "ba": 4,
-        "bm": 6,
+        "ba": 6,
+        "bm": 4,
         "life": 8
       },
       "combat": {
         "attack": 2,
-        "defense": 3,
+        "defense": 4,
         "reach": 1,
-        "baseShield": 1,
-        "fleeMod": 1
+        "baseShield": 1
       }
     },
     {
       "id": "barbarian",
       "name": "Barbarian",
-      "abilities": "Raw power — ⚔4, reach 1. A pure melee bruiser: he hits hardest toe-to-toe, but an enemy striking from beyond his reach takes no counter, so a ranged foe can wear him down. Heavy — slow to Flee.\n\n4☼: On your next move, destroy every minion you end adjacent to along the way.",
-      "objectiveAbilities": "5◆ (3☼): Haul every minion 6+ spaces away next to you and fight them (spend extra ☼ to reach farther).",
+      "abilities": "2☼: On your next move, destroy every minion you end next to.",
+      "objectiveAbilities": "5◆ (2☼): Pull every minion within 6 spaces next to you and fight each one.",
       "color": "RED",
       "pair": "red",
       "cardFace": "back",
@@ -40,35 +39,35 @@ window.GAME_DATA = {
       "stats": {
         "a1": 4,
         "a2": null,
-        "m1": 12,
+        "m1": 6,
         "m2": null,
         "ba": 4,
         "bm": 6,
         "life": 8
       },
       "combat": {
-        "attack": 4,
-        "defense": 2,
+        "attack": 5,
+        "defense": 1,
         "reach": 1
       }
     },
     {
       "id": "hunter",
       "name": "Hunter",
-      "abilities": "Marksman — reach 2, so he strikes minions that can't strike back.\n\n3☼: Summon your pet (🐾 button) — a hero-side piece (⚔1 / 🛡1 / ❤3). 2☼: your pet takes an action. The pet shares your movement rolls (not bonus dice), flies over obstacles (not walls), and is DESTROYED if it ever fights the monster itself.",
-      "objectiveAbilities": "5◆ (6☼): Summon a second pet.",
+      "abilities": "2☼: Summon your hawk next to you (⚔2 🛡1 ❤3). One at a time.\nThe hawk flies up to 5 spaces free each turn, over obstacles and pieces (not walls). 1☼: it attacks.",
+      "objectiveAbilities": "5◆: Your hawk becomes a great hawk (⚔3 ❤5).",
       "color": "YELLOW",
       "pair": "yellow",
       "cardFace": "front",
       "art": "players/yellow1.jpg",
       "stats": {
-        "a1": 4,
+        "a1": 12,
         "a2": null,
-        "m1": 20,
+        "m1": 4,
         "m2": null,
-        "ba": 6,
-        "bm": 12,
-        "life": 6
+        "ba": 8,
+        "bm": 4,
+        "life": 5
       },
       "combat": {
         "attack": 3,
@@ -79,8 +78,8 @@ window.GAME_DATA = {
     {
       "id": "scout",
       "name": "Scout",
-      "abilities": "Nimble — the party's escape artist: he Flees on 1 fewer shield than anyone else.\n\n1☼: +2 to your movement roll.\n5֍: spend a movement roll as an action.",
-      "objectiveAbilities": "5◆ (4☼): Dash to any wall in line of sight, then end your turn.",
+      "abilities": "1☼: +2 to your movement roll.\n5֍: Turn a movement roll into an action.",
+      "objectiveAbilities": "5◆ (2☼): Dash to any wall you can see, then end your turn.",
       "color": "YELLOW",
       "pair": "yellow",
       "cardFace": "back",
@@ -88,34 +87,33 @@ window.GAME_DATA = {
       "stats": {
         "a1": 4,
         "a2": null,
-        "m1": 20,
+        "m1": 12,
         "m2": null,
-        "ba": 6,
-        "bm": 12,
+        "ba": 4,
+        "bm": 8,
         "life": 5
       },
       "combat": {
-        "attack": 2,
-        "defense": 2,
-        "reach": 1,
-        "fleeMod": -1
+        "attack": 1,
+        "defense": 3,
+        "reach": 1
       }
     },
     {
       "id": "wizard",
       "name": "Wizard",
-      "abilities": "Caster — strikes at reach 2 but frail (⚔1 / 🛡1 / ❤4). Wins through spell cards, not blows.\n\n2☼: Reroll any of your dice this turn.\n4☼: Draw an extra card.\nYou may discard a card to draw another.",
-      "objectiveAbilities": "3◇: Relocate 1 door.\n5◇: Relocate 1 door.\n\n5◆ (6☼): Trade places with any object on the board.",
+      "abilities": "2☼: Reroll any of your dice.\n4☼: Draw a card.",
+      "objectiveAbilities": "3◇: Move 1 door.\n5◇: Move 1 door.\n5◆ (6☼): Swap places with any object.",
       "color": "BLUE",
       "pair": "blue",
       "cardFace": "front",
       "art": "players/blue2.jpg",
       "stats": {
-        "a1": 6,
+        "a1": 10,
         "a2": null,
         "m1": 4,
-        "m2": 4,
-        "ba": 4,
+        "m2": null,
+        "ba": 6,
         "bm": 4,
         "life": 4
       },
@@ -128,73 +126,72 @@ window.GAME_DATA = {
     {
       "id": "enchantress",
       "name": "Enchantress",
-      "abilities": "Controller — bends the board rather than trading blows (⚔1 / 🛡1). Win with utility.\n\n4☼: Walk through a wall.\n5☼: Move a monster or an ally 1 space.\nYou may discard a card to draw another.",
-      "objectiveAbilities": "4◆ (6☼): Play any ally's card on any hero.\n5◆ (7☼): Use an action anywhere on the board.",
+      "abilities": "4֍: Walk through a wall.\n3☼: Move the monster or an ally 1 space.",
+      "objectiveAbilities": "4◆ (4☼): Play an ally's card on any hero.\n5◆ (3☼): Take an action anywhere on the board.",
       "color": "BLUE",
       "pair": "blue",
       "cardFace": "back",
       "art": "players/blue1.jpg",
       "stats": {
         "a1": 4,
-        "a2": 4,
-        "m1": 6,
+        "a2": null,
+        "m1": 10,
         "m2": null,
         "ba": 4,
-        "bm": 4,
-        "life": 5
+        "bm": 6,
+        "life": 4
       },
       "combat": {
         "attack": 1,
-        "defense": 1,
+        "defense": 2,
         "reach": 1
       }
     },
     {
       "id": "thief",
       "name": "Thief",
-      "abilities": "Assassin — ⚔4 and slips away easily (Flees on 1 fewer shield), but fragile (🛡1 / ❤5). Reach 1: devastating up close. Moves diagonally (GREEN).\n\n1☼ + 2֍: Use an action 2 spaces away.\n5☼: Use an ally hero's card.",
-      "objectiveAbilities": "5◆ (6☼): Cannot be targeted or seen until your next turn.",
+      "abilities": "1☼ + 2֍: Take an action 2 spaces away.\n4☼: Use an ally's card.",
+      "objectiveAbilities": "5◆ (6☼): Can't be seen or targeted until your next turn.",
       "color": "GREEN",
       "pair": "green",
       "cardFace": "front",
       "art": "players/green1.jpg",
       "stats": {
-        "a1": 8,
+        "a1": 10,
         "a2": null,
-        "m1": 10,
-        "m2": 4,
-        "ba": 4,
-        "bm": 10,
+        "m1": 6,
+        "m2": null,
+        "ba": 6,
+        "bm": 4,
         "life": 5
       },
       "combat": {
-        "attack": 4,
+        "attack": 5,
         "defense": 1,
-        "reach": 1,
-        "fleeMod": -1
+        "reach": 1
       }
     },
     {
       "id": "ranger",
       "name": "Ranger",
-      "abilities": "Sharpshooter — reach 3, and +1 attack die when striking from 2+ spaces away. Staying back keeps him safe: a target he out-reaches can't strike back. Moves diagonally (GREEN).\n\n2☼: Deal 2 damage to a minion within reach.\n3☼ + 4֍: Move an objective 1 space.",
+      "abilities": "2☼: Deal 2 damage to a minion in reach.\n3☼ + 4֍: Move an objective 1 space.",
       "objectiveAbilities": "5◆ (4☼): Reroll any of your movement dice.",
       "color": "GREEN",
       "pair": "green",
       "cardFace": "back",
       "art": "players/green2.jpg",
       "stats": {
-        "a1": 4,
+        "a1": 6,
         "a2": null,
         "m1": 10,
-        "m2": 8,
+        "m2": null,
         "ba": 4,
-        "bm": 10,
-        "life": 6
+        "bm": 6,
+        "life": 5
       },
       "combat": {
         "attack": 3,
-        "defense": 2,
+        "defense": 1,
         "reach": 3,
         "rangedAttack": 1,
         "rangedFrom": 1
@@ -203,19 +200,19 @@ window.GAME_DATA = {
     {
       "id": "druid",
       "name": "Druid",
-      "abilities": "Shapeshifter — 3☼: Transform (persists until you change again; may be re-cast several times a turn). 4☼: Transform an ally for this turn. Your sheet shows the active form's roll bonuses.\n\nBEAR: +1⚔ / +1🛡 (bruiser).\nTURTLE: +2🛡 (shell).\nCHEETAH: -1🛡, +2 to movement rolls (fast, fragile).\nDEER: -1🛡; for 1☼ restore 2 life to any hero (fragile healer).",
-      "objectiveAbilities": "5◆ (3☼): Draw an extra card.",
+      "abilities": "3☼: Change form (lasts until you change again).\n4☼: Change an ally's form for this turn.\nBEAR: +1⚔ +1🛡\nTURTLE: +2🛡\nCHEETAH: −1🛡, +2 movement\nDEER: −1🛡; 1☼: restore 2 life to any hero",
+      "objectiveAbilities": "5◆ (3☼): Draw a card.",
       "color": "PURPLE",
       "pair": "purple",
       "cardFace": "front",
       "art": "players/purple2.jpg",
       "stats": {
-        "a1": 6,
+        "a1": 8,
         "a2": null,
-        "m1": 8,
+        "m1": 6,
         "m2": null,
-        "ba": 4,
-        "bm": 10,
+        "ba": 6,
+        "bm": 4,
         "life": 6
       },
       "combat": {
@@ -227,27 +224,26 @@ window.GAME_DATA = {
     {
       "id": "cleric",
       "name": "Cleric",
-      "abilities": "Blessed — 🛡3 and always blocks 1 hit (+1🛡): very hard to put down, though heavy and slow to Flee.\n\n4☼: Restore 3 life to any living hero.\n12☼: Revive any hero to half health (ends both heroes' turns).\nBoth your dice count as actions OR movement.",
-      "objectiveAbilities": "5◆ (3☼): Give an ally +2 to a roll (you lose 2 life).",
+      "abilities": "4☼: Restore 3 life to any hero.\n10☼: Revive any hero at half life (ends both your turns).\nBoth your dice count as actions or movement.",
+      "objectiveAbilities": "5◆ (3☼): An ally gets +2 on a roll (you lose 2 life).",
       "color": "PURPLE",
       "pair": "purple",
       "cardFace": "back",
       "art": "players/purple1.jpg",
       "stats": {
         "a1": 6,
-        "a2": 8,
+        "a2": null,
         "m1": 8,
-        "m2": 6,
+        "m2": null,
         "ba": 4,
         "bm": 6,
         "life": 6
       },
       "combat": {
         "attack": 1,
-        "defense": 3,
+        "defense": 2,
         "reach": 1,
-        "baseShield": 1,
-        "fleeMod": 1
+        "baseShield": 1
       }
     }
   ],
@@ -255,25 +251,31 @@ window.GAME_DATA = {
     {
       "id": "maraurnzol",
       "name": "Maraurn'Zol",
-      "abilities": "A glass cannon that strikes from anywhere. On a GRID ROLL (both axes random — she can't aim) she lands and hits EVERY hero within her large sight (7), hard (⚔5) and THROUGH walls and objects. Her reach also applies to the grid roll, so she hits everyone within her blast radius of the landing too.\n\nx◆: +1 grid roll for every 4 objectives.\n2◆: Blast radius 1.\n4◆: Blast radius 2.\n7◆: Blast radius 3.\n\nIf she MOVES instead, she makes only a weak melee strike (⚔2, reach 1). Easy to shove back (🛡0) — the only safety is out of her sight.",
-      "objectiveAbilities": "6◇: Add a copy of Maraurn'Zol (✚ Clone button). It takes its own grid-roll attack after her, with the same blast radius, and can't be killed — only shoved.\n\n9◇: Take one extra grid-roll attack; every hero not behind a full wall is hit.",
+      "abilities": "GRID ROLL: strike every hero in sight. First roll each turn: choose the row or column.\nBlast: also hits every hero within the blast radius, through walls.\nMOVE instead: weak strike (⚔2).\n\nGrows: +1 grid roll at 2◆, 4◆, 6◆.\nx◆: +1 grid roll per 3 objectives.\n2◆: Blast radius 1.\n5◆: Blast radius 2.",
+      "objectiveAbilities": "6◇: Add a clone (✚ button). It takes its own grid roll after her and can only be shoved.\n7◇: +1 grid roll every turn.",
       "element": "Fire",
       "art": "players/bad5.jpg",
       "stats": {
         "monsterDie": 6,
         "movementDie": null,
-        "sight": 7,
+        "sight": 5,
         "gridAxis": "random",
         "gridRolls": 1,
-        "gridRollsEvery": 4,
-        "moves": 1
+        "gridRollsEvery": 3,
+        "moves": 1,
+        "gridRollsAt": [
+          2,
+          4,
+          6
+        ],
+        "steerFirst": true
       },
       "combat": {
-        "attack": 5,
+        "attack": 7,
         "moveAttack": 2,
         "defense": 0,
         "reach": 1,
-        "ignoreCover": true,
+        "ignoreCover": false,
         "reachAppliesToGrid": true,
         "blastLadder": [
           {
@@ -281,12 +283,8 @@ window.GAME_DATA = {
             "radius": 1
           },
           {
-            "at": 4,
+            "at": 5,
             "radius": 2
-          },
-          {
-            "at": 7,
-            "radius": 3
           }
         ]
       }
@@ -294,27 +292,38 @@ window.GAME_DATA = {
     {
       "id": "thefog",
       "name": "The Fog",
-      "abilities": "It has NO grid roll — it never teleports. It rolls its big movement die (D20, +2, and faster later) and slides forward, striking every hero within reach as it rolls over them. Its reach grows 1 → 2 → 3, so once it out-reaches you it can't be pushed back — break line of sight or get indoors.\n\n1◆: Reach 1 (strike 1 away).\n4◆: Reach 2.\n8◆: Reach 3.\n2◆: +D4 to movement rolls.\n4◆: +D4 to movement rolls.\n\nHeroes inside a building are SAFE. Sight 6.",
-      "objectiveAbilities": "2◇: The Fog sees heroes through all objects — but still NOT through building walls.\n\n9◇: Kill up to 2 heroes who are not inside a building.",
+      "abilities": "No grid roll, no sight. MOVE: roll a d6, creep that far, then strike every hero in the cloud, through walls.\nCloud = reach (starts at 1: the 3×3 around it).\nHeroes inside buildings are safe.\n\nGrows: +1 move at 2◆, 4◆, 6◆.\n3◆: Cloud reach 2.\n3◆: +d4 to movement.\n6◆: Cloud reach 3.",
+      "objectiveAbilities": "2◇: Heroes in the cloud can't work objectives.\n7◇: Kill up to 2 heroes not inside a building.",
       "element": "Smoke",
       "art": "players/bad4.jpg",
       "stats": {
         "monsterDie": 6,
-        "movementDie": 20,
-        "sight": 6,
+        "movementDie": 6,
+        "sight": 1,
         "gridAxis": null,
         "gridRolls": 0,
         "moves": 1,
-        "moveFlat": 2,
+        "moveFlat": 0,
         "moveDiceLadder": [
           {
-            "at": 2,
-            "die": 4
-          },
-          {
-            "at": 4,
+            "at": 3,
             "die": 4
           }
+        ],
+        "sightLadder": [
+          {
+            "at": 3,
+            "sight": 2
+          },
+          {
+            "at": 6,
+            "sight": 3
+          }
+        ],
+        "movesAt": [
+          2,
+          4,
+          6
         ]
       },
       "combat": {
@@ -324,32 +333,38 @@ window.GAME_DATA = {
         "buildingsSafe": true,
         "reachLadder": [
           {
-            "at": 4,
+            "at": 3,
             "reach": 2
           },
           {
-            "at": 8,
+            "at": 6,
             "reach": 3
           }
-        ]
+        ],
+        "ignoreCover": true
       }
     },
     {
       "id": "ghathag",
       "name": "Ghathag",
-      "abilities": "A stalker with NO grid roll — each move he steps toward the nearest hero and strikes at reach 1, hitting hard (⚔4, ⚔6 once enraged) and shrugging off pushes (🛡2, hard to shove). Sight 4, but only 1 while stalking — slip out of his lane and he loses you. He cannot enter buildings.\n\nx◆: +1 move for every 4 objectives.\n2◆: Step 3 spaces.\n4◆: Step 3 more.\n6◆: Step 3 more.\n3◆: Place a barrier (🧱 button) — blocks movement and line of sight.\n4◆: Enraged — permanent +2 attack (⚔6).",
-      "objectiveAbilities": "3◇: Place 2 barriers.\n5◇: Place 2 barriers.\n4◆: Barriers placed now have +2 life.\n7◆: Barriers placed now have +2 more life.\n9◇: Turn every barrier into a minion (roll each for its health).",
+      "abilities": "GRID ROLL (blink): strike every hero in sight. First blink each turn: choose the row or column.\nThen STALK 3 and strike one hero within reach.\nCan't enter buildings.\n\nGrows: +1 grid roll at 2◆, 4◆, 6◆.\nx◆: +1 move per 4 objectives.\n3◆: Place a barrier (barrier button).\n4◆: Enraged: ⚔6.\n4◆: Stalk 5.",
+      "objectiveAbilities": "5◇: Place 2 barriers.\n7◇: Every barrier becomes a minion (roll d4 for each one's life).",
       "element": "Claw",
       "art": "players/bad2.jpg",
       "stats": {
         "monsterDie": 6,
         "movementDie": null,
-        "sight": 4,
-        "stalkSight": 1,
-        "gridAxis": null,
-        "gridRolls": 0,
+        "sight": 5,
+        "gridAxis": "random",
+        "gridRolls": 1,
         "moves": 1,
-        "movesEvery": 4
+        "movesEvery": 4,
+        "gridRollsAt": [
+          2,
+          4,
+          6
+        ],
+        "steerFirst": true
       },
       "combat": {
         "attack": 4,
@@ -366,74 +381,64 @@ window.GAME_DATA = {
     {
       "id": "oblex",
       "name": "Oblex",
-      "abilities": "Weak itself — its minions do the fighting. On a GRID ROLL it controls the COLUMN and rolls the row, then may swap places with any minion. It gets no extra grid rolls. Its own strike is weak (⚔2, sight 4); the danger is the swarm it drops in your face, and it is hard to slip away from (flee +1).\n\n1◆: Summon 1 + 1 per 3 objectives (roll each d4 for health).\n3◆: Or give +1 attack to one minion.\n5◆: All minions may move 2 spaces each turn.\n\nMinion baseline ⚔2 / 🛡1 / ❤ d4; the ladder buffs below apply to every minion automatically.",
-      "objectiveAbilities": "1◇: Summon 2 minions.\n3◇: Summon 3 minions.\n5◇: Summon 4 minions.\n4◆: Every minion gets +1 attack (automatic).\n6◆: Every minion gets +1 reach (automatic).\n7◆: Every minion gets +1 attack (automatic).\n9◇: Double the number of minions on the board.",
+      "abilities": "GRID ROLL: choose the column, roll the row, then may swap places with any minion. Strike every hero in sight.\nMinions GUARD: heroes can't work an objective with one of its minions next to it.\nMinions: ⚔2 🛡1 ❤d4.\n\nGrows: +1 grid roll at 2◆, 4◆, 6◆.\n1◆: Summon 1 minion, +1 per 3 objectives.\n3◆: Or give one minion +1 attack.\n5◆: Every minion may move 2.",
+      "objectiveAbilities": "1◇: Summon 2 minions.\n3◇: Summon 3 minions.\n4◆: Minions +1 attack.\n5◇: Summon 4 minions.\n6◆: Minions +1 reach.\n7◆: Minions +1 attack.\n7◇: Double the minions on the board.",
       "element": "Flesh",
       "art": "players/bad3.jpg",
       "stats": {
         "monsterDie": 6,
         "movementDie": null,
-        "sight": 4,
+        "sight": 5,
         "gridAxis": "x",
         "gridRolls": 1,
-        "gridRollsEvery": 0,
-        "moves": 1
+        "moves": 1,
+        "gridRollsAt": [
+          2,
+          4,
+          6
+        ]
       },
       "combat": {
-        "attack": 2,
+        "attack": 3,
         "defense": 0,
-        "reach": 1,
-        "fleeMod": 1
+        "reach": 1
       }
     },
     {
       "id": "wyhtthetrickster",
       "name": "Wyht, the Trickster",
-      "abilities": "A trickster who wins by disruption, not damage. On a GRID ROLL she CHOOSES a row or a column and rolls the other, blinking into position; a hero she passes in her sight (5) takes a weak hit (⚔2). She is easy to slip away from (flee -1).\n\nx◆: +1 grid roll for every 3 objectives.\n2◆: Relocate any 1 objective to a space you choose.\n4◆: Every hero discards 1 card — or one hero of your choice discards 2.\n6◆: Draw 2 monster cards, OR one hero of your choice discards down to 4 cards.\n8◆: Swap the positions of two objectives, or add +1 to one objective's value.\n\nWyht draws an extra card whenever she draws.",
-      "objectiveAbilities": "1◇: Add 1 objective to the board (raises the heroes' goal).\n3◇: Randomly relocate ALL objectives.\n5◇: Add 1 objective to the board.\n10◇: Choose a hero — they die.",
+      "abilities": "GRID ROLL: choose the row or column. Strike every hero in sight.\nDraws 2 cards instead of 1.\n\nGrows: +1 grid roll at 2◆, 4◆, 6◆.\n2◆: Move 1 objective (not one with a hero next to it).\n4◆: Every hero discards 1 card, or one hero discards 2.\n6◆: Draw 2 cards, or one hero discards down to 4.\n7◆: Swap two objectives, or +1 to one objective (max 6).",
+      "objectiveAbilities": "1◇: Add 1 objective (raises the goal).\n3◇: Randomly move every objective.\n5◇: Add 1 objective.\n7◇: Choose a hero: they die.",
       "element": "Mind",
       "art": "players/bad1.jpg",
       "stats": {
         "monsterDie": 6,
         "movementDie": null,
-        "sight": 5,
+        "sight": 7,
         "gridAxis": "choose",
         "gridRolls": 1,
-        "gridRollsEvery": 3,
-        "moves": 1
+        "moves": 1,
+        "gridRollsAt": [
+          2,
+          4,
+          6
+        ]
       },
       "combat": {
         "attack": 2,
         "defense": 0,
-        "reach": 1,
-        "fleeMod": -1
+        "reach": 1
       }
     }
   ],
   "cards": [
-    {
-      "id": 162,
-      "name": "SpellBook +1",
-      "deck": "White",
-      "side": "hero",
-      "timing": "hand",
-      "copies": 6,
-      "cost": "0",
-      "text": "Add +1 to your next action roll (this turn).",
-      "art": "cards/spell1.png",
-      "effect": {
-        "flat": 1,
-        "scope": "action",
-        "duration": "once"
-      }
-    },
     {
       "id": 151,
       "name": "SpellBook +2",
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 5,
+      "copies": 2,
       "cost": "1☼",
       "text": "Add +2 to your next action roll (this turn).",
       "art": "cards/spell2.png",
@@ -449,10 +454,10 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 3,
+      "copies": 2,
       "cost": "1☼",
       "text": "Add +3 to your next action roll (this turn).",
-      "art": "",
+      "art": "cards/spell1.png",
       "effect": {
         "flat": 3,
         "scope": "action",
@@ -465,7 +470,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 6,
+      "copies": 1,
       "cost": "0",
       "text": "Add +2 to your next movement roll (this turn).",
       "art": "cards/bootG.png",
@@ -481,7 +486,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 4,
+      "copies": 2,
       "cost": "1☼",
       "text": "Add +4 to your next movement roll (this turn).",
       "art": "cards/bootB.png",
@@ -497,7 +502,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 2,
+      "copies": 1,
       "cost": "2☼",
       "text": "Add +6 to your next movement roll (this turn).",
       "art": "cards/bootR.png",
@@ -513,7 +518,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 3,
+      "copies": 2,
       "cost": "0",
       "text": "Add +2 to your next action AND your next movement roll (this turn).",
       "art": "cards/sprint.png"
@@ -524,10 +529,10 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 4,
+      "copies": 3,
       "cost": "1☼",
       "text": "+2 attack dice on your next attack this turn.",
-      "art": "",
+      "art": "cards/whetstone.jpg",
       "effect": {
         "attackDice": 2,
         "scope": "attack",
@@ -542,8 +547,8 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 4,
       "cost": "0",
-      "text": "+2 defense dice on your next defense this turn.",
-      "art": "",
+      "text": "+2 defense dice on your next defense.",
+      "art": "cards/brace.jpg",
       "effect": {
         "defenseDice": 2,
         "scope": "defense",
@@ -556,10 +561,10 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 3,
+      "copies": 2,
       "cost": "1☼",
       "text": "Your next attack lands +1 automatic skull, before any dice.",
-      "art": "",
+      "art": "cards/called-shot.jpg",
       "effect": {
         "skull": 1,
         "scope": "attack",
@@ -575,7 +580,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "2☼",
       "text": "+3 attack dice on your next attack this turn.",
-      "art": "",
+      "art": "cards/battle-fury.jpg",
       "effect": {
         "attackDice": 3,
         "scope": "attack",
@@ -588,10 +593,10 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 3,
+      "copies": 2,
       "cost": "1☼",
       "text": "Until your next turn, you always block 1 extra hit (+1 shield).",
-      "art": "",
+      "art": "cards/iron-skin.jpg",
       "effect": {
         "shield": 1,
         "scope": "defense",
@@ -604,9 +609,9 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 4,
+      "copies": 3,
       "cost": "3☼",
-      "text": "Revive a dead hero to 4 life. It may move this turn but not use action dice.",
+      "text": "Revive a hero whose gravestone is next to you, at 4 life. They can move this turn but not act.",
       "art": "cards/revive.png"
     },
     {
@@ -615,7 +620,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 5,
+      "copies": 4,
       "cost": "X☼",
       "text": "Restore X+2 life to you or a hero within 1 space.",
       "art": "cards/potion.png"
@@ -626,10 +631,10 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 5,
+      "copies": 4,
       "cost": "1☼",
       "text": "Restore 3 life to any hero within 1 space.",
-      "art": ""
+      "art": "cards/first-aid.jpg"
     },
     {
       "id": 314,
@@ -637,10 +642,10 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 3,
+      "copies": 2,
       "cost": "2☼",
       "text": "Restore 2 life to yourself and draw a card.",
-      "art": ""
+      "art": "cards/second-wind.jpg"
     },
     {
       "id": 315,
@@ -648,10 +653,10 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 4,
+      "copies": 3,
       "cost": "1☼",
       "text": "Draw 2 cards.",
-      "art": ""
+      "art": "cards/scavenge.jpg"
     },
     {
       "id": 205,
@@ -659,7 +664,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "draw",
-      "copies": 5,
+      "copies": 2,
       "cost": "0",
       "text": "If you draw this from the hero pile, discard it and the monster draws a card instead.",
       "art": "cards/corrupt.png"
@@ -670,10 +675,10 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 3,
+      "copies": 2,
       "cost": "0",
       "text": "Give a card to an ally (use the Give button), then draw a card.",
-      "art": ""
+      "art": "cards/trade-secrets.jpg"
     },
     {
       "id": 175,
@@ -681,7 +686,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 4,
+      "copies": 3,
       "cost": "2☼",
       "text": "Move to the nearest door and enter that building (choose if tied).",
       "art": "cards/house.png"
@@ -692,9 +697,9 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 4,
+      "copies": 3,
       "cost": "X☼",
-      "text": "Move X heroes to your space (they choose where; not through walls). Only heroes who already took their turn.",
+      "text": "Move X heroes who already took their turn to your space.",
       "art": "cards/gather.png"
     },
     {
@@ -703,9 +708,9 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 6,
+      "copies": 3,
       "cost": "1☼",
-      "text": "Move a monster or minion 1 space (not through walls/objects, and not into a space that starts a fight).",
+      "text": "Move the monster or a minion 1 space.",
       "art": "cards/distract.png"
     },
     {
@@ -714,10 +719,10 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 3,
+      "copies": 2,
       "cost": "2☼",
       "text": "Until your next turn you cannot be seen or targeted — slip out of any fight.",
-      "art": ""
+      "art": "cards/smoke-bomb.jpg"
     },
     {
       "id": 318,
@@ -725,10 +730,10 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 3,
+      "copies": 2,
       "cost": "2☼",
       "text": "Swap places with any ally hero anywhere on the board.",
-      "art": ""
+      "art": "cards/blink.jpg"
     },
     {
       "id": 319,
@@ -738,8 +743,8 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 3,
       "cost": "1☼",
-      "text": "An ally within 1 space rolls +2 defense dice on their next defense.",
-      "art": ""
+      "text": "An ally within 1 space gets +2 defense dice on their next defense.",
+      "art": "cards/guardian-s-vow.jpg"
     },
     {
       "id": 285,
@@ -747,10 +752,10 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 3,
-      "cost": "3☼",
-      "text": "Negate the effects of any one card the monster plays this turn.",
-      "art": "cards/aid.png"
+      "copies": 2,
+      "cost": "0",
+      "text": "The monster plays a card: cancel it.",
+      "art": "cards/counter.png"
     },
     {
       "id": 320,
@@ -758,10 +763,10 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "hand",
-      "copies": 3,
+      "copies": 2,
       "cost": "2☼",
       "text": "Move an objective 1 space in any direction (not through walls).",
-      "art": ""
+      "art": "cards/beacon.jpg"
     },
     {
       "id": 192,
@@ -769,7 +774,7 @@ window.GAME_DATA = {
       "deck": "White",
       "side": "hero",
       "timing": "draw",
-      "copies": 4,
+      "copies": 1,
       "cost": "0",
       "text": "You find nothing.",
       "art": "cards/empty.png"
@@ -799,7 +804,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "2☼",
       "text": "The monster's Strikes this turn roll +3 attack dice.",
-      "art": "",
+      "art": "cards/frenzy.jpg",
       "effect": {
         "attackDice": 3,
         "scope": "attack",
@@ -814,8 +819,8 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 3,
       "cost": "0",
-      "text": "This turn the monster is hard to shove: +2 defense dice whenever it is attacked.",
-      "art": "",
+      "text": "Until your next turn: the monster gets +2 defense dice when attacked.",
+      "art": "cards/thick-hide.jpg",
       "effect": {
         "defenseDice": 2,
         "scope": "defense",
@@ -830,8 +835,8 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 2,
       "cost": "3☼",
-      "text": "This turn the monster is almost unmovable: +3 defense dice whenever it is attacked.",
-      "art": "",
+      "text": "Until your next turn: the monster gets +3 defense dice when attacked.",
+      "art": "cards/carapace.jpg",
       "effect": {
         "defenseDice": 3,
         "scope": "defense",
@@ -847,7 +852,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "1☼",
       "text": "The monster's Strikes this turn land +2 automatic skulls, before dice.",
-      "art": "",
+      "art": "cards/savage-blow.jpg",
       "effect": {
         "skull": 2,
         "scope": "attack",
@@ -860,7 +865,7 @@ window.GAME_DATA = {
       "deck": "Black",
       "side": "monster",
       "timing": "hand",
-      "copies": 8,
+      "copies": 6,
       "cost": "0",
       "text": "Randomly place 1 minion (roll its d4 health).",
       "art": "cards/summon.png"
@@ -885,7 +890,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "4☼",
       "text": "Summon 3 minions next to the monster, each at full 4 health.",
-      "art": ""
+      "art": "cards/dark-ritual.jpg"
     },
     {
       "id": 142,
@@ -893,7 +898,7 @@ window.GAME_DATA = {
       "deck": "Black",
       "side": "monster",
       "timing": "hand",
-      "copies": 5,
+      "copies": 4,
       "cost": "X☼",
       "text": "Move any minions a total of X spaces (divide freely between them).",
       "art": "cards/minmove.png"
@@ -907,7 +912,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "2☼",
       "text": "Every minion rolls +1 attack die this turn.",
-      "art": ""
+      "art": "cards/feeding-frenzy.jpg"
     },
     {
       "id": 268,
@@ -917,7 +922,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 4,
       "cost": "0",
-      "text": "Your next grid roll this turn: place the monster EXACTLY — choose both the column and the row instead of rolling.",
+      "text": "Your next grid roll: choose both the row and the column (an empty square).",
       "art": "cards/surprise.png"
     },
     {
@@ -926,9 +931,9 @@ window.GAME_DATA = {
       "deck": "Black",
       "side": "monster",
       "timing": "hand",
-      "copies": 5,
+      "copies": 4,
       "cost": "X☼",
-      "text": "Move the monster and/or minions a total of X spaces. Any hero Struck may Flee as normal.",
+      "text": "Move the monster and/or minions X spaces in total.",
       "art": "cards/move.png"
     },
     {
@@ -940,7 +945,7 @@ window.GAME_DATA = {
       "copies": 3,
       "cost": "3☼",
       "text": "Take one extra move this turn.",
-      "art": ""
+      "art": "cards/relentless.jpg"
     },
     {
       "id": 336,
@@ -951,7 +956,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "5☼",
       "text": "Take one extra grid-roll attack this turn.",
-      "art": ""
+      "art": "cards/overrun.jpg"
     },
     {
       "id": 337,
@@ -962,7 +967,7 @@ window.GAME_DATA = {
       "copies": 3,
       "cost": "2☼",
       "text": "Re-roll your next grid roll and keep whichever landing you prefer.",
-      "art": ""
+      "art": "cards/ambush.jpg"
     },
     {
       "id": 338,
@@ -972,8 +977,8 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 3,
       "cost": "2☼",
-      "text": "Place a 2-life barrier (2x1). It blocks movement and line of sight.",
-      "art": ""
+      "text": "Place two barriers side by side (2 life each). They block movement and line of sight.",
+      "art": "cards/wall-of-bone.jpg"
     },
     {
       "id": 77,
@@ -983,7 +988,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 3,
       "cost": "0",
-      "text": "Lock a building door; place a key on a random space. Heroes must carry the key to the door and spend an action to unlock it.",
+      "text": "Lock a building door (no hero inside) and put the key on a random square. A hero carries the key to the door and spends 1☼ to unlock it.",
       "art": "cards/doors.png"
     },
     {
@@ -1003,7 +1008,7 @@ window.GAME_DATA = {
       "deck": "Black",
       "side": "monster",
       "timing": "hand",
-      "copies": 5,
+      "copies": 4,
       "cost": "X☼",
       "text": "Choose X heroes. Next turn each has -2 to action rolls and -4 to movement rolls.",
       "art": "cards/necro.png"
@@ -1014,7 +1019,7 @@ window.GAME_DATA = {
       "deck": "Black",
       "side": "monster",
       "timing": "hand",
-      "copies": 5,
+      "copies": 4,
       "cost": "X☼",
       "text": "Target a hero: -(X+1) to their next action and movement rolls.",
       "art": "cards/curse.png"
@@ -1028,7 +1033,7 @@ window.GAME_DATA = {
       "copies": 3,
       "cost": "2☼",
       "text": "Every hero discards 1 card of their choice.",
-      "art": ""
+      "art": "cards/mind-fog.jpg"
     },
     {
       "id": 340,
@@ -1039,7 +1044,7 @@ window.GAME_DATA = {
       "copies": 2,
       "cost": "3☼",
       "text": "A hero of your choice discards 2 cards.",
-      "art": ""
+      "art": "cards/nightmare.jpg"
     },
     {
       "id": 341,
@@ -1050,7 +1055,7 @@ window.GAME_DATA = {
       "copies": 3,
       "cost": "1☼",
       "text": "A hero of your choice rolls 2 fewer defense dice on their next defense.",
-      "art": ""
+      "art": "cards/terrify.jpg"
     },
     {
       "id": 342,
@@ -1061,7 +1066,7 @@ window.GAME_DATA = {
       "copies": 3,
       "cost": "2☼",
       "text": "Relocate an objective to a random space on the board.",
-      "art": ""
+      "art": "cards/scatter.jpg"
     },
     {
       "id": 343,
@@ -1072,7 +1077,7 @@ window.GAME_DATA = {
       "copies": 1,
       "cost": "6☼",
       "text": "Choose a hero within the monster's sight: they take 3 wounds (no defense roll).",
-      "art": ""
+      "art": "cards/blood-price.jpg"
     },
     {
       "id": 344,
@@ -1082,8 +1087,424 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 1,
       "cost": "6☼",
-      "text": "Every hero the monster can see is Struck (roll the monster's attack against each, one at a time).",
-      "art": ""
+      "text": "Strike every hero the monster can see.",
+      "art": "cards/cataclysm.jpg"
+    },
+    {
+      "deck": "White",
+      "side": "hero",
+      "timing": "hand",
+      "id": 350,
+      "name": "Parry",
+      "copies": 3,
+      "cost": "0",
+      "text": "Your next defense blocks 1 extra hit (+1 shield).",
+      "effect": {
+        "shield": 1,
+        "scope": "defense",
+        "duration": "once"
+      },
+      "art": "cards/parry.jpg"
+    },
+    {
+      "deck": "White",
+      "side": "hero",
+      "timing": "hand",
+      "id": 351,
+      "name": "Riposte",
+      "copies": 2,
+      "cost": "0",
+      "text": "Your next defense: if you take no wounds, the attacker takes 1 hit, at any range.",
+      "effect": {
+        "riposte": 1,
+        "scope": "defense",
+        "duration": "once"
+      },
+      "art": "cards/riposte.jpg"
+    },
+    {
+      "deck": "White",
+      "side": "hero",
+      "timing": "hand",
+      "id": 352,
+      "name": "Last Stand",
+      "copies": 2,
+      "cost": "0",
+      "text": "Until your next turn: a hit that would drop you to 0 leaves you at 1.",
+      "effect": {
+        "laststand": 1,
+        "scope": "defense",
+        "duration": "once"
+      },
+      "art": "cards/last-stand.jpg"
+    },
+    {
+      "deck": "White",
+      "side": "hero",
+      "timing": "hand",
+      "id": 353,
+      "name": "Bodyguard",
+      "copies": 2,
+      "cost": "0",
+      "text": "An ally next to you is Struck: take that fight instead.",
+      "art": "cards/aid.png"
+    },
+    {
+      "deck": "White",
+      "side": "hero",
+      "timing": "hand",
+      "id": 354,
+      "name": "Sidestep",
+      "copies": 2,
+      "cost": "0",
+      "text": "Right after a fight you were in: step up to 2 spaces away for free (like a Flee).",
+      "art": "cards/sidestep.jpg"
+    },
+    {
+      "deck": "White",
+      "side": "hero",
+      "timing": "hand",
+      "id": 355,
+      "name": "Lucky Charm",
+      "copies": 2,
+      "cost": "0",
+      "text": "In your next fight (attacking or defending), re-roll your blank dice once.",
+      "effect": {
+        "reroll": 1,
+        "scope": "any",
+        "duration": "once"
+      },
+      "art": "cards/lucky-charm.jpg"
+    },
+    {
+      "deck": "White",
+      "side": "hero",
+      "timing": "hand",
+      "id": 356,
+      "name": "Flank",
+      "copies": 3,
+      "cost": "1☼",
+      "text": "+3 attack dice on your next attack — only if an ally is also next to the target.",
+      "effect": {
+        "attackDice": 3,
+        "scope": "attack",
+        "duration": "once"
+      },
+      "art": "cards/flank.jpg"
+    },
+    {
+      "deck": "White",
+      "side": "hero",
+      "timing": "hand",
+      "id": 357,
+      "name": "Sunder",
+      "copies": 2,
+      "cost": "1☼",
+      "text": "Your next attack: the target rolls 2 fewer defense dice.",
+      "effect": {
+        "pierce": 2,
+        "scope": "attack",
+        "duration": "once"
+      },
+      "art": "cards/sunder.jpg"
+    },
+    {
+      "deck": "White",
+      "side": "hero",
+      "timing": "hand",
+      "id": 358,
+      "name": "Shield Bash",
+      "copies": 2,
+      "cost": "1☼",
+      "text": "Your next attack: if it hits the monster, push it 2 spaces farther.",
+      "effect": {
+        "shove": 2,
+        "scope": "attack",
+        "duration": "once"
+      },
+      "art": "cards/shield-bash.jpg"
+    },
+    {
+      "deck": "White",
+      "side": "hero",
+      "timing": "hand",
+      "id": 359,
+      "name": "Cleave",
+      "copies": 2,
+      "cost": "1☼",
+      "text": "Your next attack: if it destroys a minion or barrier, attack another enemy next to you for free.",
+      "art": "cards/cleave.jpg"
+    },
+    {
+      "deck": "White",
+      "side": "hero",
+      "timing": "hand",
+      "id": 360,
+      "name": "War Cry",
+      "copies": 2,
+      "cost": "2☼",
+      "text": "Every ally within 2 spaces gets +1 attack die on their next attack this turn.",
+      "art": "cards/war-cry.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 370,
+      "name": "Spite",
+      "copies": 2,
+      "cost": "0",
+      "text": "When a hero destroys one of your minions or barriers, that hero takes 1 wound.",
+      "art": "cards/spite.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 371,
+      "name": "Retaliate",
+      "copies": 2,
+      "cost": "0",
+      "text": "A hero attacks the monster: it hits back even if the hero is out of its reach.",
+      "effect": {
+        "counterAny": 1,
+        "scope": "defense",
+        "duration": "once"
+      },
+      "art": "cards/retaliate.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 372,
+      "name": "Snare",
+      "copies": 2,
+      "cost": "0",
+      "text": "When a hero steps next to an objective, that hero's movement ends.",
+      "art": "cards/snare.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 400,
+      "name": "Meteor Shower",
+      "monster": "maraurnzol",
+      "copies": 2,
+      "cost": "3☼",
+      "text": "2 extra grid rolls this turn, fully random. They strike with ⚔3 and no blast.",
+      "art": "cards/meteor-shower.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 401,
+      "name": "Flare",
+      "monster": "maraurnzol",
+      "copies": 2,
+      "cost": "0",
+      "text": "Maraurn'Zol's next blast: +1 radius.",
+      "art": "cards/flare.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 402,
+      "name": "Scorched Earth",
+      "monster": "maraurnzol",
+      "copies": 2,
+      "cost": "1☼",
+      "text": "Your next grid roll: every hero within 1 square of the landing takes 1 wound.",
+      "art": "cards/scorched-earth.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 410,
+      "name": "Choking Mist",
+      "monster": "thefog",
+      "copies": 2,
+      "cost": "1☼",
+      "text": "This turn, heroes inside the cloud can't Flee.",
+      "art": "cards/choking-mist.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 411,
+      "name": "Seep",
+      "monster": "thefog",
+      "copies": 2,
+      "cost": "0",
+      "text": "The Fog creeps up to 2 spaces (no strike).",
+      "art": "cards/seep.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 412,
+      "name": "Smother",
+      "monster": "thefog",
+      "copies": 2,
+      "cost": "2☼",
+      "text": "This turn, every hero inside the cloud rolls 2 fewer defense dice.",
+      "art": "cards/smother.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 420,
+      "name": "Pounce",
+      "monster": "ghathag",
+      "copies": 2,
+      "cost": "2☼",
+      "text": "This turn Ghathag stalks 2 spaces farther, and his strikes roll +1 attack die.",
+      "effect": {
+        "attackDice": 1,
+        "scope": "attack",
+        "duration": "turn"
+      },
+      "art": "cards/pounce.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 421,
+      "name": "Blood Trail",
+      "monster": "ghathag",
+      "copies": 2,
+      "cost": "0",
+      "text": "Ghathag's next blink: choose both the row and the column, next to a wounded hero.",
+      "art": "cards/blood-trail.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 422,
+      "name": "Maul",
+      "monster": "ghathag",
+      "copies": 2,
+      "cost": "1☼",
+      "text": "Ghathag's next strike lands +2 automatic skulls.",
+      "effect": {
+        "skull": 2,
+        "scope": "attack",
+        "duration": "once"
+      },
+      "art": "cards/maul.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 430,
+      "name": "Spawn Pool",
+      "monster": "oblex",
+      "copies": 2,
+      "cost": "2☼",
+      "text": "Summon 2 minions next to Oblex, each at full 4 health.",
+      "art": "cards/spawn-pool.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 431,
+      "name": "Absorb",
+      "monster": "oblex",
+      "copies": 2,
+      "cost": "0",
+      "text": "One of your minions is destroyed: put it back next to Oblex with 1 life.",
+      "art": "cards/absorb.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 432,
+      "name": "Hive Mind",
+      "monster": "oblex",
+      "copies": 2,
+      "cost": "1☼",
+      "text": "This turn every minion moves 2 extra spaces and strikes with +1 attack die.",
+      "art": "cards/hive-mind.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 440,
+      "name": "Misdirection",
+      "monster": "wyhtthetrickster",
+      "copies": 2,
+      "cost": "0",
+      "text": "A hero starts working an objective: move it up to 2 spaces. It keeps its value.",
+      "art": "cards/misdirection.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 441,
+      "name": "Mirror Image",
+      "monster": "wyhtthetrickster",
+      "copies": 2,
+      "cost": "1☼",
+      "text": "Until your next turn, the first attack against Wyht misses completely (no push).",
+      "effect": {
+        "dodge": 1,
+        "scope": "defense",
+        "duration": "once"
+      },
+      "art": "cards/mirror-image.jpg"
+    },
+    {
+      "deck": "Black",
+      "side": "monster",
+      "timing": "hand",
+      "id": 442,
+      "name": "Pickpocket",
+      "monster": "wyhtthetrickster",
+      "copies": 2,
+      "cost": "1☼",
+      "text": "A hero in Wyht's sight discards 1 card at random, and Wyht draws 1.",
+      "art": "cards/pickpocket.jpg"
     }
-  ]
+  ],
+  "colors": {
+    "RED": {
+      "quirk": "Unyielding",
+      "text": "Always hit back when Struck, even from beyond your reach (not through walls).",
+      "counterAny": true
+    },
+    "YELLOW": {
+      "quirk": "Nimble",
+      "text": "+1 Flee step whenever you are Struck.",
+      "nimble": true
+    },
+    "BLUE": {
+      "quirk": "Spellbook",
+      "text": "Hold up to 7 cards. Once per turn: discard a card to draw one.",
+      "handLimit": 7
+    },
+    "GREEN": {
+      "quirk": "Agile",
+      "text": "Move diagonally.",
+      "diagonal": true
+    },
+    "PURPLE": {
+      "quirk": "Lifebinder",
+      "text": "Each ☼ you spend on a gravestone counts double.",
+      "reviveMult": 2
+    }
+  }
 };

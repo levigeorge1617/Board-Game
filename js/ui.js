@@ -4,6 +4,25 @@ class UIManager {
         this.initEventListeners();
         this.initSidebarChrome();
         this.renderTemplatesShelf();
+        this.renderPrefabShelf();
+    }
+
+    // Built-in prefab buildings (js/prefabs.js), each with a mini floor plan.
+    renderPrefabShelf() {
+        const shelf = document.getElementById('prefab-shelf');
+        if (!shelf || typeof PREFAB_BUILDINGS === 'undefined') return;
+        shelf.innerHTML = PREFAB_BUILDINGS.map(p =>
+            `<button class="prefab-item" data-prefab="${p.id}" title="${p.blurb}">` +
+                `<span class="prefab-pic">${prefabThumb(p, 7)}</span>` +
+                `<span class="prefab-name">${p.name}</span>` +
+                `<span class="prefab-meta">${p.width}×${p.height} · ${p.doors} door${p.doors === 1 ? '' : 's'}</span>` +
+            `</button>`).join('');
+        shelf.querySelectorAll('.prefab-item').forEach(b => b.addEventListener('click', () => {
+            const again = b.classList.contains('selected');
+            if (again) { this.setActiveTool('pan'); this.app.activeTemplate = null; this.app.renderer.draw(); return; }
+            this.app.selectPrefab(b.dataset.prefab);
+            b.classList.add('selected');
+        }));
     }
 
     // Mobile drawer toggle + backdrop, and a desktop drag-to-resize handle.
@@ -106,6 +125,7 @@ class UIManager {
         document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
 
         const isDesigner = (mode === 'designer');
+        document.body.dataset.mode = mode;   // lets CSS compact the shared sidebar per mode
         document.getElementById('design-tools-section').style.display = (mode === 'design') ? 'block' : 'none';
         document.getElementById('board-tools').style.display = isDesigner ? 'none' : 'block';
         document.getElementById('designer-sidebar').style.display = isDesigner ? 'block' : 'none';
@@ -159,6 +179,9 @@ class UIManager {
             row.appendChild(delBtn);
             shelf.appendChild(row);
         });
+        if (!shelf.children.length) {
+            shelf.innerHTML = '<p class="template-empty">No templates yet. Use <b>Select Region Tool</b> and drag over a building to save it here.</p>';
+        }
     }
 
     clearPaletteSelection() {
@@ -168,6 +191,7 @@ class UIManager {
     setActiveTool(toolName) {
         this.app.currentTool = toolName;
         document.querySelectorAll('.control-group button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.prefab-item.selected').forEach(b => b.classList.remove('selected'));
         const activeBtn = document.getElementById(`tool-${toolName}`);
         if (activeBtn) activeBtn.classList.add('active');
     }

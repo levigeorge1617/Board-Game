@@ -124,7 +124,7 @@ class GameState {
     movePiece(seatId, x, y) { this.dispatch({ type: 'MOVE_PIECE', seatId, x, y }); }
     adjustHp(seatId, delta) { this.dispatch({ type: 'ADJUST_HP', seatId, delta }); }
     kill(seatId) { this.dispatch({ type: 'KILL', seatId }); }
-    reviveTick(seatId, amount) { this.dispatch({ type: 'REVIVE_TICK', seatId, amount }); }
+    reviveTick(seatId, amount, byId) { this.dispatch({ type: 'REVIVE_TICK', seatId, amount, byId: byId || this.mySeatId }); }
     setForm(seatId, form, temp) { this.dispatch({ type: 'SET_FORM', seatId, form, temp }); }
     setBoard(board) { this.dispatch({ type: 'SET_BOARD', board }); }
     attack(attackerId, defenderId, cols, rows, via) { this.dispatch({ type: 'COMBAT', attackerId, defenderId, cols, rows, via }); }

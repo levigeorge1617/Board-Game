@@ -9,6 +9,7 @@ const PH_EMBLEM = { hero: 'css/good.png', monster: 'css/bad.png' };
 const PH_COLOR = { RED: '#ff3333', YELLOW: '#ffd21f', GREEN: '#33cc44', BLUE: '#3366ff', PURPLE: '#9933ff', MONSTER: '#5c1020' };
 const PH_DICE = [4, 6, 8, 10, 12, 20];
 const ICON_SKULL = '<svg class="ci ci-skull" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a8 8 0 0 0-8 8v3.2c0 1 .5 1.9 1.4 2.4l1.1.6V19a1 1 0 0 0 1 1h1v-2h1v2h2v-2h1v2h1a1 1 0 0 0 1-1v-2.8l1.1-.6c.9-.5 1.4-1.4 1.4-2.4V10a8 8 0 0 0-8-8Zm-3 9a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2Zm6 0a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2Z"/></svg>';
+const ICON_CARD = '<svg class="ci ci-card" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M12 8.2 14.6 12 12 15.8 9.4 12z"/></svg>';
 const ICON_SHIELD = '<svg class="ci ci-shield" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 4 5v6c0 4.5 3.2 8.6 8 11 4.8-2.4 8-6.5 8-11V5l-8-3Z"/></svg>';
 
 class PlayController {
@@ -16,7 +17,10 @@ class PlayController {
         this.app = app;
         this.gs = new GameState();
         this.openSeatId = null;      // character popover currently open (local)
-        this.handOpen = true;
+        // small screens (phones, or any short landscape screen): the hand starts folded so the board is visible
+        this.smallScreen = () => !!(window.matchMedia && window.matchMedia('(max-width: 820px), (max-height: 520px)').matches);
+        this.handOpen = !this.smallScreen();
+        this.logCollapsed = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;   // phones: log starts as a tab
         this.built = false;
         this.dragPiece = null;
         this.gs.subscribe(() => { if (this.app.appMode === 'play') { this.render(); this.app.renderer.draw(); } });
@@ -70,6 +74,7 @@ class PlayController {
     }
     deactivate() {
         const h = document.getElementById('play-hud'); if (h) h.style.display = 'none';
+        if (this.app.renderer) this.app.renderer.topInset = 0;   // no seat bar over the board outside Play
         const side = document.getElementById('play-sidebar'); if (side) side.style.display = 'none';
     }
 
@@ -84,8 +89,30 @@ class PlayController {
             '<div id="ph-legend" class="ph-legend" style="display:none"></div>' +
             '<div id="ph-played"></div>' +
             '<div id="ph-hand" class="ph-hand"></div>' +
+            '<div id="ph-viewctl" class="ph-viewctl"></div>' +
+            '<button id="ph-offscreen" class="ph-offscreen" style="display:none" title="The monster is off-screen — tap to look"></button>' +
             '<div id="ph-pop" class="ph-pop" style="display:none;"></div>';
-        hud.addEventListener('click', (e) => { if (e.target.id === 'ph-pop') this.closePopover(); });
+        // board view helpers: keep a fitted board fitted when the screen turns or the
+        // hand opens; point at the monster when it is off-screen
+        this.app.renderer.onAfterDraw = () => this.updateOffscreen();
+        window.addEventListener('resize', () => {
+            if (this.app.appMode !== 'play') return;
+            const r = this.app.renderer, was = r.isFitted();
+            setTimeout(() => { this.syncHandInset(); if (was) r.fitBoard(false); }, 120);
+        });
+        const hand = document.getElementById('ph-hand');
+        hand.addEventListener('transitionend', () => {
+            const r = this.app.renderer, was = r.isFitted();
+            this.syncHandInset(); if (was) r.fitBoard(true); else r.draw();
+        });
+        hud.addEventListener('click', (e) => {
+            if (e.target.id === 'ph-pop') return this.closePopover();
+            // sheet reading aids: the toggles live on #ph-pop itself, so they
+            // survive the sheet re-rendering on every state change
+            const pop = document.getElementById('ph-pop');
+            if (e.target.closest('.ph-lad-more')) pop.classList.toggle('lad-all');
+            else if (e.target.closest('.ph-lad-note.long')) pop.classList.toggle('notes-open');
+        });
     }
 
     // Build the persistent left-sidebar tray scaffold ONCE. It is never wiped by
@@ -100,8 +127,8 @@ class PlayController {
                 `<div class="ph-tray-body" id="ph-sec-${key}-wrap">${body}</div>` +
             `</section>`;
         wrap.innerHTML =
-            sec('dice', '🎲 Dice', '', '<div id="ph-sec-dice"></div>') +
-            sec('rolls', '🎯 Rolls',
+            sec('dice', gi('roll') + ' Dice', '', '<div id="ph-sec-dice"></div>') +
+            sec('rolls', gi('roll') + ' Rolls',
                 '<button class="ph-tray-pop" id="ph-tray-pop" title="Pop the dice tray out over the board">⤢</button>',
                 '<div id="ph-rolls-inner">' +
                     '<div id="ph-tray-host">' +
@@ -113,7 +140,7 @@ class PlayController {
                     '<div id="ph-roll-nums" class="ph-roll-nums"></div>' +
                 '</div>') +
             sec('combat', '⚔ Combat', '', '<div id="ph-sec-combat"></div>') +
-            sec('decks', '🂠 Decks', '', '<div id="ph-decks"></div>');
+            sec('decks', ICON_CARD + ' Decks', '', '<div id="ph-decks"></div>');
         this.sidebarBuilt = true;
 
         // collapse/expand each tray section
@@ -128,7 +155,7 @@ class PlayController {
         const pop = document.getElementById('ph-tray-pop');
         if (pop) pop.onclick = () => this.toggleTrayPopout(true);
         const dock = document.getElementById('ph-tray-dock');
-        if (dock) dock.onclick = () => this.toggleTrayPopout(false);
+        if (dock) dock.onclick = () => { if (this._flash) return this.endTrayFlash(); const i = document.getElementById('ph-rolls-inner'); if (i) i.style.width = ''; this.toggleTrayPopout(false); };
         this.initTrayResize();
         this.initTrayDrag();
     }
@@ -220,13 +247,20 @@ class PlayController {
 
     render() {
         this.ensureSidebar();
-        if (!this.gs.state.started) { this.renderWelcome(); return; }
+        if (!this.gs.state.started) { this._fittedOnce = false; this.renderWelcome(); this.syncBarInset(); return; }
         this.renderRoster();
+        this.syncBarInset();
         this.renderDiceSection();
         this.renderCombatSection();
         this.renderDecks();
         this.renderRollNums();
         this.renderHand();
+        this.syncHandInset();
+        this.renderViewCtl();
+        if (!this._fittedOnce) {            // a game just started (or the page loaded mid-game): show the whole board
+            this._fittedOnce = true;
+            requestAnimationFrame(() => this.app.renderer.fitBoard(false));
+        }
         this.renderLog();
         this.renderPlayed();
         this.maybeAnimateDice();
@@ -234,6 +268,28 @@ class PlayController {
         this.maybeHighlightGrid();
         this.renderLegend();
         if (this.openSeatId) this.renderPopover();
+    }
+
+    // The top seat bar's height changes with screen width (it wraps on phones).
+    // Publish it as --ph-bar-h so the log / legend / played banner sit below it,
+    // and tell the renderer so pinned board coordinates stay clear of it.
+    syncBarInset() {
+        const hud = document.getElementById('play-hud');
+        const bar = document.querySelector('#ph-roster .ph-bar');
+        const h = bar ? Math.ceil(bar.getBoundingClientRect().height) : 0;
+        if (hud) hud.style.setProperty('--ph-bar-h', h + 'px');
+        const r = this.app.renderer;
+        if (r.topInset !== h) {
+            r.topInset = h;
+            // first time the table is shown, nudge the untouched board down so
+            // row A isn't hidden under the bar
+            if ((h && r.panX === 50 && r.panY === 50) || r.isFitted()) r.fitBoard(false);
+            else r.draw();
+        }
+        if (!this._barResizeHooked) {
+            this._barResizeHooked = true;
+            window.addEventListener('resize', () => { if (this.app.appMode === 'play') this.syncBarInset(); });
+        }
     }
 
     // When the monster rolls a grid target, light up that column + row on the
@@ -244,7 +300,64 @@ class PlayController {
         this._gridTs = lg.ts;
         this.app.highlightedCol = (lg.col | 0) - 1;
         this.app.highlightedRow = String(lg.row).charCodeAt(0) - 65;
-        this.app.renderer.draw();
+        const r = this.app.renderer, cx = this.app.highlightedCol, cy = this.app.highlightedRow;
+        // on a small screen the landing square is often out of view: glide there so everyone sees it
+        if (cx >= 0 && cy >= 0 && !r.cellOnScreen(cx, cy)) r.centerOn(cx, cy, 0, true);
+        else r.draw();
+    }
+
+    // ---- board view: fit / find me / find the monster ------------------------
+    // How much of the canvas bottom the hand tray covers (its handle when folded).
+    boardBottomInset() {
+        const hand = document.getElementById('ph-hand'), cv = this.app.canvas;
+        if (!hand || !cv || hand.offsetParent === null) return 0;
+        const hr = hand.getBoundingClientRect(), cr = cv.getBoundingClientRect();
+        return Math.max(0, Math.round(cr.bottom - hr.top));
+    }
+    syncHandInset() {
+        const hud = document.getElementById('play-hud');
+        const inset = this.boardBottomInset();
+        if (hud) {
+            hud.style.setProperty('--ph-hand-h', inset + 'px');
+            // an open hand filling most of a short screen: tuck the view buttons away until it folds
+            const cv = this.app.canvas, room = cv ? cv.clientHeight - inset - (this.app.renderer.topInset || 0) : 999;
+            hud.classList.toggle('ph-view-cramped', room < 190);
+        }
+    }
+    renderViewCtl() {
+        const el = document.getElementById('ph-viewctl'); if (!el) return;
+        const s = this.gs.state, me = this.gs.seat(this.gs.mySeatId);
+        const mon = s.seats.find(x => x.kind === 'monster' && x.x != null && !x.dead);
+        const meOk = me && me.x != null && !me.dead && me.kind !== 'monster';
+        const sig = [meOk ? me.id + me.color : '', mon ? 1 : 0].join('|');
+        if (sig === this._viewSig && el.innerHTML) return;
+        this._viewSig = sig;
+        el.innerHTML =
+            `<button class="ph-vbtn" data-v="fit" title="Show the whole board">⤢</button>` +
+            (meOk ? `<button class="ph-vbtn ph-vbtn-me" data-v="me" style="--c:${PH_COLOR[me.color] || '#888'}" title="Find my hero"><span></span></button>` : '') +
+            (mon ? `<button class="ph-vbtn ph-vbtn-mon" data-v="mon" title="Find the monster">${this.monsterFace(mon)}</button>` : '');
+        el.onclick = (e) => {
+            const b = e.target.closest('.ph-vbtn'); if (!b) return;
+            const r = this.app.renderer, near = 34 / r.state.cellSize;   // close enough to tap squares
+            if (b.dataset.v === 'fit') return r.fitBoard(true);
+            const who = b.dataset.v === 'me' ? this.gs.seat(this.gs.mySeatId) : this.gs.state.seats.find(x => x.kind === 'monster');
+            if (who && who.x != null) r.centerOn(who.x, who.y, near, true);
+        };
+    }
+    // An arrow on the screen edge pointing at the monster whenever it is out of view.
+    updateOffscreen() {
+        const btn = document.getElementById('ph-offscreen'); if (!btn) return;
+        const r = this.app.renderer, s = this.gs.state;
+        const m = this.app.appMode === 'play' && s.started && s.seats.find(x => x.kind === 'monster' && x.x != null && !x.dead);
+        if (!m || r.cellOnScreen(m.x, m.y)) { if (btn.style.display !== 'none') btn.style.display = 'none'; return; }
+        const f = r.freeRect(), sz = r.state.cellSize * r.zoom;
+        const x = r.panX + (m.x + 0.5) * sz, y = r.panY + (m.y + 0.5) * sz;
+        const cx = (f.left + f.right) / 2, cy = (f.top + f.bottom) / 2, dx = x - cx, dy = y - cy;
+        const k = Math.min(Math.max(10, (f.right - f.left) / 2 - 26) / Math.max(1e-6, Math.abs(dx)), Math.max(10, (f.bottom - f.top) / 2 - 26) / Math.max(1e-6, Math.abs(dy)));
+        btn.style.left = Math.round(cx + dx * k) + 'px'; btn.style.top = Math.round(cy + dy * k) + 'px';
+        btn.innerHTML = `<span class="ph-off-arrow" style="transform:rotate(${Math.atan2(dy, dx).toFixed(3)}rad)">➤</span>${this.monsterFace(mon)}`;
+        btn.style.display = 'flex';
+        if (!btn.onclick) btn.onclick = () => { const mm = this.gs.state.seats.find(q => q.kind === 'monster'); if (mm && mm.x != null) this.app.renderer.centerOn(mm.x, mm.y, 0, true); };
     }
 
     // HTML key for the board inspector overlay (shown while a piece is inspected).
@@ -259,7 +372,7 @@ class PlayController {
         if (st.blast > 0) rows.push(['#ff5a3c', `blast ${st.blast} on grid roll`]);
         rows.push(['#8a95a0', 'number on a piece = spaces away']);
         rows.push(['#00ccff', 'tap empty cell = walk distance']);
-        el.innerHTML = `<div class="ph-legend-head"><span>👁 ${esc(ent.label || '')}</span><button class="ph-legend-x" title="Hide">✕</button></div>` +
+        el.innerHTML = `<div class="ph-legend-head"><span>${gi('sight')} ${esc(ent.label || '')}</span><button class="ph-legend-x" title="Hide">✕</button></div>` +
             rows.map(r => `<div class="ph-legend-row"><span class="ph-legend-sw" style="background:${r[0]}"></span>${esc(r[1])}</div>`).join('');
         el.style.display = 'block';
         const x = el.querySelector('.ph-legend-x');
@@ -284,14 +397,60 @@ class PlayController {
             type: 'd' + r.die, value: r.value, colorKey, marble: r.key === 'ba' || r.key === 'bm',
         }));
         if (!specs.length) return;
-        window.DiceTray.roll(specs, colorKey, null);
+        const done = this.showTrayForRoll();
+        window.DiceTray.roll(specs, colorKey, done);
+    }
+
+    // The 3D tray lives in the menu. When a roll happens and the tray can't be seen
+    // (always, on a phone with the menu shut), float it over the board for the roll,
+    // then tuck it back a moment after the dice settle. Touching it keeps it out.
+    trayVisible() {
+        const inner = document.getElementById('ph-rolls-inner'), tray = document.getElementById('ph-tray');
+        if (!inner || !tray) return false;
+        if (inner.classList.contains('popped')) return true;
+        const r = tray.getBoundingClientRect();
+        return r.width > 60 && r.height > 60 && r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight;
+    }
+    showTrayForRoll() {
+        const inner = document.getElementById('ph-rolls-inner');
+        if (!inner || this.app.appMode !== 'play') return null;
+        if (!this._flash && this.trayVisible()) return null;
+        clearTimeout(this._flashT);
+        if (!this._flash) {
+            this._flash = true;
+            document.body.appendChild(inner);
+            inner.classList.add('popped', 'flash');
+            const w = Math.min(window.innerWidth * 0.92, 380);
+            const cv = this.app.canvas.getBoundingClientRect(), f = this.app.renderer.freeRect();
+            const hostH = Math.min(window.innerHeight * 0.42, 260) + 60;      // tray + roll numbers
+            const midY = cv.top + (f.top + f.bottom) / 2;
+            inner.style.left = Math.round((window.innerWidth - w) / 2) + 'px';
+            inner.style.top = Math.round(Math.max(8, Math.min(window.innerHeight - hostH - 8, midY - hostH / 2))) + 'px';
+            inner.style.width = Math.round(w) + 'px'; inner.style.right = inner.style.bottom = 'auto';
+            if (!inner._pinHooked) {
+                inner._pinHooked = true;
+                inner.addEventListener('pointerdown', () => {      // the player grabbed it: it stays until docked
+                    if (!this._flash) return;
+                    this._flash = false; clearTimeout(this._flashT); inner.classList.remove('flash');
+                });
+            }
+        }
+        if (window.DiceTray) window.DiceTray.resize();
+        return () => { if (this._flash) { clearTimeout(this._flashT); this._flashT = setTimeout(() => this.endTrayFlash(), 2200); } };
+    }
+    endTrayFlash() {
+        if (!this._flash) return;
+        this._flash = false;
+        const inner = document.getElementById('ph-rolls-inner');
+        if (inner) { inner.classList.remove('flash'); inner.style.width = ''; }
+        this.toggleTrayPopout(false);
     }
 
     // ---- sidebar: Dice tray -----------------------------------------------
     renderDiceSection() {
         const wrap = document.getElementById('ph-sec-dice'); if (!wrap) return;
         const seat = this.gs.seat(this.gs.mySeatId);
-        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Pick your seat (top bar) to roll here.</p>'; return; }
+        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Pick a seat in the ⋯ menu to roll.</p>'; return; }
         const ch = this.gs.character(seat);
         let html = `<div class="ph-side-seat" style="--c:${PH_COLOR[seat.color] || '#888'}">${esc(seat.label)}</div>`;
         html += this.diceBar(seat, ch, false);
@@ -326,13 +485,12 @@ class PlayController {
     renderCombatSection() {
         const wrap = document.getElementById('ph-sec-combat'); if (!wrap) return;
         const seat = this.gs.seat(this.gs.mySeatId);
-        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Pick your seat to attack.</p>'; return; }
+        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Pick a seat in the ⋯ menu to attack.</p>'; return; }
         const st = this.effectiveCombat(seat);
         const base = (st.baseAttack ? ` · +${st.baseAttack}☠` : '') + (st.baseShield ? ` · +${st.baseShield}🛡` : '');
         wrap.innerHTML =
-            `<div class="ph-side-seat" style="--c:${PH_COLOR[seat.color] || '#888'}">⚔ ${st.attack} / 🛡 ${st.defense}${symbolize(base)} · reach ${st.reach}</div>` +
-            this.strikeToggleHtml(seat) + this.attackRow(seat) +
-            `<div class="ph-muted" style="font-size:10px;margin-top:5px;">Both sides roll; skulls beat shields. You strike back only if the attacker is within your reach.</div>`;
+            `<div class="ph-side-seat" style="--c:${PH_COLOR[seat.color] || '#888'}" title="Both sides roll; skulls beat shields. You strike back only if the attacker is within your reach.">⚔ ${st.attack} / 🛡 ${st.defense}${symbolize(base)} · reach ${st.reach}</div>` +
+            this.strikeToggleHtml(seat) + this.attackRow(seat);
         this.wireStrikeToggle(wrap);
         const go = wrap.querySelector('.ph-atk-go');
         if (go) go.onclick = () => { const t = wrap.querySelector('.ph-atk-target'); if (t && t.value) this.attackWith(seat.id, t.value); };
@@ -349,17 +507,18 @@ class PlayController {
             if (!d) return '<span class="ph-muted ph-die-none">—</span>';
             return `<button class="ph-die-btn${locked ? ' locked' : ''}" ${locked ? 'disabled' : ''} data-die="${d.die}" data-key="${d.key}"` +
                 ` title="${locked ? 'Unlocks at ' + unlockAt + ' objectives' : 'Roll ' + d.key + ' (d' + d.die + ')'}">` +
-                this.dieFace(d.die) + `<span class="ph-die-k">${icon(d.label)}${locked ? ' 🔒' : ''}</span></button>`;
+                this.dieFace(d.die) + `<span class="ph-die-k">${icon(d.label)}${locked ? ' ' + gi('lock') : ''}</span></button>`;
         };
-        const setA = dice.filter(d => d.grp === 'a').map(d => dbtn(d)).join('') || '<span class="ph-muted ph-die-none">—</span>';
-        const setM = dice.filter(d => d.grp === 'm').map(d => dbtn(d)).join('') || '<span class="ph-muted ph-die-none">—</span>';
+        const setA = dice.filter(d => d.grp === 'a').map(d => dbtn(d)).join('');
+        const setM = dice.filter(d => d.grp === 'm').map(d => dbtn(d)).join('');
         const ba = find('ba'), bm = find('bm');
-        const setB = (ba || bm) ? (dbtn(ba, score < 7, 7) + dbtn(bm, score < 4, 4)) : '<span class="ph-muted ph-die-none">—</span>';
+        const setB = (ba || bm) ? (dbtn(ba, score < 7, 7) + dbtn(bm, score < 4, 4)) : '';
         const head = (grp, label) => `<button class="ph-dhead" data-grp="${grp}">${icon(label)}</button>`;
+        // a column with no dice (e.g. a monster's bonus/move) is left out, not shown as "—"
         return `<div class="ph-dicebar${vertical ? ' vert' : ''}">` +
-            `<div class="ph-dcol">${head('a', 'Action ☼')}<div class="ph-dset">${setA}</div></div>` +
-            `<div class="ph-dcol ph-dcol-bonus"><div class="ph-dhead-s">Bonus</div><div class="ph-dset">${setB}</div></div>` +
-            `<div class="ph-dcol">${head('m', 'Move ֍')}<div class="ph-dset">${setM}</div></div>` +
+            (setA ? `<div class="ph-dcol">${head('a', 'Action ☼')}<div class="ph-dset">${setA}</div></div>` : '') +
+            (setB ? `<div class="ph-dcol ph-dcol-bonus"><div class="ph-dhead-s">Bonus</div><div class="ph-dset">${setB}</div></div>` : '') +
+            (setM ? `<div class="ph-dcol">${head('m', 'Move ֍')}<div class="ph-dset">${setM}</div></div>` : '') +
         `</div>`;
     }
     // action/move classification drives which modifiers apply to a roll
@@ -419,8 +578,8 @@ class PlayController {
         const online = this.gs.status === 'online';
         document.getElementById('ph-roster').innerHTML =
             `<div class="ph-bar"><div class="ph-seats"></div><div class="ph-bar-ctl">${this.onlineControl()}</div></div>` +
-            `<div class="ph-welcome"><b>Game table</b>` +
-            `<p>${online ? 'Connected — anyone in this room can deal.' : 'Play solo/hotseat here, or go online for cross-device play.'}<br>Deal the decks and seat the 5 heroes + monster.</p>` +
+            `<div class="ph-welcome"><b>Heroes vs Monster</b><span class="ph-welcome-sub">1 vs 5</span>` +
+            `<p>${online ? 'Connected — anyone in this room can deal.' : 'Play solo/hotseat here, or go online for cross-device play.'}<br>5 heroes team up against 1 monster. Deal the decks to seat everyone.</p>` +
             `<button id="ph-new" class="ph-btn ph-btn-go">Deal &amp; start</button></div>`;
         ['ph-hand', 'ph-played', 'ph-log'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
         this._clearSidebarDynamic();   // keep the sidebar scaffold (and dice tray) intact
@@ -445,19 +604,24 @@ class PlayController {
     renderRoster() {
         const s = this.gs.state;
         const heroesTurn = s.phase !== 'monster';
-        const chips = s.seats.map(seat => {
+        // 1 vs 5: the hero team on the left, a VS divider, then the monster
+        const chip = seat => {
             const active = ((seat.kind === 'monster') ? !heroesTurn : heroesTurn) ? ' active' : '';
             const mine = seat.id === this.gs.mySeatId ? ' mine' : '';
-            const col = PH_COLOR[seat.color] || '#888';
-            return `<button class="ph-chip${active}${mine}" data-seat="${seat.id}" style="--c:${col}">` +
-                `<span class="ph-chip-dot"></span>` +
+            const mon = seat.kind === 'monster';
+            const col = mon ? '#d0344a' : (PH_COLOR[seat.color] || '#888');   // brighter red than the piece color so the chip reads
+            return `<button class="ph-chip${active}${mine}${mon ? ' ph-chip-mon' : ''}" data-seat="${seat.id}" style="--c:${col}">` +
+                `<span class="ph-chip-dot"><span class="ph-chip-ini">${esc((seat.label || '?').charAt(0))}</span></span>` +
                 `<span class="ph-chip-name">${esc(seat.label)}</span>` +
-                `<span class="ph-chip-count">${seat.hand.length}🂠</span></button>`;
-        }).join('');
+                `<span class="ph-chip-count" title="${seat.hand.length} card${seat.hand.length === 1 ? '' : 's'} in hand">${seat.hand.length}${ICON_CARD}</span></button>`;
+        };
+        const heroSeats = s.seats.filter(x => x.kind !== 'monster'), monSeats = s.seats.filter(x => x.kind === 'monster');
+        const chips = `<span class="ph-team ph-team-hero${heroesTurn ? ' turn' : ''}" title="The heroes — ${heroSeats.length} working as a team">${heroSeats.map(chip).join('')}</span>` +
+            (monSeats.length ? `<span class="ph-vs">VS</span><span class="ph-team ph-team-mon${heroesTurn ? '' : ' turn'}" title="The monster — one player against the heroes">${monSeats.map(chip).join('')}</span>` : '');
         const sc = s.score || { collected: 0, goal: 0 };
         const nu = this.nextUnlock(sc.collected);
         const schedule = 'Objective escalation — every hero: draw a card at 2, 5, 6 · ֍ bonus die at 4 · ☼ bonus die at 7. Monsters also grow (more grid rolls / moves / reach — see the monster sheet).';
-        const nextChip = nu ? `<span class="ph-next-unlock" title="${esc(schedule)}">▸ ${symbolize(esc(nu.l))} @${nu.at}</span>` : '';
+        const nextChip = nu ? `<span class="ph-next-unlock" title="Next unlock. ${esc(schedule)}">${nu.at}${GAME_ICONS.obj} ▸ ${symbolize(esc(nu.l))}</span>` : '';
         const scoreChip =
             `<div class="ph-score" title="${esc(schedule)}">` +
                 `<button class="ph-score-btn" id="ph-score-dn">−</button>` +
@@ -471,7 +635,7 @@ class PlayController {
                 `<div class="ph-seats">${chips}</div>` +
                 `<div class="ph-bar-ctl">` +
                     scoreChip +
-                    `<button id="ph-next" class="ph-btn ${heroesTurn ? 'ph-turn-hero' : 'ph-turn-mon'}" title="${esc(heroesTurn ? 'Heroes\' turn: every hero draws a card, then moves & acts with their dice (attack costs an action). Flee to safety if struck. Tap to end the turn.' : 'Monster\'s turn: draw a card, then in any order — roll the grid to attack (sight), move to attack (reach), and use abilities. Tap to end the turn.')}">${heroesTurn ? "Heroes'" : "Monster's"} turn ▸ end</button>` +
+                    `<button id="ph-next" class="ph-btn ${heroesTurn ? 'ph-turn-hero' : 'ph-turn-mon'}" title="${esc(heroesTurn ? 'Heroes\' turn: every hero draws a card, then the heroes take their turns one at a time, in any order the team chooses — move & act with your dice (attack costs an action). If struck, every spare shield is a step to safety. Tap when every hero is done.' : 'Monster\'s turn: draw a card, then in any order — roll the grid to attack (sight), move to attack (reach), and use abilities. Tap to end the turn.')}">${heroesTurn ? "Heroes'" : "Monster's"} turn ▸ end</button>` +
                     `<div class="ph-more-wrap">` +
                         `<button id="ph-more" class="ph-btn" title="Table options">⋯</button>` +
                         `<div id="ph-more-menu" class="ph-more-menu" style="display:none">` +
@@ -504,10 +668,10 @@ class PlayController {
     onlineControl() {
         const st = this.gs.status;
         if (st === 'online') {
-            return `<button id="ph-invite" class="ph-btn" title="Copy invite link">🔗 Invite</button>` +
-                `<button id="ph-online" class="ph-btn ph-on-live" title="Disconnect">🌐 ${esc(this.gs._room || 'online')} ✕</button>`;
+            return `<button id="ph-invite" class="ph-btn" title="Copy invite link">${gi('link')} Invite</button>` +
+                `<button id="ph-online" class="ph-btn ph-on-live" title="Disconnect">${gi('online')} ${esc(this.gs._room || 'online')} ✕</button>`;
         }
-        const map = { offline: ['🌐 Go online', ''], connecting: ['⏳ Connecting…', 'ph-on-wait'], error: ['⚠ Retry connect', 'ph-btn-warn'] };
+        const map = { offline: [gi('online') + ' Go online', ''], connecting: ['Connecting…', 'ph-on-wait'], error: [gi('warn') + ' Retry connect', 'ph-btn-warn'] };
         const [label, cls] = map[st] || map.offline;
         return `<button id="ph-online" class="ph-btn ${cls}" title="Cross-device play">${label}</button>`;
     }
@@ -562,7 +726,13 @@ class PlayController {
         if (this.handOpen === undefined) this.handOpen = true;
         if (!seat) {
             wrap.className = 'ph-hand';
-            wrap.innerHTML = `<div class="ph-hand-empty" style="padding:10px 12px;">Pick your seat to see your hand.</div>`;
+            wrap.innerHTML = `<button class="ph-hand-handle ph-hand-noseat" id="ph-hand-noseat" title="Open the ⋯ table menu to pick your seat">` +
+                `<span class="ph-hand-grip">▴</span> Pick your seat (⋯ menu) to see your hand</button>`;
+            document.getElementById('ph-hand-noseat').onclick = (e) => {
+                e.stopPropagation();
+                const menu = document.getElementById('ph-more-menu');
+                if (menu) { menu.style.display = 'flex'; const sel = document.getElementById('ph-myseat'); if (sel) sel.focus(); }
+            };
             return;
         }
         // teammates who can receive a card (same deck side, e.g. hero → ally hero)
@@ -586,7 +756,9 @@ class PlayController {
         wrap.innerHTML =
             `<button class="ph-hand-handle" id="ph-hand-handle">` +
                 `<span class="ph-hand-grip">${this.handOpen ? '▾' : '▴'}</span>` +
-                `<b style="color:${PH_COLOR[seat.color]}">${esc(seat.label)}</b> · hand ${seat.hand.length}/10` +
+                `<b style="color:${PH_COLOR[seat.color]}">${esc(seat.label)}</b> · hand ${seat.hand.length}/${window.GameLogic.handLimitOf ? window.GameLogic.handLimitOf(seat, window.GAME_DATA) : (seat.kind === 'hero' ? 5 : 10)}` +
+                // folded: a peek at what's in hand (cost + name), so you know without opening it
+                `<span class="ph-hand-mini">${seat.hand.map(inst => { const c = this.gs.card(inst.cid); return c ? `<span class="ph-mini">${c.cost != null && c.cost !== '' ? `<i>${symbolize(esc(String(c.cost)))}</i> ` : ''}${esc(c.name)}</span>` : ''; }).join('')}</span>` +
             `</button>` +
             `<div class="ph-hand-body">` +
                 `<div class="ph-cards">${cards || '<div class="ph-hand-empty">Empty — draw from your pile.</div>'}</div>` +
@@ -660,10 +832,10 @@ class PlayController {
                 side(def ? def.label : 'Defender', dc, lastCombat.defSkulls, lastCombat.defShields, dmgTxt(atk, lastCombat.woundsToAtk, lastCombat.repelAtk)) +
                 `</div>`;
             const f = lastCombat.flee;
-            if (f) html += `<div class="ph-flee ${f.can ? 'can' : 'cant'}" title="A hero may flee when its Defense roll shows at least the threshold in shields. Break line of sight or reach the moment you can.">🏃 Flee: rolled ${f.shields}🛡 / need ${f.threshold} — ${f.can ? 'MAY FLEE' : 'cannot flee'}</div>`;
+            if (f) html += `<div class="ph-flee ${f.steps ? 'can' : 'cant'}" title="Each shield beyond what the hero needed to block = 1 step away, taken right now. Nimble (yellow) heroes get 1 step more.">${gi('flee')} Flee: ${f.steps ? `may step ${f.steps} space${f.steps !== 1 ? 's' : ''} away` : 'no spare shields — stuck'}${f.spare ? ` (${f.spare} spare 🛡${f.nimble ? ' +1 nimble' : ''})` : (f.nimble ? ' (nimble)' : '')}</div>`;
             if ((lastCombat.modsDef || []).some(m => /out of reach/.test(m))) html += `<div class="ph-flee cant">attacker out of reach — no blow back</div>`;
         }
-        el.innerHTML = html || '<div class="ph-side-hint">Rolls show here.</div>';
+        el.innerHTML = html || '';
     }
 
     // Fire the 3D combat dice once per new resolved exchange (attacker vs defender colors).
@@ -673,14 +845,15 @@ class PlayController {
         this._combatTs = lc.ts;
         if (!window.DiceTray || !window.DiceTray.rollCombat) return;
         if (!(lc.atkFaces || []).length && !(lc.defFaces || []).length) return;
-        window.DiceTray.rollCombat(lc.atkFaces || [], lc.defFaces || [], lc.atkKey || 'monster', lc.defKey || 'monster');
+        const done = this.showTrayForRoll();
+        window.DiceTray.rollCombat(lc.atkFaces || [], lc.defFaces || [], lc.atkKey || 'monster', lc.defKey || 'monster', done);
     }
 
     // ---- event log --------------------------------------------------------
     renderLog() {
         const wrap = document.getElementById('ph-log');
         if (this.logCollapsed) {
-            wrap.innerHTML = `<button id="ph-log-toggle" class="ph-log-tab">📜 Log</button>`;
+            wrap.innerHTML = `<button id="ph-log-toggle" class="ph-log-tab">${gi('log')} Log</button>`;
             document.getElementById('ph-log-toggle').onclick = () => { this.logCollapsed = false; this.renderLog(); };
             return;
         }
@@ -692,7 +865,7 @@ class PlayController {
             return `<div class="ph-log-row">${who}${esc(e.text)}</div>`;
         }).join('') || '<div class="ph-log-row ph-muted">No events yet.</div>';
         wrap.innerHTML =
-            `<div class="ph-log-head"><span>📜 Event log</span><button id="ph-log-toggle" class="ph-log-min">–</button></div>` +
+            `<div class="ph-log-head"><span>${gi('log')} Event log</span><button id="ph-log-toggle" class="ph-log-min">–</button></div>` +
             `<div class="ph-log-body" id="ph-log-body">${rows}</div>`;
         document.getElementById('ph-log-toggle').onclick = () => { this.logCollapsed = true; this.renderLog(); };
         const body = document.getElementById('ph-log-body'); if (body) body.scrollTop = body.scrollHeight;
@@ -718,7 +891,7 @@ class PlayController {
                 `<button class="ph-cc-close" title="Close">✕</button>` +
                 `<div class="ph-sheet-top">` +
                     `<div class="ph-sheet-head"><h3>${esc(ch ? ch.name : seat.label)}</h3>` +
-                        `<span>${esc(ch ? (ch.color || ch.element || '') : '')}</span>${chooser}</div>` +
+                        `<span>${esc(ch ? (ch.color || ch.element || '') : '')}</span>${chooser}${this.losBtn()}</div>` +
                     this.diceBar(seat, ch, false) +
                 `</div>` +
                 `<div class="ph-sheet-body">` +
@@ -727,8 +900,8 @@ class PlayController {
                         `<div class="ph-sheet-scrim"></div>` +   // transparent spacer on mobile: art peeks through
                         `<div class="ph-sheet-panels">` +
                             this.attackTargetBtn(seat) +
-                            this.losBtn() +
                             gridBtn +
+                            this.quirkBlock(seat) +
                             this.heroActions(seat, ch) +
                             this.pieceBlock(seat) +
                             this.combatBlock(seat) +
@@ -780,6 +953,7 @@ class PlayController {
         if (!me || !target || me.id === target.id) return '';
         if (me.dead || target.dead || me.x == null || target.x == null) return '';
         if (!this.enemiesOf(me).some(e => e.id === target.id)) return '';
+        if (this.walledOff(me, target)) return `<button class="ph-btn" disabled style="width:100%;margin-bottom:8px" title="Attacks can't cross a wall — go round, or through a door.">${gi('wall')} Wall in the way</button>`;
         const col = PH_COLOR[me.color] || '#888';
         return `<button class="ph-btn ph-btn-warn ph-attack-target" style="width:100%;margin-bottom:8px;background:${col};border-color:${col}">` +
             `⚔ Attack with ${esc(me.label)}</button>`;
@@ -789,7 +963,7 @@ class PlayController {
         if (btn) btn.onclick = () => { this.attackWith(this.gs.mySeatId, targetId); this.closePopover(); };
     }
     // Button (in a piece sheet) that shows this piece's range + line of sight on the board.
-    losBtn() { return `<button class="ph-btn ph-los-btn" title="Light up this piece's reach (and, for a monster, its sight) on the board, with a distance number on every enemy. Then tap an empty cell for walk distance." style="width:100%;margin-bottom:8px;">👁 Show reach / sight on board</button>`; }
+    losBtn() { return `<button class="ph-btn ph-los-btn" title="Show this piece's reach (and, for a monster, its sight) on the board, with a distance on every enemy. Then tap an empty cell for walk distance.">${gi('sight')}<span class="ph-los-txt"> Range</span></button>`; }
     wireLosBtn(pop, id) {
         const b = pop.querySelector('.ph-los-btn');
         if (b) b.onclick = () => { this.app.inspectPieceId = id; this.app.pathTargetCell = null; this.closePopover(); this.app.renderer.draw(); this.renderLegend(); };
@@ -804,10 +978,17 @@ class PlayController {
         return this.gs.state.seats.concat(this.gs.state.minions || [])
             .filter(o => o.id !== ent.id && o.x != null && !o.dead && this.sideOf(o) !== mine);
     }
+    // Attacks never cross a wall (doors are open). The monster's own strikes follow its
+    // sheet (sight is already blocked by walls; The Fog's cloud and the meteor blast
+    // ignore them), so only heroes, pets and minions are filtered here.
+    walledOff(ent, o) {
+        if (ent.kind === 'monster' || ent.clone) return false;
+        return window.GameLogic.wallBetween(this.gs.state.board, ent.x, ent.y, o.x, o.y);
+    }
     attackRow(ent) {
-        const enemies = this.enemiesOf(ent);
+        const enemies = this.enemiesOf(ent).filter(o => !this.walledOff(ent, o));
         const opts = enemies.map(o => `<option value="${o.id}">${esc(o.label)} · ${this.dist(ent, o)} away</option>`).join('')
-            || '<option value="">no targets on board</option>';
+            || '<option value="">no targets (walls block attacks)</option>';
         return `<div class="ph-atk-row"><select class="ph-atk-target" title="Pick a target within your reach">${opts}</select>` +
             this.attackPreview(ent) +
             `<button class="ph-btn ph-btn-warn ph-atk-go" title="Resolve one exchange — both sides roll at once"${enemies.length ? '' : ' disabled'}>Attack ⚔</button></div>`;
@@ -834,18 +1015,24 @@ class PlayController {
         const perks = [];
         if (st.baseShield) perks.push([`+${st.baseShield}🛡 always`, 'You always block this many hits, before rolling — hard to put down.']);
         if (c.rangedAttack) perks.push([`+${c.rangedAttack}⚔ from ${(c.rangedFrom || 1) + 1}+ away`, 'Extra attack dice when you strike from that far — your reward for keeping range.']);
-        if (c.fleeMod) perks.push([c.fleeMod < 0 ? `Flees easily` : `Hard to Flee`, c.fleeMod < 0 ? 'You need fewer shields than normal to Flee.' : 'You need more shields than normal to Flee (heavy).']);
         // Druid form: show the roll bonuses/penalties the form applies
         const FD = window.GameLogic.FORM_COMBAT;
         if (seat.form && FD && FD[seat.form]) {
             const [da, dd] = FD[seat.form];
             perks.unshift([`${seat.form}: ${da >= 0 ? '+' : ''}${da}⚔ / ${dd >= 0 ? '+' : ''}${dd}🛡`, "Your current shape's change to your combat dice."]);
         }
+        // Role: who wants to be the one swinging, and who wants to be swung at?
+        if (seat.kind === 'hero' && c.attack != null && c.defense != null) {
+            const gap = c.attack - c.defense;
+            const role = gap >= 2 ? ['⚔ Striker', 'Rolls many attack dice but few defense dice — strike first, avoid being Struck.']
+                : gap <= -2 ? ['🛡 Guardian', 'Rolls many defense dice but few attack dice — stand in front and soak the hits.']
+                : ['⚖ Balanced', 'Even attack and defense dice.'];
+            perks.unshift(role);
+        }
         const perkRow = perks.length ? `<div class="ph-cc-perks">${perks.map(p => `<span class="ph-perk" title="${esc(p[1])}">${symbolize(esc(p[0]))}</span>`).join('')}</div>` : '';
-        const hTip = '⚔ = attack dice · 🛡 = defense dice · reach = how far you can attack (a square). You only take a blow back if the attacker is within your reach.';
+        const hTip = '⚔ = attack dice · 🛡 = defense dice · reach = how far you can attack. Both sides roll; skulls beat shields to wound. You only strike back if the attacker is within your reach.';
         return `<div class="ph-cc-block"><h4 title="${esc(hTip)}">Combat — ⚔ ${st.attack} / 🛡 ${st.defense}${symbolize(base)} · reach ${st.reach}</h4>` +
-            perkRow + this.strikeToggleHtml(seat) + this.attackRow(seat) +
-            `<div class="ph-muted" style="font-size:10px;margin-top:4px;">Both sides roll; skulls beat shields to wound. You only strike back if the attacker is within your reach.</div></div>`;
+            perkRow + this.strikeToggleHtml(seat) + this.attackRow(seat) + `</div>`;
     }
     // Effective combat stats (base + Druid form + ladders) via the shared reducer.
     effectiveCombat(ent) {
@@ -867,16 +1054,15 @@ class PlayController {
         pop.innerHTML =
             `<div class="ph-sheet" style="--c:#9b2d2d;max-width:360px">` +
                 `<button class="ph-cc-close" title="Close">✕</button>` +
-                `<div class="ph-sheet-top"><div class="ph-sheet-head"><h3>☠ ${esc(m.label)}</h3><span>minion</span></div></div>` +
+                `<div class="ph-sheet-top"><div class="ph-sheet-head"><h3>${gi(m.pet ? 'pet' : m.barrier ? 'barrier' : 'minion')} ${esc(m.label)}</h3><span>${m.pet ? 'hawk' : m.barrier ? 'barrier' : 'minion'}</span>${this.losBtn()}</div></div>` +
                 `<div class="ph-sheet-body" style="display:block"><div class="ph-sheet-info">` +
                     this.attackTargetBtn(m) +
-                    this.losBtn() +
-                    `<div class="ph-cc-block"><h4>Piece · ${m.x + 1}-${String.fromCharCode(65 + m.y)}</h4>` +
+                    `<div class="ph-cc-block"><h4 title="Drag on the board to move. HP is rolled (d4) on spawn.">Life · ${m.x + 1}-${String.fromCharCode(65 + m.y)}</h4>` +
                         `<div class="ph-hp-row"><button class="ph-btn ph-hp-dn">−</button>` +
                         `<span class="ph-hp-val">❤ ${m.hp}/${m.maxHp}</span>` +
                         `<button class="ph-btn ph-hp-up">+</button>` +
                         `<button class="ph-btn ph-btn-warn ph-min-remove">Remove</button></div>` +
-                        `<div class="ph-muted" style="font-size:10px;margin-top:4px;">Drag on the board to move. HP is rolled (d4) on spawn.</div></div>` +
+                        `</div>` +
                     `<div class="ph-cc-block"><h4>Enhance</h4>` +
                         this.minionStat('Max ❤', m.maxHp, 'maxHp') +
                         this.minionStat('⚔ Attack', m.attack, 'attack') +
@@ -899,25 +1085,25 @@ class PlayController {
         if (go) go.onclick = () => { const t = pop.querySelector('.ph-atk-target'); if (t && t.value) this.attackWith(m.id, t.value); };
     }
 
+    reviveStep() { const me = this.gs.seat(this.gs.mySeatId); return (window.GameLogic.quirkOf(window.GAME_DATA, me).reviveMult) || 1; }
     pieceBlock(seat) {
         if (seat.kind !== 'hero') return '';
         const cell = (seat.x != null) ? `${seat.x + 1}-${String.fromCharCode(65 + seat.y)}` : 'off board';
         let inner;
         if (seat.dead) {
-            inner = `<div class="ph-hp-dead">☠ Gravestone — revive counter <b>${seat.grave ? seat.grave.count : 0}</b>` +
-                `<div class="ph-hp-row"><button class="ph-btn ph-rev-tick">Spend action −1</button>` +
+            inner = `<div class="ph-hp-dead">${gi('grave')} Gravestone — revive counter <b>${seat.grave ? seat.grave.count : 0}</b>` +
+                `<div class="ph-hp-row"><button class="ph-btn ph-rev-tick">Spend action −${this.reviveStep()}</button>` +
                 `<button class="ph-btn ph-btn-go ph-revive">Revive now (life 4)</button></div></div>`;
         } else {
             inner = `<div class="ph-hp-row">` +
                 `<button class="ph-btn ph-hp-dn">−</button>` +
                 `<span class="ph-hp-val">❤ ${seat.hp}/${seat.maxHp}</span>` +
                 `<button class="ph-btn ph-hp-up">+</button>` +
-                `<input class="ph-hp-amt" type="number" value="5" min="1" style="width:44px">` +
-                `<button class="ph-btn ph-hp-dmg">damage</button>` +
-                `<button class="ph-btn ph-btn-warn ph-kill">Down ☠</button></div>`;
+                `<span class="ph-hp-dmgset" title="Take this much damage at once"><input class="ph-hp-amt" type="number" value="5" min="1">` +
+                `<button class="ph-btn ph-hp-dmg">damage</button></span>` +
+                `<button class="ph-btn ph-btn-warn ph-kill">Down ${gi('grave')}</button></div>`;
         }
-        return `<div class="ph-cc-block"><h4>Piece · ${cell}</h4>${inner}` +
-            `<div class="ph-muted" style="font-size:10px;margin-top:4px;">Drag the piece on the board to move it.</div></div>`;
+        return `<div class="ph-cc-block"><h4 title="Drag the piece on the board to move it.">Life · ${cell}</h4>${inner}</div>`;
     }
 
     formsBlock(seat, ch) {
@@ -938,15 +1124,18 @@ class PlayController {
     // (and their reach) it gets — the levers that make monsters feel different.
     monsterMoveHint(ch, score) {
         const st = (ch && ch.stats) || {}, c = (ch && ch.combat) || {};
-        const grids = (st.gridRolls || 0) + (st.gridRollsEvery ? Math.floor(score / st.gridRollsEvery) : 0);
-        const moves = (st.moves || 0) + (st.movesEvery ? Math.floor(score / st.movesEvery) : 0);
+        // growth track: +1 grid roll (The Fog: +1 move) at each listed objective count
+        const grown = list => (list || []).filter(n => score >= n).length;
+        const grids = (st.gridRolls || 0) + (st.gridRollsEvery ? Math.floor(score / st.gridRollsEvery) : 0) + grown(st.gridRollsAt);
+        const moves = (st.moves || 0) + (st.movesEvery ? Math.floor(score / st.movesEvery) : 0) + grown(st.movesAt);
         const reach = window.GameLogic.ladderValue(c.reach || 1, c.reachLadder, score, 'reach');
         const bits = [];
         if (grids > 0) {
-            const axis = { x: 'you pick the column', y: 'you pick the row', choose: 'pick either axis' }[st.gridAxis] || 'fully random';
-            bits.push(`🎲 <b>${grids}</b> grid roll${grids !== 1 ? 's' : ''} (sight ${st.sight || 6}, ${axis})`);
+            const axis = st.steerFirst ? 'first one: pick row or column, rest random'
+                : { x: 'you pick the column', y: 'you pick the row', choose: 'pick either axis' }[st.gridAxis] || 'fully random';
+            bits.push(`${gi('grid')} <b>${grids}</b> grid roll${grids !== 1 ? 's' : ''} (sight ${st.sight || 6}, ${axis})`);
         }
-        if (moves > 0) bits.push(`👣 <b>${moves}</b> move${moves !== 1 ? 's' : ''} (reach ${reach}${st.movementDie ? `, D${st.movementDie}` : ''})`);
+        if (moves > 0) bits.push(`${gi('move')} <b>${moves}</b> move${moves !== 1 ? 's' : ''} (reach ${reach}${st.movementDie ? `, D${st.movementDie}` : ''})`);
         const tip = 'A grid roll drops the monster on a square and strikes every hero it SEES (sight). A move slides it and strikes a hero within REACH. Both grow as objectives are collected.';
         return bits.length ? `<div class="ph-move-hint" title="${esc(tip)}">${bits.join(' · ')}</div>` : '';
     }
@@ -955,18 +1144,21 @@ class PlayController {
     gridControlHtml(seat, ch) {
         const st = (ch && ch.stats) || {};
         if ((st.gridRolls || 0) <= 0) return '';   // no grid roll (The Fog / Ghathag)
-        const axis = st.gridAxis;
+        const axis = st.steerFirst ? 'choose' : st.gridAxis;
+        const randBtn = `<button class="ph-btn ph-btn-go ph-grid-rand" style="width:100%;margin:6px 0 8px;">${gi('grid')} Roll grid ▸ random</button>`;
         if (!axis || axis === 'random')
-            return `<button class="ph-btn ph-btn-go ph-grid-rand" style="width:100%;margin:6px 0 8px;">🎲 Roll grid ▸ random</button>`;
+            return randBtn;
         const chooseAxis = axis === 'choose';
         const axisCtl = chooseAxis
             ? `<select class="ph-grid-axis"><option value="x">Column</option><option value="y">Row</option></select>`
             : `<input type="hidden" class="ph-grid-axis" value="${axis}">`;
-        const label = chooseAxis ? 'Pick an axis + value; the other is rolled'
+        const label = st.steerFirst ? 'FIRST grid roll this turn: pick a row or column; the other is rolled'
+            : chooseAxis ? 'Pick an axis + value; the other is rolled'
             : (axis === 'x' ? 'You pick the Column; the Row is rolled' : 'You pick the Row; the Column is rolled');
-        return `<div class="ph-grid-ctl"><div class="ph-muted" style="font-size:10px;margin-bottom:3px;">🎲 ${label}</div>` +
+        return `<div class="ph-grid-ctl"><div class="ph-muted" style="font-size:10px;margin-bottom:3px;">${gi('grid')} ${label}</div>` +
             `<div class="ph-atk-row">${axisCtl}<input class="ph-grid-val" type="number" min="1" value="1" style="width:54px">` +
-            `<button class="ph-btn ph-btn-go ph-grid-go">Roll grid</button></div></div>`;
+            `<button class="ph-btn ph-btn-go ph-grid-go">Roll grid</button></div></div>` +
+            (st.steerFirst ? `<div class="ph-muted" style="font-size:10px;margin-top:4px;">Every other grid roll:</div>` + randBtn : '');
     }
     wireGridControl(container, seat) {
         const rnd = container.querySelector('.ph-grid-rand');
@@ -1004,10 +1196,10 @@ class PlayController {
     monsterActions(seat, ch, score) {
         if (!ch) return '';
         const id = ch.id, btns = [];
-        if (id === 'maraurnzol') btns.push(`<button class="ph-btn ph-mon-clone" style="width:100%;margin-bottom:6px;">✚ Add clone (6◇)</button>`);
-        if (id === 'ghathag') {
+        if (id === 'maraurnzol' && score >= 6) btns.push(`<button class="ph-btn ph-mon-clone" style="width:100%;margin-bottom:6px;">${gi('clone')} Add clone (6◇)</button>`);
+        if (id === 'ghathag' && score >= 3) {
             const hp = 2 + (score >= 4 ? 2 : 0) + (score >= 7 ? 2 : 0);
-            btns.push(`<button class="ph-btn ph-mon-barrier" style="width:100%;margin-bottom:6px;">🧱 Place barrier (❤${hp})</button>`);
+            btns.push(`<button class="ph-btn ph-mon-barrier" style="width:100%;margin-bottom:6px;">${gi('barrier')} Place barrier (❤${hp})</button>`);
         }
         return btns.join('');
     }
@@ -1031,17 +1223,32 @@ class PlayController {
         };
     }
 
-    // Per-hero board actions (Hunter's pet). Rendered on the hero sheet.
+    // The monster's own portrait for "find the monster" buttons (icon fallback).
+    monsterFace(mon) {
+        const ch = mon && this.gs.character(mon);
+        return ch && ch.art ? `<img class="ph-mon-face" src="${esc(ch.art)}" alt="">` : gi('monster');
+    }
+    // The colour's shared quirk (both heroes of a colour have it).
+    quirkBlock(seat) {
+        const q = seat.kind === 'hero' && window.GameLogic.quirkOf(window.GAME_DATA, seat);
+        if (!q || !q.quirk) return '';
+        return `<div class="ph-quirk" title="Both ${esc(seat.color.toLowerCase())} heroes share this quirk">` +
+            `<b>${esc(q.quirk)}</b> ${fmt(q.text)}</div>`;
+    }
+    // Per-hero board actions (Hunter's hawk). Rendered on the hero sheet.
     heroActions(seat, ch) {
         if (!ch || seat.kind !== 'hero' || ch.id !== 'hunter') return '';
-        const pets = (this.gs.state.minions || []).filter(m => m.pet).length;
-        return `<button class="ph-btn ph-hero-pet" style="width:100%;margin-bottom:6px;">🐾 Summon pet${pets ? ` (${pets} out)` : ''}</button>`;
+        const hawk = (this.gs.state.minions || []).find(m => m.pet);
+        return hawk ? `<div class="ph-pet-note">${gi('pet')} Hawk on the board (❤${hawk.hp}). It flies 5 free over obstacles (not walls); 1☼ to attack.</div>`
+            : `<button class="ph-btn ph-hero-pet" style="width:100%;margin-bottom:6px;">${gi('pet')} Summon hawk (2☼)</button>`;
     }
     wireHeroActions(pop, seat) {
         const pet = pop.querySelector('.ph-hero-pet');
         if (pet) pet.onclick = () => {
             const c = this.nearCell(seat);
-            this.gs.addMinion({ x: c.x, y: c.y, side: 'hero', pet: true, attack: 1, defense: 1, hp: 3, ownerColor: seat.color, label: seat.label + "'s pet" });
+            const alpha = ((this.gs.state.score && this.gs.state.score.collected) || 0) >= 5;   // 5◆: great hawk
+            this.gs.addMinion({ x: c.x, y: c.y, side: 'hero', pet: true, attack: alpha ? 3 : 2, defense: 1, hp: alpha ? 5 : 3,
+                ownerColor: seat.color, label: alpha ? 'Great hawk' : 'Hawk' });
             this.closePopover();
         };
     }
@@ -1084,14 +1291,29 @@ class PlayController {
     }
 
     // ---- card + die rendering --------------------------------------------
-    cardArt(c) { return c.art ? `<img class="ph-art" src="${esc(c.art)}" alt="">` : `<div class="ph-noart">${esc(c.name)}</div>`; }
+    cardArt(c) { return c.art ? `<img class="ph-art" src="${esc(c.art)}" alt="">` : `<div class="ph-noart">${esc(c.name)}</div>`; }   // deck piles still use the name fallback
     cardFace(c) {
         const dark = c.deck === 'Black';
-        return `<div class="ph-cardface ${dark ? 'blk' : 'wht'}">` +
-            `<div class="ph-cf-art">${this.cardArt(c)}</div>` +
+        return `<div class="ph-cardface ${dark ? 'blk' : 'wht'}${c.art ? '' : ' noart'}">` +
+            (c.art ? `<div class="ph-cf-art">${this.cardArt(c)}</div>` : '') +
             `<div class="ph-cf-info"><div class="ph-cf-top"><span class="ph-cf-cost">${icon(c.cost || '0')}</span>` +
                 `<span class="ph-cf-name">${esc(c.name)}</span></div>` +
+                this.cardTiming(c) +
                 `<div class="ph-cf-text">${fmt(c.text || '')}</div></div></div>`;
+    }
+    // WHEN can it be played? ☼-cost cards: only on your own turn (you spend action
+    // points). Free cards: any time, on either side's turn — even mid-fight.
+    cardTiming(c) {
+        let tag;
+        if (c.timing === 'draw') tag = `<span class="ph-cf-when draw">${gi('draw')} Resolves when drawn</span>`;
+        else if (/^\s*0\s*$/.test(String(c.cost || '0'))) tag = `<span class="ph-cf-when any">${gi('anytime')} Any time</span>`;
+        else tag = `<span class="ph-cf-when turn">${gi('action')} Your turn</span>`;
+        let sig = '';
+        if (c.monster) {
+            const m = ((window.GAME_DATA && window.GAME_DATA.monsters) || []).find(x => x.id === c.monster);
+            sig = `<span class="ph-cf-sig">${gi('claw')} ${esc(m ? m.name : c.monster)}</span>`;
+        }
+        return `<div class="ph-cf-tags">${tag}${sig}</div>`;
     }
     dieFace(n) {
         return PH_DICE.includes(Number(n))
@@ -1112,6 +1334,8 @@ function symbolize(html) {
                .replace(/◆/g, GAME_ICONS.obj).replace(/◇/g, GAME_ICONS.objOutline);
 }
 function icon(s) { return symbolize(esc(s)); }
+// A game icon by meaning (js/icons.js), e.g. gi('attack'), gi('roll'), gi('flee').
+function gi(key) { return window.GameIcons ? window.GameIcons.svg(key) : ''; }
 function fmt(s) { return symbolize(esc(s).replace(/\n/g, '<br>')); }
 // Render an ability block as an objective LADDER: lines like "2◆: ...", "6◇: ..."
 // or "x◆: ..." become rows that light up once the live objective count reaches
@@ -1120,24 +1344,36 @@ function fmt(s) { return symbolize(esc(s).replace(/\n/g, '<br>')); }
 function abilityLadder(text, score) {
     score = score || 0;
     const LINE = /^\s*(x|\d+(?:\s*,\s*\d+)*)\s*([◆◇])\s*:?\s*(.*)$/i;
+    // Locked rungs past the NEXT unlock fold away behind a "+N locked" toggle,
+    // so a sheet shows what you have and what's coming next, not the whole road.
+    let nextNeed = Infinity;
+    String(text || '').split('\n').forEach(raw => {
+        const m = raw.trim().match(LINE); if (!m || /^x$/i.test(m[1])) return;
+        const need = Math.min(...m[1].split(',').map(n => parseInt(n, 10)).filter(n => !isNaN(n)));
+        if (need > score && need < nextNeed) nextNeed = need;
+    });
+    let hidden = 0;
     const rows = String(text || '').split('\n').map(raw => {
         const line = raw.trim();
         if (!line) return '';
         const m = line.match(LINE);
-        if (!m) return `<div class="ph-lad-note">${fmt(line)}</div>`;
+        if (!m) return `<div class="ph-lad-note${line.length > 150 ? ' long' : ''}"${line.length > 150 ? ' title="Tap to read all"' : ''}>${fmt(line)}</div>`;
         const token = m[1], type = m[2], body = m[3];
         const scaling = /^x$/i.test(token);
         const nums = scaling ? [] : token.split(',').map(n => parseInt(n, 10)).filter(n => !isNaN(n));
         const need = nums.length ? Math.min(...nums) : 0;
         const on = scaling || score >= need;
-        const cls = `ph-lad ${on ? 'on' : 'off'} ${type === '◇' ? 'once' : 'rep'}`;
+        const far = !on && need > nextNeed;
+        if (far) hidden++;
+        const cls = `ph-lad ${on ? 'on' : 'off'} ${type === '◇' ? 'once' : 'rep'}${far ? ' far' : ''}`;
         const tip = scaling ? 'scales with objectives (each turn)'
             : (type === '◇' ? `one-time trigger at ${token}` : `active each turn from ${token}`) + (on ? '' : ` — locked (need ${need})`);
         return `<div class="${cls}" title="${esc(tip)}">` +
-            `<span class="ph-lad-th">${esc(scaling ? 'x' : token)}${icon(type)}${on ? '' : ' 🔒'}</span>` +
+            `<span class="ph-lad-th">${esc(scaling ? 'x' : token)}${icon(type)}${on ? '' : ' ' + gi('lock')}</span>` +
             `<span class="ph-lad-body">${fmt(body)}</span></div>`;
     }).join('');
-    return `<div class="ph-ladder">${rows}</div>`;
+    const more = hidden ? `<button class="ph-lad-more" type="button"><span class="ph-lm-more">+${hidden} more locked ▾</span><span class="ph-lm-less">hide locked ▴</span></button>` : '';
+    return `<div class="ph-ladder">${rows}${more}</div>`;
 }
 // compact label for a queued modifier chip
 function describeModShort(m) {
