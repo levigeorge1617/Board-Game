@@ -22,18 +22,21 @@ class UIManager {
             if (again) { this.setActiveTool('pan'); this.app.activeTemplate = null; this.app.renderer.draw(); return; }
             this.app.selectPrefab(b.dataset.prefab);
             b.classList.add('selected');
+            this.toolPicked(`Tap the board where the ${PREFAB_BUILDINGS.find(p => p.id === b.dataset.prefab).name}'s top-left corner goes.`);
         }));
     }
 
-    // Mobile drawer toggle + backdrop, and a desktop drag-to-resize handle.
+    // Small screens: picking a tool or a piece puts the sheet away so the board can
+    // be tapped, and says what the next tap does.
+    toolPicked(hint) {
+        if (!this.app.dock || !this.app.dock.compact) return;
+        this.app.dock.close();
+        toast(hint);
+    }
+
+    // Desktop: drag the sidebar's edge to resize it.
     initSidebarChrome() {
         const sidebar = document.getElementById('sidebar');
-        const toggle = document.getElementById('sidebar-toggle');
-        const backdrop = document.getElementById('sidebar-backdrop');
-        const closeDrawer = () => { sidebar.classList.remove('open'); if (backdrop) backdrop.classList.remove('show'); };
-        const openDrawer = () => { sidebar.classList.add('open'); if (backdrop) backdrop.classList.add('show'); };
-        if (toggle) toggle.addEventListener('click', () => sidebar.classList.contains('open') ? closeDrawer() : openDrawer());
-        if (backdrop) backdrop.addEventListener('click', closeDrawer);
 
         // persisted width (desktop)
         try { const w = Number(localStorage.getItem('board_sidebar_w')); if (w >= 220 && w <= 560) sidebar.style.width = w + 'px'; } catch (e) {}
@@ -83,22 +86,26 @@ class UIManager {
                 if (already) { this.app.activeLibraryItem = null; return; }
                 item.classList.add('selected');
                 this.app.setLibraryDragItem({ type: item.dataset.type, color: item.dataset.color, label: item.dataset.label });
+                this.toolPicked(`Tap the board to place: ${item.textContent.trim()}`);
             });
         });
 
-        document.getElementById('tool-wall-edge').addEventListener('click', () => this.setActiveTool('wall-edge'));
-        document.getElementById('tool-door-edge').addEventListener('click', () => this.setActiveTool('door-edge'));
-        document.getElementById('tool-select-box').addEventListener('click', () => this.setActiveTool('select-box'));
-        
-        // Floor and Bucket tool attachment hooks
-        document.getElementById('tool-bucket-fill').addEventListener('click', () => this.setActiveTool('bucket-fill'));
-        document.getElementById('tool-floor-grass').addEventListener('click', () => { this.setActiveTool('floor-grass'); this.app.selectedTerrain = 'grass'; });
-        document.getElementById('tool-floor-mud').addEventListener('click', () => { this.setActiveTool('floor-mud'); this.app.selectedTerrain = 'mud'; });
-        document.getElementById('tool-floor-path').addEventListener('click', () => { this.setActiveTool('floor-path'); this.app.selectedTerrain = 'path'; });
-        document.getElementById('tool-floor-tile').addEventListener('click', () => { this.setActiveTool('floor-tile'); this.app.selectedTerrain = 'tile'; });
-        document.getElementById('tool-floor-wood').addEventListener('click', () => { this.setActiveTool('floor-wood'); this.app.selectedTerrain = 'wood'; });
-        document.getElementById('tool-floor-stone').addEventListener('click', () => { this.setActiveTool('floor-stone'); this.app.selectedTerrain = 'stone'; });
-        
+        // building + floor tools: [button's tool name, terrain it paints, hint on small screens]
+        [['wall-edge', null, 'Tap near a square\'s edge to add or remove a wall.'],
+         ['door-edge', null, 'Tap near a square\'s edge to add or remove a door.'],
+         ['select-box', null, 'Drag over a region to save it as a template.'],
+         ['bucket-fill', null, 'Tap an area to fill it.'],
+         ['floor-grass', 'grass'], ['floor-mud', 'mud'], ['floor-path', 'path'],
+         ['floor-tile', 'tile'], ['floor-wood', 'wood'], ['floor-stone', 'stone'],
+        ].forEach(([tool, terrain, hint]) => {
+            const btn = document.getElementById(`tool-${tool}`);
+            btn.addEventListener('click', () => {
+                this.setActiveTool(tool);
+                if (terrain) this.app.selectedTerrain = terrain;
+                this.toolPicked(hint || `Tap squares to paint: ${btn.textContent.trim()}`);
+            });
+        });
+
         document.getElementById('btn-rot-left').addEventListener('click', () => this.app.rotateTemplate());
         document.getElementById('btn-flip').addEventListener('click', () => this.app.flipTemplate());
 
@@ -116,10 +123,13 @@ class UIManager {
         document.getElementById('btn-popover-roll').addEventListener('click', () => {
             document.getElementById('popover-hp-input').value = Math.floor(Math.random() * 5) + 2; 
         });
+        document.getElementById('btn-popover-dn').addEventListener('click', () => this.app.stepPopoverHP(-1));
+        document.getElementById('btn-popover-up').addEventListener('click', () => this.app.stepPopoverHP(1));
         document.getElementById('btn-popover-delete').addEventListener('click', () => this.app.deletePopoverToken());
     }
 
     switchSystemMode(mode) {
+        const wasFitted = this.app.renderer.isFitted();
         this.app.appMode = mode;
         if (this.app.clearInspect) this.app.clearInspect(); else this.app.inspectPieceId = null;   // drop range/LoS + path overlay when changing modes
         document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
@@ -129,10 +139,11 @@ class UIManager {
         document.getElementById('design-tools-section').style.display = (mode === 'design') ? 'block' : 'none';
         document.getElementById('board-tools').style.display = isDesigner ? 'none' : 'block';
         document.getElementById('designer-sidebar').style.display = isDesigner ? 'block' : 'none';
-        document.getElementById('play-sidebar').style.display = (mode === 'play') ? 'block' : 'none';
+        document.getElementById('play-sidebar').style.display = (mode === 'play') ? 'flex' : 'none';
         document.getElementById('designer-view').style.display = isDesigner ? 'flex' : 'none';
         document.getElementById('boardCanvas').style.display = isDesigner ? 'none' : 'block';
 
+        if (this.app.dock) { this.app.dock.close(); this.app.dock.render(); }
         if (this.app.play) { if (mode === 'play') this.app.play.activate(); else this.app.play.deactivate(); }
 
         if (mode === 'play') {
@@ -146,7 +157,8 @@ class UIManager {
             if (this.app.designer) this.app.designer.activate();
         }
         this.app.hideHPPopover();
-        this.app.renderer.draw();
+        // the play bar and hand just came or went: a board that filled the space fills the new space
+        if (wasFitted && !isDesigner) this.app.renderer.fitBoard(false); else this.app.renderer.draw();
     }
 
     renderTemplatesShelf() {
@@ -161,7 +173,7 @@ class UIManager {
             const selectBtn = document.createElement('button');
             selectBtn.className = 'template-select-btn';
             selectBtn.innerText = name;
-            selectBtn.addEventListener('click', () => this.app.selectTemplate(name));
+            selectBtn.addEventListener('click', () => { this.app.selectTemplate(name); this.toolPicked(`Tap the board where ${name}'s top-left corner goes.`); });
 
             const delBtn = document.createElement('button');
             delBtn.className = 'template-del-btn';

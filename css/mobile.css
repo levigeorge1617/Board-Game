@@ -1,0 +1,326 @@
+/* ============================================================
+   SMALL SCREENS — phones, and tablets held upright
+   Everything here is scoped to the "compact" media query. js/dock.js and
+   PlayController.smallScreen() test the same query: change them together.
+
+   Portrait:  seat bar / board / folded hand / dock along the bottom
+   Sideways:  the dock is a rail on the left edge; the board keeps the height
+   The sidebar's sections become a sheet the dock opens one group at a time.
+   ============================================================ */
+@media (max-width: 820px), (max-height: 520px) {
+    :root { --dock-h: calc(60px + env(safe-area-inset-bottom, 0px)); }
+
+    /* iOS zooms the page when a field with text under 16px gets focus */
+    select, input, textarea { font-size: 16px !important; }
+    button { -webkit-tap-highlight-color: transparent; }
+
+    /* ---- frame + dock ---- */
+    #app-container { flex-direction: column; }
+    #canvas-container { order: 1; }
+    #dock { order: 2; display: flex; flex: 0 0 auto; height: var(--dock-h); padding: 0 6px env(safe-area-inset-bottom, 0px); justify-content: center;
+        position: relative; z-index: 72; background: var(--panel); border-top: 1px solid var(--line); }
+    .dock-tab { flex: 1 1 0; max-width: 110px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        background: none; border: none; color: var(--muted); cursor: pointer; }
+    .dock-ic { position: relative; display: flex; align-items: center; justify-content: center; width: 52px; height: 30px; border-radius: 15px; font-size: 23px; line-height: 1; color: #dfe5e9;
+        transition: background-color .15s ease; }
+    .dock-ic .gi { width: 23px; height: 23px; vertical-align: 0; }
+    .dock-lbl { font-size: 11px; font-weight: 600; }
+    .dock-tab.on { color: #fff; }
+    .dock-tab.on .dock-ic { background: var(--accent-2); }
+    .dock-tab:active .dock-ic { background: var(--panel-3); }
+    .dock-n { position: absolute; top: -3px; right: 3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--gold); color: #1c1400;
+        font-size: 11px; line-height: 18px; text-align: center; }
+
+    /* ---- the sheet (the desktop sidebar) ---- */
+    #sidebar { position: fixed; z-index: 70; left: 0; right: 0; bottom: var(--dock-h); width: auto !important; max-width: 560px; margin: 0 auto; max-height: calc(78dvh - var(--dock-h));
+        border: 1px solid var(--line); border-bottom: none; border-radius: 18px 18px 0 0; box-shadow: 0 -12px 40px #000a;
+        transform: translateY(calc(100% + 12px)); visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s; }
+    #sidebar.open { transform: none; visibility: visible; transition: transform .22s ease; }
+    #sidebar-resize { display: none; }
+    #sheet-head { display: flex; align-items: center; position: relative; flex: 0 0 auto; padding: 14px 8px 4px 16px; touch-action: none; }
+    .sheet-grip { position: absolute; top: 6px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: #4a555f; }
+    #sheet-title { flex: 1; margin: 0; padding: 0; border: none; font-size: 17px; color: #fff; }
+    #sheet-close { width: 44px; height: 40px; border: none; background: none; color: var(--muted); font-size: 17px; cursor: pointer; }
+    #sheet-body { padding: 4px 14px 16px; gap: 12px; overscroll-behavior: contain; }
+
+    /* which sections each panel shows */
+    #sidebar:not([data-panel="menu"]) .mode-toggle-container,
+    #sidebar:is([data-panel="dice"], [data-panel="combat"], [data-panel="decks"]) #board-tools,
+    #sidebar .ph-tray-sec { display: none !important; }
+    #sidebar[data-panel="dice"] .ph-tray-sec:is([data-sec="dice"], [data-sec="rolls"]),
+    #sidebar[data-panel="combat"] .ph-tray-sec:is([data-sec="combat"], [data-sec="rolls"]),
+    #sidebar[data-panel="decks"] .ph-tray-sec[data-sec="decks"],
+    #sidebar[data-panel="menu"] .ph-tray-sec[data-sec="table"] { display: block !important; }
+    #sidebar[data-panel="combat"] .ph-tray-sec[data-sec="combat"] { order: -1; }
+    #sidebar[data-panel="menu"] #play-sidebar { order: 1; }
+    #sidebar[data-panel="menu"] #board-tools { order: 2; }
+    #sidebar[data-panel="menu"] .mode-toggle-container { order: 3; }
+
+    /* inside a sheet the sections are plain: no boxes, no folding, no pop-out */
+    #sidebar .ph-tray-sec { background: none; border: none; border-radius: 0; overflow: visible; }
+    #sidebar .ph-tray-head, .ph-tray-resize { display: none; }
+    #sidebar .ph-tray-body, #sidebar .ph-tray-sec.collapsed .ph-tray-body { display: block; padding: 0; }
+    #play-sidebar { gap: 12px; }
+    #sidebar #ph-tray-host { height: 150px !important; }
+    .ph-side-seat { font-size: 15px; margin: 0 0 8px; }
+    .ph-side-hint { font-size: 14px; }
+
+    /* ---- finger-sized controls ---- */
+    .ph-btn { min-height: 40px; font-size: 14px; }
+    .ph-die-btn, #ph-sec-dice .ph-die-btn { min-width: 52px; padding: 6px 5px; }
+    .ph-die-btn .ph-die-img, #ph-sec-dice .ph-die-btn .ph-die-img, #ph-sec-dice .ph-die-img { width: 36px; height: 36px; }
+    .ph-die-k { font-size: 11px; }
+    .ph-dhead { min-height: 38px; font-size: 14px; background: #11405a; border-color: #1f6c93; }
+    .ph-dhead::before { content: 'Roll'; }
+    .ph-dhead-s { padding: 9px 0; font-size: 12px; }
+    .ph-dcol { padding: 7px 5px; }
+    .ph-num { min-width: 32px; height: 32px; font-size: 17px; }
+    .ph-nums-who, .ph-nums-tot, .ph-cb-name { font-size: 13px; }
+    .ph-cb-nums { font-size: 19px; } .ph-cb-dmg, .ph-flee { font-size: 13px; }
+    .ph-atk-row { gap: 8px; }
+    .ph-atk-row select, .ph-atk-row .ph-grid-val { min-height: 44px; border-radius: 8px; }
+    .ph-atk-row .ph-btn { min-height: 44px; padding: 0 16px; }
+    .ph-atk-row .ph-atk-target { flex: 1 1 100%; }               /* the target gets a line of its own */
+    .ph-atk-row .ph-atk-go { flex: 1; font-size: 16px; }
+    .ph-atk-prev { font-size: 16px; padding: 10px 12px; }
+    .ph-muted[style] { font-size: 13px !important; color: #b9c3cb; }
+    .ph-strike { min-height: 38px; padding: 0 14px; font-size: 13px; }
+    .ph-strike-row { gap: 8px; margin-bottom: 10px; }
+    .ph-mod { font-size: 13px; padding: 4px 4px 4px 8px; } .ph-mod-x { min-width: 32px; min-height: 30px; font-size: 14px; }
+    .ph-mod-scope, .ph-mods-head { font-size: 11px; }
+    .ph-move-hint { font-size: 13px; }
+    .ph-draw-btn { min-height: 48px; font-size: 16px; }
+    .ph-deck-lbl { font-size: 12px; } .ph-pile-n { font-size: 12px; } .ph-decks-inner { margin: 0 auto; }
+
+    /* Menu sheet */
+    #ph-sec-table { display: flex; flex-direction: column; gap: 8px; }
+    .ph-seat-btn { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 14px 6px 8px; font-weight: 400; text-align: left; border-radius: 10px; }
+    .ph-seat-btn .ph-face { width: 38px; height: 38px; } .ph-seat-btn span { flex: 1; } .ph-seat-btn em { font-style: normal; color: var(--accent); font-weight: 600; }
+    .ph-table-row { display: flex; gap: 8px; } .ph-table-row .ph-btn { flex: 1; min-height: 44px; }
+    #play-sidebar.idle { display: flex !important; }
+    .ph-reset-btn { min-height: 44px; background: none; border-color: #6d3237; color: #ff9a9a; }
+    #board-tools > h2, body[data-mode="play"] #board-tools > h2 { font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--muted); border: none; margin: 4px 0 6px; }
+    #board-tools > hr:first-child, .palette-hint { display: none; }
+    .palette-item, body[data-mode="play"] .palette-item { min-height: 56px; font-size: 12px; }
+    .token-preview { width: 24px; height: 24px; }
+    .mode-btn { min-height: 44px; font-size: 14px; }
+
+    /* Tools sheet (Board mode) + Files sheet (Designer) */
+    #design-tools-section h2, #designer-sidebar h2 { font-size: 15px; }
+    #design-tools-section > hr, #designer-sidebar > hr { display: none; }
+    #design-tools-section > h2 { margin-top: 16px; }
+    .control-group button { min-height: 44px; font-size: 14px; margin: 3px 0; }
+    .control-group.tools-row button { min-height: 44px; }
+    .control-group.tools-row #btn-undo, .control-group.tools-row #btn-redo { display: none; }     /* in the dock */
+    .control-group > h3 { font-size: 13px !important; }
+    .prefab-name { font-size: 14px; } .prefab-meta, .template-empty { font-size: 12px; }
+    .template-select-btn { font-size: 14px; min-height: 40px; } .template-del-btn { min-width: 40px; min-height: 40px; }
+    #grid-cols, #grid-rows { width: 64px; min-height: 40px; }
+
+    /* ---- seat bar: portraits with their life, then score and turn ---- */
+    .ph-bar { gap: 6px; padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 7px; background: linear-gradient(#0c0e10fa, #0c0e10d9); }
+    .ph-seats { flex: 1 1 100%; flex-wrap: nowrap; justify-content: center; align-items: center; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+    .ph-seats::-webkit-scrollbar { display: none; }
+    .ph-team { gap: 2px; padding: 3px; border-radius: 26px; }
+    .ph-chip, .ph-team .ph-chip { position: relative; padding: 3px 4px 5px; background: none; border: none; flex: 0 0 auto; }
+    .ph-chip.mine, .ph-team .ph-chip.mine { box-shadow: none; }
+    .ph-chip-pic .ph-face { width: 38px; height: 38px; }
+    .ph-chip.mine .ph-chip-pic .ph-face { box-shadow: 0 0 0 2px var(--c), 0 0 0 4px #0c0e10, 0 0 0 6px #fff; }
+    .ph-chip-name, .ph-chip-count { display: none; }
+    .ph-chip-hp { position: absolute; right: 0; bottom: 0; gap: 1px; padding: 0 5px 0 3px; height: 18px; border-radius: 9px; background: #14181b; box-shadow: 0 0 0 1.5px var(--c); font-size: 12px; }
+    .ph-chip-hp .gi { width: 11px; height: 11px; vertical-align: 0; }
+    .ph-chip-hp.dead { padding: 0 4px; }
+    .ph-vs { font-size: 11px; padding: 0 3px; }
+    .ph-bar-ctl { flex: 1 1 100%; margin: 0; gap: 8px; }
+    .ph-more-wrap, .ph-next-unlock { display: none; }            /* in the Menu sheet */
+    .ph-score { padding: 2px; border-radius: 10px; gap: 4px; }
+    .ph-score-btn { width: 38px; height: 36px; font-size: 19px; border-radius: 8px; }
+    .ph-score-val { font-size: 16px; min-width: 42px; justify-content: center; } .ph-score-val .gi { width: 18px; height: 18px; }
+    #ph-next { flex: 1; display: flex; align-items: center; justify-content: space-between; border-radius: 10px; }
+    .ph-bar-ctl > .ph-online, .ph-bar-ctl > .ph-invite { margin-left: auto; }
+
+    /* ---- over the board ---- */
+    .ph-vbtn { width: 46px; height: 46px; }
+    .ph-viewctl { right: max(10px, env(safe-area-inset-right, 0px)); }
+    #ph-log { z-index: 18; top: auto; bottom: calc(var(--ph-hand-h, 40px) + 12px); left: 10px; right: 10px; width: auto; max-width: 460px; transition: bottom .22s ease; }
+    #ph-log.folded { z-index: 6; right: 72px; pointer-events: none; }
+    .ph-log-tab { margin: 0; pointer-events: auto; min-height: 36px; padding: 0 14px 0 10px; border-radius: 18px; background: #14181be0; font-size: 13px; }
+    .ph-log-head { font-size: 12px; padding-right: 2px; } .ph-log-min { width: 44px; height: 36px; }
+    .ph-log-body { max-height: 40dvh; } .ph-log-row { font-size: 14px; padding: 4px 0; }
+    #play-hud.ph-view-cramped #ph-log.folded { display: none; }
+    .ph-legend { top: calc(var(--ph-bar-h, 52px) + 30px); left: 34px; width: auto; max-width: 250px; font-size: 13px; }
+    .ph-legend-x { width: 40px; height: 32px; margin: -6px -8px -6px 0; font-size: 15px; }
+
+    /* the last card played: a strip under the bar, not a card over the board */
+    #ph-played { top: calc(var(--ph-bar-h, 52px) + 8px); left: 8px; right: 8px; width: auto; max-width: 440px; margin: 0 auto; transform: none; z-index: 19; }
+    .ph-played-card { border-top-width: 3px; }
+    .ph-played-head { padding: 0 0 0 12px; font-size: 13px; text-transform: none; letter-spacing: 0; }
+    .ph-played-x { width: 48px; height: 38px; font-size: 16px; }
+    #ph-played .ph-cardface { display: flex; border-top: none; }
+    #ph-played .ph-cf-art { flex: 0 0 112px; width: 112px; height: auto; }
+    #ph-played .ph-cf-info { flex: 1; min-width: 0; padding: 9px 12px 11px; }
+    #ph-played .ph-cf-text { font-size: 13px; max-height: none; }
+
+    /* ---- hand ---- */
+    #ph-hand.ph-hand { padding-bottom: 0; }
+    .ph-hand-handle { margin: 0; min-height: 40px; }
+    .ph-hand:not(.open) .ph-hand-handle { align-self: stretch; max-width: none; padding: 0 12px; border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
+    .ph-hand:not(.open) .ph-hand-count { display: none; }        /* the dock shows the number */
+    .ph-hand:not(.open) .ph-hand-mini { flex: 1; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+    .ph-hand-noseat { justify-content: center; color: #fff; font-size: 14px; }
+    .ph-mini { flex: 0 0 auto; max-width: 130px; font-size: 12px; padding: 4px 8px; }
+    .ph-hand.open .ph-hand-handle { font-size: 14px; }
+    .ph-hand.open .ph-hand-body { max-height: 60dvh; }
+    #ph-hand .ph-cards { gap: 10px; padding: 10px 14px 14px; scroll-snap-type: x proximity; scroll-padding: 0 14px; overscroll-behavior-x: contain; }
+    #ph-hand .ph-card { width: 172px; border-radius: 12px; scroll-snap-align: start; }
+    #ph-hand .ph-cf-art { height: 92px; }
+    .ph-cf-info { padding: 8px 10px; }
+    .ph-cf-name { font-size: 14px; } .ph-cf-cost { font-size: 13px; }
+    .ph-cf-when, .ph-cf-sig { font-size: 10.5px; line-height: 18px; }
+    .ph-cf-text { font-size: 13px; }
+    #ph-hand .ph-cf-text { max-height: none; display: -webkit-box; -webkit-line-clamp: 5; line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }   /* the viewer has the full text */
+    #ph-hand .ph-disc-btn, .ph-more-txt { display: none; }       /* in the card viewer */
+    .ph-more-dots { display: inline; }
+    .ph-card-actions button { min-height: 44px; font-size: 15px; }
+    #ph-hand .ph-more-btn { flex: 0 0 48px; border-left: 1px solid #262b30; font-size: 20px; }
+    .ph-hand-empty { padding: 18px 4px; font-size: 14px; color: var(--muted); }
+
+    /* ---- dialogs ---- */
+    .ph-cc-close { width: 40px; height: 40px; font-size: 16px; }
+    .ph-cardview, .ph-seatpick { max-width: calc(100% - 20px); }
+    .ph-cv-head { height: 40px; margin-top: -4px; font-size: 14px; } .ph-cv-head .ph-cc-close { top: 8px; right: 8px; }
+    .ph-give-to { min-height: 42px; font-size: 14px; padding-right: 14px; } .ph-give-to .ph-face { width: 32px; height: 32px; }
+    .ph-cv-acts .ph-btn { min-height: 50px; }
+    .ph-seatpick { padding: 20px 14px 14px; } .ph-seatpick > p { font-size: 14px; margin: 6px 24px 14px; }
+    .ph-seat-none { width: 100%; min-height: 44px; }
+    .ph-discard-view { width: calc(100% - 20px); max-height: calc(100% - 20px); position: relative; }
+    .ph-discard-view .ph-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .ph-discard-view .ph-card { width: auto; } .ph-dv-head { min-height: 32px; } .ph-discard-view .ph-cf-text { max-height: none; }
+    .ph-welcome { padding: 26px 20px 20px; width: 400px; }
+    .ph-welcome p { font-size: 15px; } .ph-welcome .ph-welcome-note { font-size: 13px; }
+    .ph-welcome .ph-btn-big { width: 100%; min-height: 52px; font-size: 17px; }
+    .popover-menu { width: 224px; } .popover-row button { flex-basis: 54px; height: 50px; } .popover-row input[type="number"] { font-size: 22px !important; }
+    .popover-actions button { min-height: 44px; font-size: 14px; } .popover-menu h3 { font-size: 15px; }
+
+    /* character sheet */
+    .ph-pop { align-items: center; }
+    .ph-sheet-head .ph-los-btn { padding: 0 12px; }
+    .ph-sheet-head .ph-cc-choose { min-height: 40px; max-width: 56vw; border-radius: 8px; }
+    .ph-sheet-head.has-choose h3 { display: none; }              /* the chooser already names the character */
+    .ph-sheet-head.has-choose .ph-cc-choose { font-size: 18px !important; font-weight: 700; background: var(--panel-3); }
+    .ph-sheet-top .ph-dcol { max-width: none; }
+    .ph-hp-row { gap: 8px; } .ph-hp-row .ph-btn { min-width: 44px; padding: 5px 12px; }
+    .ph-hp-dn, .ph-hp-up, .ph-stat-dn, .ph-stat-up { font-size: 19px; } .ph-stat-row .ph-btn { min-width: 48px; }
+    .ph-hp-val { font-size: 18px; } .ph-stat-lbl { font-size: 15px; } .ph-stat-val { font-size: 17px; }
+    .ph-hp-dmgset .ph-hp-amt { width: 52px; min-height: 40px; }
+    .ph-cc-block { padding: 11px 13px; margin-top: 10px; } .ph-cc-block h4 { font-size: 12px; margin-bottom: 7px; }
+    .ph-quirk, .ph-pet-note, .ph-lad, .ph-lad-note { font-size: 14px; } .ph-quirk b { font-size: 12px; }
+    .ph-lad-th { font-size: 13px; } .ph-lad-more { font-size: 13px; min-height: 36px; } .ph-perk { font-size: 12px; padding: 4px 8px; }
+    .ph-form-btn { min-height: 40px; font-size: 13px; padding: 5px 12px; } .ph-ally-row { font-size: 14px; gap: 8px; } .ph-ally-row select { min-height: 40px; }
+    .ph-attack-target { min-height: 48px; font-size: 16px; }
+
+    /* ---- Designer: list, form and preview stacked ---- */
+    #dz-topbar { flex-wrap: wrap; gap: 8px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px; }
+    .dz-tabs { flex: 1 1 100%; } .dz-tab { flex: 1; min-height: 42px; font-size: 14px; }
+    .dz-topbar-actions { flex: 1; } #dz-search { flex: 1; min-width: 0; width: auto; min-height: 42px; }
+    #dz-add { min-height: 42px; white-space: nowrap; font-size: 14px; }
+    #dz-body { display: block; overflow-y: auto; }
+    #dz-list { max-height: 36dvh; border-right: none; border-bottom: 1px solid #33383c; }
+    .dz-list-item { min-height: 44px; font-size: 15px; }
+    #dz-editor { overflow: visible; padding: 14px; }
+    .dz-field { max-width: none; } .dz-field label { font-size: 13px; } .dz-hint { font-size: 12px; } .dz-input { min-height: 42px; } .dz-del-btn { min-height: 40px; font-size: 14px; }
+    #dz-preview { overflow: visible; border-left: none; border-top: 1px solid #33383c; }
+    .dz-playcard { max-width: 340px; }
+
+    #ph-rolls-inner.popped { width: min(88vw, 320px); }
+}
+
+/* ---- phones held upright: the character sheet rises from the bottom, its portrait
+        peeking in above the panels, which scroll up over it ---- */
+@media (max-width: 680px) and (orientation: portrait) {
+    .ph-pop[data-kind="sheet"] { align-items: flex-end; padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+    .ph-sheet { width: 100%; max-width: none; height: 100%; max-height: none; border-width: 2px 0 0; border-radius: 18px 18px 0 0; }
+    .ph-sheet-minion { height: auto; max-height: 100%; }
+    .ph-sheet:not(.ph-sheet-minion) .ph-sheet-body { display: block; position: relative; flex: 1 1 auto; }
+    .ph-sheet-art { position: absolute; inset: 0; width: 100%; min-width: 0; z-index: 0; background-position: center 12%; background-size: 100% auto; background-repeat: no-repeat; }
+    .ph-sheet:not(.ph-sheet-minion) .ph-sheet-info { position: absolute; inset: 0; z-index: 1; padding: 0; -webkit-overflow-scrolling: touch; }
+    .ph-sheet-scrim { display: block; height: 30%; }
+    .ph-sheet-panels { background: linear-gradient(180deg, #16181b00, #16181bf7 30px), #16181b; padding: 6px 14px 24px; min-height: 70%; }
+    .ph-sheet-head > span, .ph-sheet-head .ph-los-txt { display: none; }        /* the border shows the colour */
+    .ph-sheet-top { padding: 10px 12px 10px 14px; } .ph-sheet-head { padding-right: 44px; margin-bottom: 8px; gap: 8px; }
+    .ph-sheet-top .ph-dicebar { gap: 6px; } .ph-sheet-top .ph-dcol { padding: 5px 4px; gap: 5px; }
+    .ph-sheet-top .ph-dhead { min-height: 36px; } .ph-sheet-top .ph-dhead-s { padding: 8px 0; }
+    .ph-sheet-top .ph-die-btn { min-width: 44px; padding: 4px; } .ph-sheet-top .ph-die-btn .ph-die-img { width: 28px; height: 28px; }
+    .ph-dcol-bonus .ph-dset { flex-wrap: nowrap; }
+    .ph-hp-row .ph-kill { margin-left: 0; }
+}
+
+/* ---- phones held sideways: height is scarce, so the dock moves to the left edge, the
+        bar is one row, and the sheet slides in beside the dock ---- */
+@media (max-height: 520px) and (orientation: landscape) {
+    :root { --dock-h: 0px; --dock-w: calc(62px + env(safe-area-inset-left, 0px)); }
+    #app-container { flex-direction: row; padding-right: env(safe-area-inset-right, 0px); }
+    #dock { order: 0; flex-direction: column; width: var(--dock-w); height: auto; padding: 4px 0 env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); border-top: none; border-right: 1px solid var(--line); }
+    .dock-tab { max-width: none; max-height: 72px; }
+    .dock-ic { width: 46px; }
+    #sidebar { left: var(--dock-w); right: auto; top: 0; bottom: 0; width: 330px !important; max-width: none; max-height: none; margin: 0;
+        border: none; border-right: 1px solid var(--line); border-radius: 0; box-shadow: 12px 0 40px #000a; transform: translateX(calc(-100% - 70px)); }
+    .sheet-grip { display: none; }
+    #sheet-head { padding-top: 4px; }
+    #sidebar #ph-tray-host { height: 118px !important; }
+    #sidebar .ph-dicebar { gap: 5px; } #sidebar .ph-dcol { padding: 5px 4px; gap: 4px; } #sidebar .ph-dhead { font-size: 12.5px; min-height: 36px; padding: 0 2px; }
+    #sidebar .ph-dhead-s { padding: 9px 0; } #sidebar .ph-dset { flex-wrap: nowrap; } #sidebar #ph-sec-dice .ph-die-btn { min-width: 42px; padding: 4px; }
+    #sidebar #ph-sec-dice .ph-die-img { width: 28px; height: 28px; } .ph-side-seat { margin-bottom: 4px; } #sheet-body { gap: 8px; }
+
+    .ph-bar { flex-wrap: nowrap; padding: 4px 8px; }
+    .ph-seats { flex: 0 1 auto; justify-content: flex-start; }
+    .ph-chip-pic .ph-face { width: 32px; height: 32px; }
+    .ph-bar-ctl { flex: 0 0 auto; margin-left: auto; }
+    .ph-score-btn { width: 36px; } .ph-btn { min-height: 38px; }
+
+    .ph-hand-handle:not(.ph-hand-noseat) { display: none !important; }       /* the dock's Hand button opens it */
+    .ph-hand.open .ph-hand-body { max-height: 62dvh; }
+    #ph-hand .ph-cf-art { display: none; }
+    #ph-hand .ph-cards { padding: 10px 12px; }
+    #ph-hand .ph-card { width: 190px; }
+    #ph-hand .ph-cf-text { -webkit-line-clamp: 3; line-clamp: 3; }
+    #ph-log, #ph-log.folded { right: auto; max-width: 46%; }
+    .ph-log-body { max-height: 44dvh; }
+    .ph-viewctl { gap: 6px; } .ph-vbtn { width: 42px; height: 42px; }
+    #ph-played { left: auto; right: 8px; max-width: 380px; }
+    #ph-rolls-inner.flash #ph-tray-host { height: min(50dvh, 200px) !important; }
+    #toast { top: 58px; }
+    #app-container:has(#sidebar.open) + #toast { left: calc(50% + 196px); max-width: 44vw; }        /* centred on the board that is still showing */
+
+    .ph-pop { padding: 6px; }
+    .ph-sheet { width: 100%; max-width: 820px; height: 100%; max-height: none; }
+    .ph-sheet-top { display: flex; align-items: center; gap: 12px; padding: 8px 52px 8px 12px; }
+    .ph-sheet-head { flex: 1; margin: 0; flex-wrap: nowrap; } .ph-sheet-head > span, .ph-sheet-head .ph-los-txt { display: none; }
+    .ph-sheet-head .ph-cc-choose { max-width: 170px; }
+    .ph-sheet-top .ph-dicebar { flex: 0 0 auto; } .ph-sheet-top .ph-dcol { flex: 0 0 auto; flex-direction: row; align-items: center; padding: 3px 5px; }
+    .ph-sheet-top .ph-dhead { min-height: 38px; padding: 0 8px; } .ph-sheet-top .ph-dcol-bonus .ph-dhead-s { display: none; }
+    .ph-sheet-top .ph-die-btn { min-width: 40px; padding: 3px; } .ph-sheet-top .ph-die-btn .ph-die-img { width: 24px; height: 24px; } .ph-sheet-top .ph-dset { flex-wrap: nowrap; }
+    .ph-sheet-art { width: 34%; min-width: 0; }
+
+    .ph-cardview { width: 640px; display: grid; grid-template-columns: 1.25fr 1fr; grid-template-rows: auto auto 1fr; column-gap: 16px; }
+    .ph-cv-head { grid-column: 1 / -1; } .ph-cv-main { grid-row: 2 / 4; } .ph-cv-main .ph-cf-art { aspect-ratio: auto; height: 104px; }
+    .ph-cv-acts { margin-top: 0; align-self: start; } .ph-cv-give { align-content: flex-start; }
+    .ph-seatpick { width: 700px; padding: 14px; } .ph-seatpick > p { margin: 4px 40px 10px; }
+    .ph-seat-grid { grid-template-columns: repeat(6, 1fr); } .ph-seat .ph-face { height: 84px; }
+    .ph-seat b { font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .ph-welcome { width: 520px; padding: 16px 24px; } .ph-cast-row { margin-bottom: 8px; } .ph-welcome h1 { font-size: 23px; }
+    .ph-welcome p { max-width: none; margin: 6px 0 12px; font-size: 14px; } .ph-welcome .ph-welcome-note { margin-top: 8px; }
+    .ph-welcome .ph-btn-big { min-height: 46px; } .ph-cast { width: 38px; height: 38px; } .ph-cast.mon { width: 54px; height: 54px; }
+}
+
+/* the smallest phones */
+@media (max-width: 374px) {
+    .ph-chip-pic .ph-face { width: 34px; height: 34px; }
+    .ph-chip, .ph-team .ph-chip { padding-left: 3px; padding-right: 3px; }
+    .ph-vs { display: none; }
+    #sidebar .ph-dhead { font-size: 13px; gap: 2px; padding: 5px 2px; }
+    .ph-score-btn { width: 34px; }
+    #ph-next { padding-left: 10px; padding-right: 10px; font-size: 13px; }
+    #ph-hand .ph-card { width: 160px; }
+    .ph-seat .ph-face { height: 78px; }
+}

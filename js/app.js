@@ -27,6 +27,8 @@ class AppController {
         this.selectStartCell = null;
         this.selectionBox = null;
 
+        this.dock = new Dock(this);   // small screens: the action bar and its sheets
+
         this.initCanvasEvents();
         this.initTouchEvents();
         this.initHTML5DropEvents();
@@ -160,14 +162,29 @@ class AppController {
         this.selectedTokenForMenu = token;
         const popover = document.getElementById('hp-popover');
         popover.style.display = 'flex';
-        popover.style.left = `${screenX + 15}px`;
-        popover.style.top = `${screenY - 40}px`;
+        document.getElementById('popover-title').textContent =
+            { objective: 'Objective die', barrier: 'Barrier', lock: 'Lock', key: 'Key' }[token.type] || 'Piece value';
+        // beside the piece, but never off the edge of the board area
+        const room = this.canvas.parentElement, w = popover.offsetWidth, h = popover.offsetHeight;
+        const left = screenX + 20 + w > room.clientWidth - 8 ? screenX - 20 - w : screenX + 20;
+        popover.style.left = `${Math.max(8, Math.min(room.clientWidth - w - 8, left))}px`;
+        popover.style.top = `${Math.max(8, Math.min(room.clientHeight - h - 8, screenY - 40))}px`;
         document.getElementById('popover-hp-input').value = token.hp !== undefined ? token.hp : 10;
     }
 
     hideHPPopover() {
         document.getElementById('hp-popover').style.display = 'none';
         this.selectedTokenForMenu = null;
+    }
+
+    // The − / + buttons change the piece straight away (each step can be undone).
+    stepPopoverHP(delta) {
+        const t = this.selectedTokenForMenu; if (!t) return;
+        const input = document.getElementById('popover-hp-input');
+        this.board.saveHistory();
+        t.hp = Math.max(0, (parseInt(input.value, 10) || 0) + delta);
+        input.value = t.hp;
+        this.renderer.draw();
     }
 
     savePopoverHP() {
@@ -305,7 +322,8 @@ class AppController {
     }
 
     // Apply the active design tool at a cell (extracted so touch + mouse share it).
-    applyDesignToolAt(cellX, cellY, localX, localY) {
+    // `touch`: a fingertip can't hit the thin strip along a wall, so use the square's nearest edge.
+    applyDesignToolAt(cellX, cellY, localX, localY, touch) {
         if (this.currentTool === 'stamp' && this.activeTemplate) {
             this.board.saveHistory();
             Object.keys(this.activeTemplate.edges || {}).forEach(k => {
@@ -326,7 +344,13 @@ class AppController {
             this.board.setFloor(cellX, cellY, this.selectedTerrain);
         } else if (this.currentTool === 'wall-edge' || this.currentTool === 'door-edge') {
             const mode = this.currentTool === 'wall-edge' ? 1 : 2; const size = this.board.cellSize;
-            if (localY < 12) this.board.toggleEdgeStructure(cellX, cellY, 'top', mode);
+            if (touch) {
+                if (cellX < 0 || cellY < 0 || cellX >= this.board.cols || cellY >= this.board.rows) return;
+                const near = [[localY, cellX, cellY, 'top'], [size - localY, cellX, cellY + 1, 'top'],
+                    [localX, cellX, cellY, 'left'], [size - localX, cellX + 1, cellY, 'left']].sort((a, b) => a[0] - b[0])[0];
+                this.board.toggleEdgeStructure(near[1], near[2], near[3], mode);
+            }
+            else if (localY < 12) this.board.toggleEdgeStructure(cellX, cellY, 'top', mode);
             else if (localY > size - 12) this.board.toggleEdgeStructure(cellX, cellY + 1, 'top', mode);
             else if (localX < 12) this.board.toggleEdgeStructure(cellX, cellY, 'left', mode);
             else if (localX > size - 12) this.board.toggleEdgeStructure(cellX + 1, cellY, 'left', mode);
@@ -477,9 +501,11 @@ class AppController {
     // ---- Touch input (mobile) --------------------------------------------
     // The mouse handlers use right-drag to pan + wheel to zoom, neither of which
     // exist on touch. This adds finger gestures so the board is usable on phones:
-    //   • one finger on a piece  → drag it (tap = open its sheet)
-    //   • one finger on a token  → drag it
-    //   • one finger on empty    → pan (play) / apply the active tool (design)
+    //   • one finger on a piece  → drag it (tap = open its sheet); near an edge the board scrolls along
+    //   • one finger on a token  → drag it (tap = its value)
+    //   • one finger elsewhere   → pan
+    //   • tap                    → the nearest piece or token within a fingertip (play) / use the active tool (design)
+    //   • double tap             → zoom in there, or back out to the whole board
     //   • tap with a palette item selected → place it
     //   • two fingers            → pinch-zoom + pan
     initTouchEvents() {
@@ -520,7 +546,8 @@ class AppController {
             if (this.appMode === 'design') {
                 if (this.play && this.play.onPieceDown(g.cellX, g.cellY)) { this._touch.mode = 'piece'; }
                 else if (this.currentTool === 'select-box') { this._touch.mode = 'select'; this.isSelecting = true; this.selectStartCell = { x: g.cellX, y: g.cellY }; this.selectionBox = { x: g.cellX, y: g.cellY, w: 1, h: 1 }; }
-                else { this._touch.mode = 'draw'; this.applyDesignToolAt(g.cellX, g.cellY, g.localX, g.localY); this.renderer.draw(); }
+                // the tool is used when the finger lifts, so panning and pinching never draw by accident
+                else { this._touch.mode = 'draw'; this._touch.start = { ...g, panX: this.renderer.panX, panY: this.renderer.panY }; }
                 e.preventDefault(); return;
             }
             // play mode
@@ -532,6 +559,7 @@ class AppController {
                 this._touch.holdTimer = setTimeout(() => {
                     this.inspectPieceId = (this.inspectPieceId === pid) ? null : pid;
                     this._touch.longPressed = true;
+                    if (navigator.vibrate) navigator.vibrate(15);
                     if (this.play) this.play.dragPiece = null;   // cancel drag so the lift doesn't move it / open the sheet
                     this.renderer.draw(); this.refreshLegend();
                 }, 450);
@@ -566,7 +594,7 @@ class AppController {
                 this.renderer.zoom = z;
                 this.renderer.panX = cd.cx - (T.pinch.cx - T.pinch.panX) * (z / T.pinch.zoom);
                 this.renderer.panY = cd.cy - (T.pinch.cy - T.pinch.panY) * (z / T.pinch.zoom);
-                this.renderer.draw(null, 0, 0, this.selectionBox);
+                this.renderer.drawSoon(this.selectionBox);
                 e.preventDefault(); return;
             }
             const t = e.changedTouches[0]; if (!t) return;
@@ -575,17 +603,18 @@ class AppController {
             if (T.startClient && Math.hypot(t.clientX - T.startClient.x, t.clientY - T.startClient.y) > 10) T.moved = true;
             if (T.moved && T.holdTimer) { clearTimeout(T.holdTimer); T.holdTimer = null; }   // movement cancels long-press
             if (T.mode === 'place') { e.preventDefault(); return; }   // placement happens on lift
-            if (T.mode === 'piece' && this.play) { this.play.onPieceMove(g.cellX, g.cellY); }
+            if (!T.moved && (T.mode === 'piece' || T.mode === 'token' || T.mode === 'draw')) { e.preventDefault(); return; }   // still a tap
+            if (T.mode === 'piece' && this.play) { this.play.onPieceMove(g.cellX, g.cellY); this.edgePan(g.mx, g.my); }
             else if (T.mode === 'token' && this.draggedToken) {
                 if (g.cellX >= 0 && g.cellX < this.board.cols && g.cellY >= 0 && g.cellY < this.board.rows) { this.draggedToken.x = g.cellX; this.draggedToken.y = g.cellY; this.renderer.draw(); }
             } else if (T.mode === 'select' && this.selectStartCell) {
                 const x = Math.min(this.selectStartCell.x, g.cellX), y = Math.min(this.selectStartCell.y, g.cellY);
                 this.selectionBox = { x, y, w: Math.abs(this.selectStartCell.x - g.cellX) + 1, h: Math.abs(this.selectStartCell.y - g.cellY) + 1 };
                 this.renderer.draw(null, 0, 0, this.selectionBox);
-            } else if (T.mode === 'pan' && T.start) {
+            } else if ((T.mode === 'pan' || T.mode === 'draw') && T.start) {
                 this.renderer.panX = T.start.panX + (t.clientX - (T.start.mx + c.getBoundingClientRect().left));
                 this.renderer.panY = T.start.panY + (t.clientY - (T.start.my + c.getBoundingClientRect().top));
-                this.renderer.draw(null, 0, 0, this.selectionBox);
+                this.renderer.drawSoon(this.selectionBox);
             }
             e.preventDefault();
         }, { passive: false });
@@ -593,6 +622,7 @@ class AppController {
         const end = (e) => {
             for (const t of e.changedTouches) this._touch.pointers.delete(t.identifier);
             const T = this._touch;
+            this.edgePan(null);
             if (T.holdTimer) { clearTimeout(T.holdTimer); T.holdTimer = null; }
             if (T.longPressed) { T.longPressed = false; T.mode = null; T.start = null; T.moved = false; e.preventDefault(); return; }   // long-press already handled
             if (this._touch.pointers.size >= 2) { const cd = centroidDist(); T.pinch = { d: cd.d, cx: cd.cx, cy: cd.cy, zoom: this.renderer.zoom, panX: this.renderer.panX, panY: this.renderer.panY }; e.preventDefault(); return; }
@@ -613,12 +643,57 @@ class AppController {
                 this.draggedToken = null; this.renderer.draw();
             }
             else if (T.mode === 'select' && this.selectionBox) { this.isSelecting = false; this.saveRegionAsTemplate(this.selectionBox.x, this.selectionBox.y, this.selectionBox.w, this.selectionBox.h); this.currentTool = 'pan'; this.ui.setActiveTool('pan'); this.selectionBox = null; this.renderer.draw(); }
-            else if (T.mode === 'pan' && tap && this.appMode === 'play' && T.start) { this.handleGutterTap(T.start); }
+            else if (T.mode === 'draw' && tap && T.start) { const g = T.start; this.applyDesignToolAt(g.cellX, g.cellY, g.localX, g.localY, true); this.renderer.draw(); }
+            else if (T.mode === 'pan' && tap && this.appMode === 'play' && T.start) { this.handleBoardTap(T.start); }
             T.mode = null; T.pinch = null; T.start = null; T.moved = false;
             e.preventDefault();
         };
         c.addEventListener('touchend', end, { passive: false });
         c.addEventListener('touchcancel', end, { passive: false });
+    }
+
+    // While a piece is dragged to the edge of a zoomed-in board, scroll the board under it.
+    edgePan(mx, my) {
+        cancelAnimationFrame(this._edgeRaf); this._edgeRaf = null;
+        if (mx == null || !this.play || !this.play.dragPiece) return;
+        const r = this.renderer, f = r.freeRect(), zone = 34, size = r.state.cellSize * r.zoom;
+        const push = (v, lo, hi) => v < lo + zone ? 1 : v > hi - zone ? -1 : 0;
+        const dx = push(mx, f.left, f.right), dy = push(my, f.top, f.bottom);
+        if (!dx && !dy) return;
+        const step = () => {
+            if (!this.play.dragPiece) return;
+            // stop once the board's own edge is in view
+            const moreX = dx > 0 ? r.panX < f.left : dx < 0 && r.panX + r.state.cols * size > f.right;
+            const moreY = dy > 0 ? r.panY < f.top : dy < 0 && r.panY + r.state.rows * size > f.bottom;
+            if (!moreX && !moreY) return;
+            if (moreX) r.panX += dx * 6;
+            if (moreY) r.panY += dy * 6;
+            const w = r.screenToWorld(mx, my);
+            this.play.onPieceMove(w.cellX, w.cellY);
+            this._edgeRaf = requestAnimationFrame(step);
+        };
+        this._edgeRaf = requestAnimationFrame(step);
+    }
+
+    // A tap on the play board that didn't land squarely on a piece: a label strip, the
+    // nearest piece or token within a fingertip, or the second tap of a double tap.
+    handleBoardTap(g) {
+        if (this.handleGutterTap(g)) return;
+        const r = this.renderer, size = r.state.cellSize * r.zoom;
+        const near = list => list.filter(o => o.x != null)
+            .map(o => ({ o, d: Math.hypot(r.panX + (o.x + 0.5) * size - g.mx, r.panY + (o.y + 0.5) * size - g.my) }))
+            .filter(h => h.d < 20).sort((a, b) => a.d - b.d)[0];
+        const gs = this.play.gs, piece = gs.state.started && near(gs.state.seats.concat(gs.state.minions || [])), token = near(this.board.tokens);
+        if (piece && (!token || piece.d <= token.d)) return this.play.openPopover(piece.o.id);
+        if (token) return this.showHPPopover(token.o, g.mx, g.my);
+
+        const now = performance.now(), last = this._lastTap;
+        this._lastTap = { t: now, x: g.mx, y: g.my };
+        if (!last || now - last.t > 350 || Math.hypot(last.x - g.mx, last.y - g.my) > 30) return;
+        this._lastTap = null;
+        const close = 34 / r.state.cellSize;        // squares big enough to tap
+        if (r.zoom >= close * 0.95) return r.fitBoard(true);
+        r.viewTo(close, g.mx - (g.mx - r.panX) * close / r.zoom, g.my - (g.my - r.panY) * close / r.zoom, true);
     }
 
     // Tap in a play-mode row/column gutter toggles that lane's highlight (mirrors the mouse path).
@@ -629,6 +704,7 @@ class AppController {
         } else if (lbl && lbl.row != null) {
             this.highlightedRow = (this.highlightedRow === lbl.row) ? null : lbl.row; this.renderer.draw();
         }
+        return !!lbl;
     }
 
     // Clear the range/LoS inspector AND its path-distance second-pick together.

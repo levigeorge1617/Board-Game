@@ -37,8 +37,10 @@ npm install          # installs partykit (dev dependency)
    **🌐 Go online**, and enter:
    - **Host:** `<your-computer-ip>:1999`  (e.g. `192.168.1.20:1999`)
    - **Room:** any shared code, e.g. `table-1`
-4. One player clicks **Deal & start**; everyone picks their seat from the
-   **You:** dropdown. Draw from your pile — only you see your hand.
+4. One player clicks **Deal & start**; everyone then picks their seat from the
+   **Choose your seat** screen. Draw from your pile — only you see your hand.
+   On a phone, **Go online**, the invite link and seat changes are under **Menu**
+   once a game has been dealt.
 
 > Find your computer's LAN IP with `ipconfig` (Windows) or `ipconfig getifaddr en0`
 > (Mac). `localhost` only works on the same machine.

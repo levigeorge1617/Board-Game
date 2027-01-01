@@ -2,16 +2,27 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0f1214">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Heroes vs Monster · 1 vs 5</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/mobile.css">
 </head>
 <body data-mode="play">
     <div id="app-container">
-        <button id="sidebar-toggle" title="Menu" aria-label="Toggle menu">☰</button>
-        <div id="sidebar-backdrop"></div>
-        <aside id="sidebar">
+        <!-- Desktop: a fixed side panel. Small screens: a sheet the dock (bottom of the
+             page) opens, showing one group of sections at a time. See js/dock.js. -->
+        <aside id="sidebar" aria-label="Controls">
             <div id="sidebar-resize" title="Drag to resize the menu"></div>
+            <div id="sheet-head">
+                <span class="sheet-grip" aria-hidden="true"></span>
+                <h2 id="sheet-title"></h2>
+                <button id="sheet-close" aria-label="Close">✕</button>
+            </div>
+            <div id="sheet-body">
             <div class="mode-toggle-container">
                 <button id="btn-mode-play" class="mode-btn active"><span data-gi="play"></span> Play</button>
                 <button id="btn-mode-design" class="mode-btn"><span data-gi="board"></span> Board</button>
@@ -20,8 +31,8 @@
 
             <div id="board-tools">
             <hr>
-            <h2>Token Palette</h2>
-            <p class="palette-hint">Tap to arm, then tap the board to place (or drag on desktop).</p>
+            <h2>Add a piece</h2>
+            <p class="palette-hint">Tap one, then tap the board to place it. On a computer you can also drag it.</p>
             <div class="palette-shelf">
                 <div class="palette-item" draggable="true" data-type="minion" data-color="#9b2d2d" data-label=""><span class="token-preview" style="background:#9b2d2d; color:#f2e6e6;"><span data-gi="minion" style="color:#f2e6e6"></span></span> Minion</div>
                 <div class="palette-item" draggable="true" data-type="barrier" data-color="#8B4513" data-label=""><span class="token-preview" style="background:#8B4513;"><span data-gi="barrier" style="color:#e8c89a"></span></span> Barrier</div>
@@ -35,7 +46,7 @@
                 <div class="control-group">
                     <button id="tool-wall-edge">Draw Edge Wall</button>
                     <button id="tool-door-edge">Place Edge Door</button>
-                    <button id="tool-select-box" style="background: #e0a800; color: #000;">Select Region Tool</button>
+                    <button id="tool-select-box">Select Region Tool</button>
                 </div>
 
                 <hr>
@@ -106,6 +117,7 @@
                     <button id="dz-reset" style="background:#7a2c2c;">↺ Reset to repo data</button>
                 </div>
             </div>
+            </div><!-- /#sheet-body -->
         </aside>
         
         <main id="canvas-container">
@@ -133,24 +145,29 @@
             </div>
 
             <div id="hp-popover" class="popover-menu" style="display: none;">
-                <h3>Manage Piece Value</h3>
+                <h3 id="popover-title">Piece value</h3>
                 <div class="popover-row">
-                    <label>Value Counter:</label>
-                    <input type="number" id="popover-hp-input" value="10" min="0">
+                    <button id="btn-popover-dn" aria-label="One less">−</button>
+                    <input type="number" id="popover-hp-input" value="10" min="0" inputmode="numeric" aria-label="Value">
+                    <button id="btn-popover-up" aria-label="One more">+</button>
                 </div>
                 <div class="popover-actions">
-                    <button id="btn-popover-roll" style="background:#e0a800; color:#000;"><span data-gi="roll"></span> Roll 2-6</button>
-                    <button id="btn-popover-save" style="background:#28a745;">Save</button>
-                    <button id="btn-popover-delete" style="background:#dc3545;">Remove</button>
+                    <button id="btn-popover-roll"><span data-gi="roll"></span> Roll 2–6</button>
+                    <button id="btn-popover-save">Done</button>
+                    <button id="btn-popover-delete">Remove</button>
                 </div>
             </div>
         </main>
+
+        <nav id="dock" aria-label="Game actions"></nav>
     </div>
+    <div id="toast" role="status" aria-live="polite"></div>
     
     <script src="dice/engine/three.min.js"></script>
     <script src="dice/engine/cannon.js"></script>
     <script src="js/gamedata.js"></script>
     <script src="js/icons.js"></script>
+    <script src="js/art.js"></script>
     <script src="js/prefabs.js"></script>
     <script src="js/board.js"></script>
     <script src="js/renderer.js"></script>
@@ -159,6 +176,7 @@
     <script src="js/gamelogic.js"></script>
     <script src="js/gamestate.js"></script>
     <script src="js/play.js"></script>
+    <script src="js/dock.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/app.js"></script>
     <script type="module" src="dice/engine/dicetray.js"></script>

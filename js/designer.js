@@ -190,7 +190,11 @@ class Designer {
                 `<span class="dz-dot" style="background:${swatch}"></span>` +
                 `<span class="dz-list-name">${this.esc(item.name || '(unnamed)')}</span>` +
                 `<span class="dz-list-tag">${this.esc(this.subtitle(item))}</span>`;
-            row.addEventListener('click', () => { this.selected = idx; this.render(); });
+            row.addEventListener('click', () => {
+                this.selected = idx; this.render();
+                // stacked layout: the form is below the list, so go to it
+                if (this.app.dock && this.app.dock.compact) document.getElementById('dz-editor').scrollIntoView({ behavior: 'smooth' });
+            });
             wrap.appendChild(row);
         });
         if (!wrap.children.length) wrap.innerHTML = '<div class="dz-empty">No matches.</div>';

@@ -7,6 +7,8 @@
 const PH_BACKS = { White: 'css/CardBACK2.png', Black: 'css/CardBACK.png' };
 const PH_EMBLEM = { hero: 'css/good.png', monster: 'css/bad.png' };
 const PH_COLOR = { RED: '#ff3333', YELLOW: '#ffd21f', GREEN: '#33cc44', BLUE: '#3366ff', PURPLE: '#9933ff', MONSTER: '#5c1020' };
+// the same colours, lightened where needed so names stay readable as text on the dark panels
+const PH_INK = { RED: '#ff6b62', YELLOW: '#ffd84a', GREEN: '#56d568', BLUE: '#86a5ff', PURPLE: '#c08aff', MONSTER: '#ff6b7d' };
 const PH_DICE = [4, 6, 8, 10, 12, 20];
 const ICON_SKULL = '<svg class="ci ci-skull" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a8 8 0 0 0-8 8v3.2c0 1 .5 1.9 1.4 2.4l1.1.6V19a1 1 0 0 0 1 1h1v-2h1v2h2v-2h1v2h1a1 1 0 0 0 1-1v-2.8l1.1-.6c.9-.5 1.4-1.4 1.4-2.4V10a8 8 0 0 0-8-8Zm-3 9a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2Zm6 0a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2Z"/></svg>';
 const ICON_CARD = '<svg class="ci ci-card" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M12 8.2 14.6 12 12 15.8 9.4 12z"/></svg>';
@@ -20,7 +22,9 @@ class PlayController {
         // small screens (phones, or any short landscape screen): the hand starts folded so the board is visible
         this.smallScreen = () => !!(window.matchMedia && window.matchMedia('(max-width: 820px), (max-height: 520px)').matches);
         this.handOpen = !this.smallScreen();
-        this.logCollapsed = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;   // phones: log starts as a tab
+        this.logCollapsed = this.smallScreen();   // small screens: the log starts as a one-line ticker
+        this.popKind = null;         // what #ph-pop shows: 'sheet' | 'card' | 'seats' | 'discard' | null
+        this.atkTarget = {};         // attacker id → the target last picked for it
         this.built = false;
         this.dragPiece = null;
         this.gs.subscribe(() => { if (this.app.appMode === 'play') { this.render(); this.app.renderer.draw(); } });
@@ -50,7 +54,7 @@ class PlayController {
     onPieceUp() {
         if (!this.dragPiece) return false;
         const d = this.dragPiece; this.dragPiece = null;
-        if (d.x === d.sx && d.y === d.sy) this.openPopover(d.seatId);   // click = open sheet
+        if (d.x === d.sx && d.y === d.sy) { if (this.app.appMode === 'play') this.openPopover(d.seatId); }   // click = open sheet
         else this.gs.movePiece(d.seatId, d.x, d.y);                     // drag = move
         this.app.renderer.draw();
         return true;
@@ -59,7 +63,7 @@ class PlayController {
     activate() {
         if (!this.built) { this.build(); this.built = true; }
         document.getElementById('play-hud').style.display = 'block';
-        const side = document.getElementById('play-sidebar'); if (side) side.style.display = 'block';
+        const side = document.getElementById('play-sidebar'); if (side) side.style.display = 'flex';
         this.maybeAutoConnect();
         this.render();
     }
@@ -103,8 +107,9 @@ class PlayController {
         const hand = document.getElementById('ph-hand');
         hand.addEventListener('transitionend', () => {
             const r = this.app.renderer, was = r.isFitted();
-            this.syncHandInset(); if (was) r.fitBoard(true); else r.draw();
+            this.syncHandInset(); if (was) r.refit(true); else r.draw();
         });
+        document.addEventListener('change', (e) => { if (e.target.matches && e.target.matches('.ph-atk-target')) this.atkTarget[e.target.dataset.by] = e.target.value; });
         hud.addEventListener('click', (e) => {
             if (e.target.id === 'ph-pop') return this.closePopover();
             // sheet reading aids: the toggles live on #ph-pop itself, so they
@@ -140,7 +145,8 @@ class PlayController {
                     '<div id="ph-roll-nums" class="ph-roll-nums"></div>' +
                 '</div>') +
             sec('combat', '⚔ Combat', '', '<div id="ph-sec-combat"></div>') +
-            sec('decks', ICON_CARD + ' Decks', '', '<div id="ph-decks"></div>');
+            sec('decks', ICON_CARD + ' Decks', '', '<div id="ph-decks"></div>') +
+            sec('table', gi('gear') + ' Table', '', '<div id="ph-sec-table"></div>');   // small screens only: the ⋯ menu's contents
         this.sidebarBuilt = true;
 
         // collapse/expand each tray section
@@ -247,7 +253,14 @@ class PlayController {
 
     render() {
         this.ensureSidebar();
-        if (!this.gs.state.started) { this._fittedOnce = false; this.renderWelcome(); this.syncBarInset(); return; }
+        if (this.app.dock) this.app.dock.render();
+        document.getElementById('play-sidebar').classList.toggle('idle', !this.gs.state.started);   // nothing to roll or draw before the deal
+        this.renderTableSection();
+        if (!this.gs.state.started) {
+            this._fittedOnce = false; this._seatAsked = false; this._handIids = null;
+            if (this.popKind) this.closePopover();
+            this.renderWelcome(); this.syncBarInset(); return;
+        }
         this.renderRoster();
         this.syncBarInset();
         this.renderDiceSection();
@@ -267,17 +280,20 @@ class PlayController {
         this.maybeAnimateCombat();
         this.maybeHighlightGrid();
         this.renderLegend();
-        if (this.openSeatId) this.renderPopover();
+        if (this.popKind === 'sheet') this.renderPopover();
+        else if (this.popKind === 'card') this.renderCardView();
+        else if (this.popKind === 'seats') this.renderSeatPicker();
+        // a fresh table, and this device has no seat yet: ask once
+        if (!this._seatAsked) { this._seatAsked = true; if (!this.gs.seat(this.gs.mySeatId)) this.openSeatPicker(); }
     }
 
     // The top seat bar's height changes with screen width (it wraps on phones).
     // Publish it as --ph-bar-h so the log / legend / played banner sit below it,
     // and tell the renderer so pinned board coordinates stay clear of it.
     syncBarInset() {
-        const hud = document.getElementById('play-hud');
         const bar = document.querySelector('#ph-roster .ph-bar');
         const h = bar ? Math.ceil(bar.getBoundingClientRect().height) : 0;
-        if (hud) hud.style.setProperty('--ph-bar-h', h + 'px');
+        document.documentElement.style.setProperty('--ph-bar-h', h + 'px');
         const r = this.app.renderer;
         if (r.topInset !== h) {
             r.topInset = h;
@@ -298,6 +314,7 @@ class PlayController {
         const lg = this.gs.state.lastGrid;
         if (!lg || lg.ts === this._gridTs) return;
         this._gridTs = lg.ts;
+        if (Math.abs(Date.now() - lg.ts) < 60000) toast(`Grid roll: ${lg.col}-${lg.row}`, 4000);   // not for an old roll in a loaded game
         this.app.highlightedCol = (lg.col | 0) - 1;
         this.app.highlightedRow = String(lg.row).charCodeAt(0) - 65;
         const r = this.app.renderer, cx = this.app.highlightedCol, cy = this.app.highlightedRow;
@@ -329,13 +346,13 @@ class PlayController {
         const s = this.gs.state, me = this.gs.seat(this.gs.mySeatId);
         const mon = s.seats.find(x => x.kind === 'monster' && x.x != null && !x.dead);
         const meOk = me && me.x != null && !me.dead && me.kind !== 'monster';
-        const sig = [meOk ? me.id + me.color : '', mon ? 1 : 0].join('|');
+        const sig = [meOk ? me.id + me.characterId : '', mon ? mon.characterId : 0].join('|');
         if (sig === this._viewSig && el.innerHTML) return;
         this._viewSig = sig;
         el.innerHTML =
-            `<button class="ph-vbtn" data-v="fit" title="Show the whole board">⤢</button>` +
-            (meOk ? `<button class="ph-vbtn ph-vbtn-me" data-v="me" style="--c:${PH_COLOR[me.color] || '#888'}" title="Find my hero"><span></span></button>` : '') +
-            (mon ? `<button class="ph-vbtn ph-vbtn-mon" data-v="mon" title="Find the monster">${this.monsterFace(mon)}</button>` : '');
+            `<button class="ph-vbtn" data-v="fit" title="Show the whole board" aria-label="Show the whole board">⤢</button>` +
+            (meOk ? `<button class="ph-vbtn ph-vbtn-me" data-v="me" style="--c:${PH_COLOR[me.color] || '#888'}" title="Find my hero" aria-label="Find my hero">${this.seatFace(me)}</button>` : '') +
+            (mon ? `<button class="ph-vbtn ph-vbtn-mon" data-v="mon" title="Find the monster" aria-label="Find the monster">${this.monsterFace(mon)}</button>` : '');
         el.onclick = (e) => {
             const b = e.target.closest('.ph-vbtn'); if (!b) return;
             const r = this.app.renderer, near = 34 / r.state.cellSize;   // close enough to tap squares
@@ -355,7 +372,9 @@ class PlayController {
         const cx = (f.left + f.right) / 2, cy = (f.top + f.bottom) / 2, dx = x - cx, dy = y - cy;
         const k = Math.min(Math.max(10, (f.right - f.left) / 2 - 26) / Math.max(1e-6, Math.abs(dx)), Math.max(10, (f.bottom - f.top) / 2 - 26) / Math.max(1e-6, Math.abs(dy)));
         btn.style.left = Math.round(cx + dx * k) + 'px'; btn.style.top = Math.round(cy + dy * k) + 'px';
-        btn.innerHTML = `<span class="ph-off-arrow" style="transform:rotate(${Math.atan2(dy, dx).toFixed(3)}rad)">➤</span>${this.monsterFace(mon)}`;
+        const face = this.monsterFace(m);
+        if (face !== this._offFace) { this._offFace = face; btn.innerHTML = `<span class="ph-off-arrow">➤</span>${face}`; }
+        btn.firstElementChild.style.transform = `rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`;
         btn.style.display = 'flex';
         if (!btn.onclick) btn.onclick = () => { const mm = this.gs.state.seats.find(q => q.kind === 'monster'); if (mm && mm.x != null) this.app.renderer.centerOn(mm.x, mm.y, 0, true); };
     }
@@ -378,6 +397,22 @@ class PlayController {
         const x = el.querySelector('.ph-legend-x');
         if (x) x.onclick = () => { this.app.clearInspect(); this.app.renderer.draw(); this.renderLegend(); };
     }
+
+    // Small screens: seat, online play and reset, in the dock's Menu sheet (on desktop
+    // they are in the bar's ⋯ menu).
+    renderTableSection() {
+        const el = document.getElementById('ph-sec-table'); if (!el) return;
+        const me = this.gs.seat(this.gs.mySeatId), started = this.gs.state.started;
+        el.innerHTML =
+            (started ? `<button class="ph-btn ph-seat-btn">${me ? this.seatFace(me) : ''}<span>${me ? 'You are <b>' + esc(me.label) + '</b>' : 'No seat yet'}</span><em>${me ? 'Change' : 'Choose'}</em></button>` : '') +
+            `<div class="ph-table-row">${this.onlineControl()}</div>` +
+            (started ? `<button class="ph-btn ph-btn-warn ph-reset-btn">Reset table</button>` : '');
+        const seat = el.querySelector('.ph-seat-btn'), reset = el.querySelector('.ph-reset-btn');
+        if (seat) seat.onclick = () => { this.app.dock.close(); this.openSeatPicker(); };
+        if (reset) reset.onclick = () => this.confirmReset();
+        this.wireOnline(el);
+    }
+    confirmReset() { if (confirm('Reset the whole table?')) { if (this.app.dock) this.app.dock.close(); this.gs.resetGame(); } }
 
     _clearSidebarDynamic() {
         ['ph-sec-dice', 'ph-sec-combat', 'ph-decks', 'ph-roll-nums'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
@@ -450,9 +485,9 @@ class PlayController {
     renderDiceSection() {
         const wrap = document.getElementById('ph-sec-dice'); if (!wrap) return;
         const seat = this.gs.seat(this.gs.mySeatId);
-        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Pick a seat in the ⋯ menu to roll.</p>'; return; }
+        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Choose a seat to roll.</p>'; return; }
         const ch = this.gs.character(seat);
-        let html = `<div class="ph-side-seat" style="--c:${PH_COLOR[seat.color] || '#888'}">${esc(seat.label)}</div>`;
+        let html = `<div class="ph-side-seat" style="--c:${PH_INK[seat.color] || '#888'}">${esc(seat.label)}</div>`;
         html += this.diceBar(seat, ch, false);
         if (seat.kind === 'monster') html += this.monsterMoveHint(ch, (this.gs.state.score && this.gs.state.score.collected) || 0) + this.gridControlHtml(seat, ch);
         html += this.modsBar(seat);
@@ -485,11 +520,11 @@ class PlayController {
     renderCombatSection() {
         const wrap = document.getElementById('ph-sec-combat'); if (!wrap) return;
         const seat = this.gs.seat(this.gs.mySeatId);
-        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Pick a seat in the ⋯ menu to attack.</p>'; return; }
+        if (!seat) { wrap.innerHTML = '<p class="ph-side-hint">Choose a seat to attack.</p>'; return; }
         const st = this.effectiveCombat(seat);
         const base = (st.baseAttack ? ` · +${st.baseAttack}☠` : '') + (st.baseShield ? ` · +${st.baseShield}🛡` : '');
         wrap.innerHTML =
-            `<div class="ph-side-seat" style="--c:${PH_COLOR[seat.color] || '#888'}" title="Both sides roll; skulls beat shields. You strike back only if the attacker is within your reach.">⚔ ${st.attack} / 🛡 ${st.defense}${symbolize(base)} · reach ${st.reach}</div>` +
+            `<div class="ph-side-seat" style="--c:${PH_INK[seat.color] || '#888'}" title="Both sides roll; skulls beat shields. You strike back only if the attacker is within your reach.">⚔ ${st.attack} / 🛡 ${st.defense}${symbolize(base)} · reach ${st.reach}</div>` +
             this.strikeToggleHtml(seat) + this.attackRow(seat);
         this.wireStrikeToggle(wrap);
         const go = wrap.querySelector('.ph-atk-go');
@@ -567,31 +602,45 @@ class PlayController {
         const col = seat ? (PH_COLOR[seat.color] || '#888') : '#888';
         wrap.innerHTML =
             `<div class="ph-played-card" style="--c:${col}">` +
-                `<div class="ph-played-head"><span style="color:${col}">${esc(seat ? seat.label : '')} played</span>` +
-                    `<button class="ph-played-x" title="Dismiss for me">✕</button></div>` +
+                `<div class="ph-played-head"><span style="color:${seat ? PH_INK[seat.color] || '#ccc' : '#ccc'}">${esc(seat ? seat.label : '')} played</span>` +
+                    `<button class="ph-played-x" title="Dismiss for me" aria-label="Dismiss">✕</button></div>` +
                 this.cardFace(c) +
             `</div>`;
-        wrap.querySelector('.ph-played-x').onclick = () => { this.dismissedPlayedTs = lp.ts; this.renderPlayed(); };
+        const dismiss = () => { this.dismissedPlayedTs = lp.ts; this.renderPlayed(); };
+        wrap.querySelector('.ph-played-x').onclick = dismiss;
+        wrap.firstElementChild.onclick = () => { if (this.smallScreen()) dismiss(); };   // small screens: tap anywhere on it
     }
 
     renderWelcome() {
         const online = this.gs.status === 'online';
         document.getElementById('ph-roster').innerHTML =
             `<div class="ph-bar"><div class="ph-seats"></div><div class="ph-bar-ctl">${this.onlineControl()}</div></div>` +
-            `<div class="ph-welcome"><b>Heroes vs Monster</b><span class="ph-welcome-sub">1 vs 5</span>` +
-            `<p>${online ? 'Connected — anyone in this room can deal.' : 'Play solo/hotseat here, or go online for cross-device play.'}<br>5 heroes team up against 1 monster. Deal the decks to seat everyone.</p>` +
-            `<button id="ph-new" class="ph-btn ph-btn-go">Deal &amp; start</button></div>`;
+            `<div class="ph-welcome">${this.castStrip()}` +
+            `<h1>Heroes <i>vs</i> Monster</h1>` +
+            `<p>Five heroes work together against one monster. Collect the objectives before it takes three of you down.</p>` +
+            `<button id="ph-new" class="ph-btn ph-btn-go ph-btn-big">Deal &amp; start</button>` +
+            `<p class="ph-welcome-note">${online ? 'Connected. Anyone in this room can deal.' : 'Play on this screen, or use Go online so each player has their own.'}</p></div>`;
         ['ph-hand', 'ph-played', 'ph-log'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
         this._clearSidebarDynamic();   // keep the sidebar scaffold (and dice tray) intact
         document.getElementById('ph-new').onclick = () => this.gs.newGame();
-        this.wireOnline();
+        this.wireOnline(document.getElementById('ph-roster'));
     }
 
-    wireOnline() {
-        const onl = document.getElementById('ph-online');
-        if (onl) onl.onclick = () => (this.gs.status === 'offline' || this.gs.status === 'error') ? this.promptConnect() : this.gs.disconnect();
-        const inv = document.getElementById('ph-invite');
-        if (inv) inv.onclick = () => this.copyInvite();
+    // The five heroes facing a monster, for the title card.
+    castStrip() {
+        const d = window.GAME_DATA; if (!d) return '';
+        const heroes = ['RED', 'YELLOW', 'GREEN', 'BLUE', 'PURPLE'].map(c => d.heroes.find(h => h.color === c && h.cardFace === 'front') || d.heroes.find(h => h.color === c)).filter(Boolean);
+        const mon = d.monsters[0];
+        const face = (x, col, cls) => `<span class="ph-cast ${cls}" style="--c:${col}">${Art.img(x.art, '')}</span>`;
+        return `<div class="ph-cast-row" aria-hidden="true"><span class="ph-cast-team">${heroes.map(h => face(h, PH_COLOR[h.color], '')).join('')}</span>` +
+            `${mon ? face(mon, '#d0344a', 'mon') : ''}</div>`;
+    }
+
+    // The online buttons appear in the top bar and in the Menu sheet.
+    wireOnline(root) {
+        const each = (sel, fn) => root.querySelectorAll(sel).forEach(b => { b.onclick = fn; });
+        each('.ph-online', () => (this.gs.status === 'offline' || this.gs.status === 'error') ? this.promptConnect() : this.gs.disconnect());
+        each('.ph-invite', () => this.copyInvite());
     }
 
     // The universal objective-count rewards, in order — used for the "next unlock"
@@ -610,9 +659,10 @@ class PlayController {
             const mine = seat.id === this.gs.mySeatId ? ' mine' : '';
             const mon = seat.kind === 'monster';
             const col = mon ? '#d0344a' : (PH_COLOR[seat.color] || '#888');   // brighter red than the piece color so the chip reads
-            return `<button class="ph-chip${active}${mine}${mon ? ' ph-chip-mon' : ''}" data-seat="${seat.id}" style="--c:${col}">` +
-                `<span class="ph-chip-dot"><span class="ph-chip-ini">${esc((seat.label || '?').charAt(0))}</span></span>` +
+            return `<button class="ph-chip${active}${mine}${mon ? ' ph-chip-mon' : ''}" data-seat="${seat.id}" style="--c:${col}" aria-label="${esc(`${seat.label}${mine ? ' (you)' : ''}${mon ? '' : seat.dead ? ', down' : `, life ${seat.hp} of ${seat.maxHp}`}`)}">` +
+                `<span class="ph-chip-pic${seat.dead ? ' dead' : ''}">${this.seatFace(seat)}</span>` +
                 `<span class="ph-chip-name">${esc(seat.label)}</span>` +
+                (mon ? '' : `<span class="ph-chip-hp${seat.dead ? ' dead' : seat.hp <= Math.ceil(seat.maxHp / 3) ? ' low' : ''}" title="${seat.dead ? 'Down' : `Life ${seat.hp} of ${seat.maxHp}`}">${seat.dead ? gi('grave') : gi('life') + seat.hp}</span>`) +
                 `<span class="ph-chip-count" title="${seat.hand.length} card${seat.hand.length === 1 ? '' : 's'} in hand">${seat.hand.length}${ICON_CARD}</span></button>`;
         };
         const heroSeats = s.seats.filter(x => x.kind !== 'monster'), monSeats = s.seats.filter(x => x.kind === 'monster');
@@ -624,18 +674,19 @@ class PlayController {
         const nextChip = nu ? `<span class="ph-next-unlock" title="Next unlock. ${esc(schedule)}">${nu.at}${GAME_ICONS.obj} ▸ ${symbolize(esc(nu.l))}</span>` : '';
         const scoreChip =
             `<div class="ph-score" title="${esc(schedule)}">` +
-                `<button class="ph-score-btn" id="ph-score-dn">−</button>` +
+                `<button class="ph-score-btn" id="ph-score-dn" aria-label="One objective fewer">−</button>` +
                 `<span class="ph-score-val">${GAME_ICONS.obj} <b>${sc.collected}</b>${sc.goal ? ' / ' + sc.goal : ''}</span>` +
-                `<button class="ph-score-btn" id="ph-score-up">+</button>` +
+                `<button class="ph-score-btn" id="ph-score-up" aria-label="One more objective">+</button>` +
             `</div>${nextChip}`;
         // Objective score + turn button stay inline; the seat picker, online
         // control and Reset live in a compact ⋯ menu so the bar fits on phones.
+        const old = document.querySelector('#ph-roster .ph-seats'), keepX = old ? old.scrollLeft : 0;
         document.getElementById('ph-roster').innerHTML =
             `<div class="ph-bar">` +
                 `<div class="ph-seats">${chips}</div>` +
                 `<div class="ph-bar-ctl">` +
                     scoreChip +
-                    `<button id="ph-next" class="ph-btn ${heroesTurn ? 'ph-turn-hero' : 'ph-turn-mon'}" title="${esc(heroesTurn ? 'Heroes\' turn: every hero draws a card, then the heroes take their turns one at a time, in any order the team chooses — move & act with your dice (attack costs an action). If struck, every spare shield is a step to safety. Tap when every hero is done.' : 'Monster\'s turn: draw a card, then in any order — roll the grid to attack (sight), move to attack (reach), and use abilities. Tap to end the turn.')}">${heroesTurn ? "Heroes'" : "Monster's"} turn ▸ end</button>` +
+                    `<button id="ph-next" class="ph-btn ${heroesTurn ? 'ph-turn-hero' : 'ph-turn-mon'}" title="${esc(heroesTurn ? 'Heroes\' turn: every hero draws a card, then the heroes take their turns one at a time, in any order the team chooses — move & act with your dice (attack costs an action). If struck, every spare shield is a step to safety. Tap when every hero is done.' : 'Monster\'s turn: draw a card, then in any order — roll the grid to attack (sight), move to attack (reach), and use abilities. Tap to end the turn.')}"><span class="ph-next-who">${heroesTurn ? "Heroes'" : "Monster's"} turn</span><span class="ph-next-end">End ▸</span></button>` +
                     `<div class="ph-more-wrap">` +
                         `<button id="ph-more" class="ph-btn" title="Table options">⋯</button>` +
                         `<div id="ph-more-menu" class="ph-more-menu" style="display:none">` +
@@ -655,25 +706,26 @@ class PlayController {
         document.getElementById('ph-next').onclick = () => this.gs.togglePhase();
         document.getElementById('ph-score-up').onclick = () => this.gs.score(1, this.gs.mySeatId);
         document.getElementById('ph-score-dn').onclick = () => this.gs.score(-1, this.gs.mySeatId);
-        document.getElementById('ph-reset').onclick = () => { if (confirm('Reset the whole table?')) this.gs.resetGame(); };
+        document.getElementById('ph-reset').onclick = () => this.confirmReset();
         const more = document.getElementById('ph-more'), menu = document.getElementById('ph-more-menu');
         if (more && menu) {
             more.onclick = (e) => { e.stopPropagation(); menu.style.display = menu.style.display === 'none' ? 'flex' : 'none'; };
             menu.onclick = (e) => e.stopPropagation();   // interacting inside shouldn't close it
             if (!this._moreDocHooked) { this._moreDocHooked = true; document.addEventListener('click', () => { const m = document.getElementById('ph-more-menu'); if (m) m.style.display = 'none'; }); }
         }
-        this.wireOnline();
+        this.wireOnline(document.getElementById('ph-roster'));
+        const row = document.querySelector('#ph-roster .ph-seats'); if (row) row.scrollLeft = keepX;
     }
 
     onlineControl() {
         const st = this.gs.status;
         if (st === 'online') {
-            return `<button id="ph-invite" class="ph-btn" title="Copy invite link">${gi('link')} Invite</button>` +
-                `<button id="ph-online" class="ph-btn ph-on-live" title="Disconnect">${gi('online')} ${esc(this.gs._room || 'online')} ✕</button>`;
+            return `<button class="ph-btn ph-invite" title="Copy invite link">${gi('link')} Invite</button>` +
+                `<button class="ph-btn ph-online ph-on-live" title="Disconnect">${gi('online')} ${esc(this.gs._room || 'online')} ✕</button>`;
         }
         const map = { offline: [gi('online') + ' Go online', ''], connecting: ['Connecting…', 'ph-on-wait'], error: [gi('warn') + ' Retry connect', 'ph-btn-warn'] };
         const [label, cls] = map[st] || map.offline;
-        return `<button id="ph-online" class="ph-btn ${cls}" title="Cross-device play">${label}</button>`;
+        return `<button class="ph-btn ph-online ${cls}" title="Cross-device play">${label}</button>`;
     }
     promptConnect() {
         let host = window.GAME_SERVER;
@@ -687,7 +739,9 @@ class PlayController {
     }
     copyInvite() {
         const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(this.gs._room || '')}`;
-        const done = () => alert('Invite link copied — share it:\n\n' + url);
+        // phones: straight to the share sheet
+        if (this.smallScreen() && navigator.share) { navigator.share({ title: 'Heroes vs Monster', text: 'Join our table', url }).catch(() => {}); return; }
+        const done = () => toast('Invite link copied. Send it to your players.');
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => prompt('Copy this invite link:', url));
         else prompt('Copy this invite link:', url);
     }
@@ -702,7 +756,7 @@ class PlayController {
             const topDiscard = d.discard.length ? this.gs.card(d.discard[d.discard.length - 1].cid) : null;
             return `<div class="ph-deck">` +
                 `<div class="ph-pile ph-draw${canDraw ? ' can' : ''}" data-deck="${name}" title="${canDraw ? 'Draw a card' : name + ' draw pile'}">` +
-                    `<img src="${PH_BACKS[name]}" alt="">` +
+                    Art.img(PH_BACKS[name]) +
                     `<span class="ph-pile-n">${d.draw.length}</span>` +
                 `</div>` +
                 `<div class="ph-pile ph-discard" data-discard="${name}" title="${name} discard (${d.discard.length})">` +
@@ -712,7 +766,10 @@ class PlayController {
                 `<div class="ph-deck-lbl">${name === 'White' ? 'Hero' : 'Monster'}</div>` +
             `</div>`;
         };
-        document.getElementById('ph-decks').innerHTML = `<div class="ph-decks-inner">${pile('White')}${pile('Black')}</div>`;
+        document.getElementById('ph-decks').innerHTML = `<div class="ph-decks-inner">${pile('White')}${pile('Black')}</div>` +
+            (mySeat ? `<button class="ph-btn ph-btn-go ph-draw-btn">Draw a card</button>` : '<p class="ph-side-hint">Choose a seat to draw cards.</p>');
+        const drawBtn = document.querySelector('#ph-decks .ph-draw-btn');
+        if (drawBtn) drawBtn.onclick = () => this.gs.draw(this.gs.mySeatId, mySeat.deck);
         document.querySelectorAll('#ph-decks .ph-draw.can').forEach(el =>
             el.onclick = () => this.gs.draw(this.gs.mySeatId, el.dataset.deck));
         document.querySelectorAll('#ph-decks .ph-discard').forEach(el =>
@@ -725,65 +782,126 @@ class PlayController {
         const wrap = document.getElementById('ph-hand');
         if (this.handOpen === undefined) this.handOpen = true;
         if (!seat) {
+            this._handIids = null;
             wrap.className = 'ph-hand';
-            wrap.innerHTML = `<button class="ph-hand-handle ph-hand-noseat" id="ph-hand-noseat" title="Open the ⋯ table menu to pick your seat">` +
-                `<span class="ph-hand-grip">▴</span> Pick your seat (⋯ menu) to see your hand</button>`;
-            document.getElementById('ph-hand-noseat').onclick = (e) => {
-                e.stopPropagation();
-                const menu = document.getElementById('ph-more-menu');
-                if (menu) { menu.style.display = 'flex'; const sel = document.getElementById('ph-myseat'); if (sel) sel.focus(); }
-            };
+            wrap.innerHTML = `<button class="ph-hand-handle ph-hand-noseat" id="ph-hand-noseat"><span class="ph-hand-grip">▴</span> Choose your seat to see your hand</button>`;
+            document.getElementById('ph-hand-noseat').onclick = () => this.openSeatPicker();
             return;
         }
-        // teammates who can receive a card (same deck side, e.g. hero → ally hero)
-        const mates = this.gs.state.seats.filter(o => o.id !== seat.id && o.deck === seat.deck && !o.dead);
-        const giveOpts = mates.map(o => `<option value="${o.id}">${esc(o.label)}</option>`).join('');
-        const cards = seat.hand.map(inst => {
+        const hand = seat.hand.filter(Boolean);      // online, a seat you just took stays blanked until the server replies
+        this.noteNewCards(seat, hand);
+        const old = wrap.querySelector('.ph-cards'), keepX = old && this._handSeat === seat.id ? old.scrollLeft : 0;   // re-rendering must not scroll the hand back
+        this._handSeat = seat.id;
+        const cards = hand.map(inst => {
             const c = this.gs.card(inst.cid); if (!c) return '';
             return `<div class="ph-card" data-iid="${inst.iid}">` +
-                this.cardFace(c) +
+                `<button class="ph-card-open" data-view="${inst.iid}" aria-label="${esc(c.name)}: read, give or discard">${this.cardFace(c)}</button>` +
                 `<div class="ph-card-actions">` +
                     `<button class="ph-play-btn" data-play="${inst.iid}" title="Play — trigger its effect, then discard">▶ Play</button>` +
-                    `<button class="ph-disc-btn" data-disc="${inst.iid}" title="Discard without effect">Discard</button>` +
-                    (giveOpts ? `<button class="ph-give-btn" data-give="${inst.iid}" title="Hand this card to a teammate">Give ▸</button>` : '') +
-                `</div>` +
-                (giveOpts ? `<div class="ph-give-row" data-giverow="${inst.iid}" style="display:none">` +
-                    `<select class="ph-give-to">${giveOpts}</select>` +
-                    `<button class="ph-give-send" data-send="${inst.iid}">Send</button></div>` : '') +
-            `</div>`;
+                    `<button class="ph-disc-btn" data-disc="${inst.iid}" title="Discard without effect">Discard</button>` +   // (on small screens: in the card viewer)
+                    `<button class="ph-more-btn" data-view="${inst.iid}" title="Read the card, give it to a teammate or discard it" aria-label="More for ${esc(c.name)}"><span class="ph-more-txt">${seat.kind === 'hero' ? 'Give' : 'View'}</span><span class="ph-more-dots">⋯</span></button>` +
+                `</div></div>`;
         }).join('');
+        const limit = window.GameLogic.handLimitOf ? window.GameLogic.handLimitOf(seat, window.GAME_DATA) : (seat.kind === 'hero' ? 5 : 10);
+        const mini = inst => {
+            const c = this.gs.card(inst.cid); if (!c) return '';
+            return `<span class="ph-mini">${c.cost != null && c.cost !== '' ? `<i>${symbolize(esc(String(c.cost)))}</i> ` : ''}${esc(c.name)}</span>`;
+        };
         wrap.className = 'ph-hand' + (this.handOpen ? ' open' : '');
         wrap.innerHTML =
-            `<button class="ph-hand-handle" id="ph-hand-handle">` +
+            `<button class="ph-hand-handle" id="ph-hand-handle" aria-expanded="${!!this.handOpen}">` +
                 `<span class="ph-hand-grip">${this.handOpen ? '▾' : '▴'}</span>` +
-                `<b style="color:${PH_COLOR[seat.color]}">${esc(seat.label)}</b> · hand ${seat.hand.length}/${window.GameLogic.handLimitOf ? window.GameLogic.handLimitOf(seat, window.GAME_DATA) : (seat.kind === 'hero' ? 5 : 10)}` +
+                `<span class="ph-hand-who"><b style="color:${PH_INK[seat.color]}">${esc(seat.label)}</b><span class="ph-hand-count"> · hand ${seat.hand.length}/${limit}</span></span>` +
                 // folded: a peek at what's in hand (cost + name), so you know without opening it
-                `<span class="ph-hand-mini">${seat.hand.map(inst => { const c = this.gs.card(inst.cid); return c ? `<span class="ph-mini">${c.cost != null && c.cost !== '' ? `<i>${symbolize(esc(String(c.cost)))}</i> ` : ''}${esc(c.name)}</span>` : ''; }).join('')}</span>` +
+                `<span class="ph-hand-mini">${hand.map(mini).join('')}</span>` +
             `</button>` +
             `<div class="ph-hand-body">` +
-                `<div class="ph-cards">${cards || '<div class="ph-hand-empty">Empty — draw from your pile.</div>'}</div>` +
+                `<div class="ph-cards">${cards || '<div class="ph-hand-empty">No cards. Draw from your deck.</div>'}</div>` +
             `</div>`;
-        document.getElementById('ph-hand-handle').onclick = () => {
-            this.handOpen = !this.handOpen;
-            wrap.className = 'ph-hand' + (this.handOpen ? ' open' : '');
-            const grip = wrap.querySelector('.ph-hand-grip'); if (grip) grip.textContent = this.handOpen ? '▾' : '▴';
-        };
+        const row = wrap.querySelector('.ph-cards'); if (row) row.scrollLeft = keepX;
+        document.getElementById('ph-hand-handle').onclick = () => this.setHandOpen(!this.handOpen);
         wrap.querySelectorAll('[data-play]').forEach(b =>
-            b.onclick = (e) => { e.stopPropagation(); this.gs.playCard(this.gs.mySeatId, b.dataset.play); });
+            b.onclick = () => this.gs.playCard(this.gs.mySeatId, b.dataset.play));
         wrap.querySelectorAll('[data-disc]').forEach(b =>
-            b.onclick = (e) => { e.stopPropagation(); this.gs.discard(this.gs.mySeatId, b.dataset.disc); });
-        wrap.querySelectorAll('.ph-give-btn').forEach(b =>
-            b.onclick = (e) => {
-                e.stopPropagation();
-                const row = wrap.querySelector(`.ph-give-row[data-giverow="${b.dataset.give}"]`);
-                if (row) row.style.display = row.style.display === 'none' ? 'flex' : 'none';
-            });
-        wrap.querySelectorAll('.ph-give-send').forEach(b =>
-            b.onclick = (e) => {
-                e.stopPropagation();
-                const row = b.closest('.ph-give-row'), sel = row && row.querySelector('.ph-give-to');
-                if (sel && sel.value) this.gs.giveCard(this.gs.mySeatId, b.dataset.send, sel.value);
-            });
+            b.onclick = () => this.gs.discard(this.gs.mySeatId, b.dataset.disc));
+        wrap.querySelectorAll('[data-view]').forEach(b => b.onclick = () => this.openCardView(b.dataset.view));
+    }
+    setHandOpen(open) {
+        open = !!open;
+        if (open === !!this.handOpen) return;
+        this.handOpen = open;
+        const wrap = document.getElementById('ph-hand');
+        if (wrap) {
+            wrap.classList.toggle('open', open);
+            const grip = wrap.querySelector('.ph-hand-grip'), handle = wrap.querySelector('.ph-hand-handle');
+            if (grip) grip.textContent = open ? '▾' : '▴';
+            if (handle) handle.setAttribute('aria-expanded', open);
+        }
+        if (this.app.dock) { if (open) this.app.dock.close(); this.app.dock.render(); }
+    }
+    // With the hand folded, say which card just arrived (a draw, a gift, the turn's card).
+    noteNewCards(seat, hand) {
+        if (hand.length < seat.hand.length) { this._handIids = null; return; }
+        const ids = hand.map(i => i.iid), had = this._handIids;
+        this._handIids = { seat: seat.id, ids };
+        if (!had || had.seat !== seat.id || this.handOpen) return;
+        const fresh = hand.filter(i => !had.ids.includes(i.iid)).map(i => this.gs.card(i.cid)).filter(Boolean);
+        if (fresh.length) toast(`New card: ${fresh.map(c => c.name).join(', ')}`);
+    }
+
+    // ---- card viewer: one card, large, with everything you can do with it ----
+    openCardView(iid) { this.popKind = 'card'; this.viewIid = iid; this.openSeatId = null; this.renderCardView(); }
+    renderCardView() {
+        const seat = this.gs.seat(this.gs.mySeatId), hand = seat ? seat.hand.filter(Boolean) : [];
+        const at = hand.findIndex(i => i.iid === this.viewIid), c = at >= 0 && this.gs.card(hand[at].cid);
+        if (!c) return this.closePopover();          // played, given away or discarded
+        // teammates who can receive a card (same deck side, e.g. hero → ally hero)
+        const mates = this.gs.state.seats.filter(o => o.id !== seat.id && o.deck === seat.deck && !o.dead);
+        const pop = this.showPop('card',
+            `<div class="ph-cardview">` +
+                `<div class="ph-cv-head"><span>Card ${at + 1} of ${hand.length}</span><button class="ph-cc-close" aria-label="Close">✕</button></div>` +
+                `<div class="ph-cv-main">${hand.length > 1 ? '<button class="ph-cv-nav" data-step="-1" aria-label="Previous card">‹</button>' : ''}` +
+                    `<div class="ph-card">${this.cardFace(c, true)}</div>` +
+                    `${hand.length > 1 ? '<button class="ph-cv-nav" data-step="1" aria-label="Next card">›</button>' : ''}</div>` +
+                `<div class="ph-cv-acts"><button class="ph-btn ph-btn-go ph-btn-big ph-cv-play">▶ Play</button><button class="ph-btn ph-btn-big ph-cv-disc">Discard</button></div>` +
+                (mates.length ? `<div class="ph-cv-give"><span>Give to</span>${mates.map(m => `<button class="ph-give-to" data-to="${m.id}" style="--c:${PH_COLOR[m.color] || '#888'}">${this.seatFace(m)}${esc(m.label)}</button>`).join('')}</div>` : '') +
+            `</div>`);
+        const iid = this.viewIid;
+        pop.querySelectorAll('.ph-cv-nav').forEach(b => b.onclick = () => this.openCardView(hand[(at + Number(b.dataset.step) + hand.length) % hand.length].iid));
+        pop.querySelector('.ph-cv-play').onclick = () => { this.closePopover(); this.gs.playCard(seat.id, iid); };
+        pop.querySelector('.ph-cv-disc').onclick = () => { this.closePopover(); this.gs.discard(seat.id, iid); };
+        pop.querySelectorAll('.ph-give-to').forEach(b => b.onclick = () => { this.closePopover(); this.gs.giveCard(seat.id, iid, b.dataset.to); });
+    }
+
+    // ---- seat picker ------------------------------------------------------
+    openSeatPicker() { this.popKind = 'seats'; this.openSeatId = null; this.renderSeatPicker(); }
+    renderSeatPicker() {
+        const seats = this.gs.state.seats, me = this.gs.mySeatId;
+        const btn = s => {
+            const st = this.effectiveCombat(s), mon = s.kind === 'monster';
+            return `<button class="ph-seat${mon ? ' mon' : ''}${s.id === me ? ' mine' : ''}" data-seat="${s.id}" style="--c:${mon ? '#d0344a' : PH_COLOR[s.color] || '#888'}">` +
+                this.seatFace(s) + `<b>${esc(s.label)}</b>` +
+                `<span>${gi('attack')}${st.attack} ${gi('defense')}${st.defense}${mon ? '' : ' ' + gi('life') + s.hp}</span></button>`;
+        };
+        const pop = this.showPop('seats',
+            `<div class="ph-seatpick"><button class="ph-cc-close" aria-label="Close">✕</button>` +
+                `<h3>Choose your seat</h3><p>Your hand shows only on this device. You can switch seats at any time.</p>` +
+                `<div class="ph-seat-grid">${seats.map(btn).join('')}</div>` +
+                `<button class="ph-btn ph-seat-none">${this.gs.seat(me) ? 'Leave my seat' : 'Just watch'}</button></div>`);
+        pop.querySelectorAll('.ph-seat').forEach(b => b.onclick = () => { this.closePopover(); this.takeSeat(b.dataset.seat); });
+        pop.querySelector('.ph-seat-none').onclick = () => { this.closePopover(); this.gs.setMySeat(null); };
+    }
+    takeSeat(id) {
+        this.gs.setMySeat(id);
+        // a phone shows the whole board very small: go to your own piece
+        const s = this.gs.seat(id), r = this.app.renderer, close = 34 / r.state.cellSize;
+        if (this.smallScreen() && s && s.x != null && !s.dead && r.zoom < close) setTimeout(() => r.centerOn(s.x, s.y, close, true), 60);
+    }
+
+    // A seat's portrait, small (its icon if it has no art).
+    seatFace(seat) {
+        const ch = this.gs.character(seat);
+        return ch && ch.art ? Art.img(ch.art, 'ph-face') : `<span class="ph-face">${gi(seat.kind === 'monster' ? 'monster' : 'life')}</span>`;
     }
 
     // Resolve a combat color key (from GameLogic) to a CSS hex.
@@ -806,13 +924,13 @@ class PlayController {
             const flat = lastDice.flat || 0;
             const flatChip = flat ? `<span class="ph-num mod" style="--c:${col}" title="${(lastDice.modsApplied || []).map(m => esc(m.source)).join(', ')}">${flat >= 0 ? '+' : ''}${flat}</span>` : '';
             const showTotal = (lastDice.rolls.length > 1 || flat);
-            html += `<div class="ph-nums-row"><span class="ph-nums-who" style="color:${col}">${esc(seat ? seat.label : '')}</span>` +
+            html += `<div class="ph-nums-row"><span class="ph-nums-who" style="color:${seat ? PH_INK[seat.color] || '#888' : '#888'}">${esc(seat ? seat.label : '')}</span>` +
                 `<span class="ph-nums-vals">${chips}${flatChip}</span>` +
                 (showTotal ? `<span class="ph-nums-tot">=${lastDice.total}</span>` : '') + `</div>`;
         }
         if (lastGrid) {
             const col = PH_COLOR.MONSTER;
-            html += `<div class="ph-nums-row"><span class="ph-nums-who" style="color:${col}">grid</span>` +
+            html += `<div class="ph-nums-row"><span class="ph-nums-who" style="color:${PH_INK.MONSTER}">Grid</span>` +
                 `<span class="ph-nums-vals"><span class="ph-num" style="--c:${col}">${lastGrid.col}</span>` +
                 `<span class="ph-num" style="--c:${col}">${esc(lastGrid.row)}</span></span></div>`;
         }
@@ -853,44 +971,66 @@ class PlayController {
     renderLog() {
         const wrap = document.getElementById('ph-log');
         if (this.logCollapsed) {
-            wrap.innerHTML = `<button id="ph-log-toggle" class="ph-log-tab">${gi('log')} Log</button>`;
+            // the newest event in one line; tap for the rest
+            const last = (this.gs.state.log || []).slice(-1)[0], by = last && this.gs.seat(last.seatId);
+            wrap.className = 'folded';
+            wrap.innerHTML = `<button id="ph-log-toggle" class="ph-log-tab" title="Open the event log">${gi('log')}<span class="ph-log-last">${last ? `${by ? `<b style="color:${PH_INK[by.color] || '#8a95a0'}">${esc(by.label)}</b> ` : ''}${esc(last.text)}` : 'Log'}</span></button>`;
             document.getElementById('ph-log-toggle').onclick = () => { this.logCollapsed = false; this.renderLog(); };
             return;
         }
+        wrap.className = '';
         const entries = (this.gs.state.log || []).slice(-40);
         const rows = entries.map(e => {
             const seat = this.gs.seat(e.seatId);
-            const col = seat ? (PH_COLOR[seat.color] || '#8a95a0') : '#8a95a0';
+            const col = seat ? (PH_INK[seat.color] || '#8a95a0') : '#8a95a0';
             const who = seat ? `<b style="color:${col}">${esc(seat.label)}</b> ` : '';
             return `<div class="ph-log-row">${who}${esc(e.text)}</div>`;
         }).join('') || '<div class="ph-log-row ph-muted">No events yet.</div>';
         wrap.innerHTML =
-            `<div class="ph-log-head"><span>${gi('log')} Event log</span><button id="ph-log-toggle" class="ph-log-min">–</button></div>` +
+            `<div class="ph-log-head"><span>${gi('log')} Event log</span><button id="ph-log-toggle" class="ph-log-min" aria-label="Fold the log">–</button></div>` +
             `<div class="ph-log-body" id="ph-log-body">${rows}</div>`;
         document.getElementById('ph-log-toggle').onclick = () => { this.logCollapsed = true; this.renderLog(); };
         const body = document.getElementById('ph-log-body'); if (body) body.scrollTop = body.scrollHeight;
     }
 
     // ---- character popover (art + shaded blocks + rollers) ----------------
-    openPopover(seatId) { this.openSeatId = seatId; this.renderPopover(); }
-    closePopover() { this.openSeatId = null; document.getElementById('ph-pop').style.display = 'none'; }
+    // #ph-pop holds one dialog at a time. Re-rendering the same one (every state change
+    // does) keeps its scroll position, so tapping − on life doesn't jump back to the top.
+    showPop(kind, html) {
+        if (this.app.dock) this.app.dock.close();
+        const pop = document.getElementById('ph-pop'), same = pop.dataset.key === kind + (this.openSeatId || '') && pop.style.display !== 'none';
+        const scroller = () => pop.querySelector('.ph-sheet-info') || pop.firstElementChild;
+        const keep = same && scroller() ? scroller().scrollTop : 0;
+        pop.innerHTML = html;
+        pop.dataset.key = kind + (this.openSeatId || ''); pop.dataset.kind = kind;
+        pop.classList.toggle('again', !!same);       // no entrance animation on a re-render
+        pop.style.display = 'flex';
+        if (keep) scroller().scrollTop = keep;
+        pop.querySelectorAll('.ph-cc-close').forEach(b => b.onclick = () => this.closePopover());
+        return pop;
+    }
+    popOpen() { return !!this.popKind; }
+    openPopover(seatId) { this.popKind = 'sheet'; this.openSeatId = seatId; this.renderPopover(); }
+    closePopover() {
+        this.popKind = null; this.openSeatId = null;
+        const pop = document.getElementById('ph-pop'); if (pop) { pop.style.display = 'none'; pop.innerHTML = ''; }
+    }
 
     renderPopover() {
         if (this.gs.minion(this.openSeatId)) return this.renderMinionSheet(this.gs.minion(this.openSeatId));
         const seat = this.gs.seat(this.openSeatId); if (!seat) return this.closePopover();
         const ch = this.gs.character(seat);
-        const pop = document.getElementById('ph-pop');
         const col = PH_COLOR[seat.color] || '#888';
         const chooser = window.GAME_DATA ? this.characterChooser(seat) : '';
         const score = (this.gs.state.score && this.gs.state.score.collected) || 0;
         const gridBtn = seat.kind === 'monster'
             ? this.monsterMoveHint(ch, score) + this.gridControlHtml(seat, ch) + this.monsterActions(seat, ch, score) : '';
 
-        pop.innerHTML =
+        const pop = this.showPop('sheet',
             `<div class="ph-sheet" style="--c:${col}">` +
-                `<button class="ph-cc-close" title="Close">✕</button>` +
+                `<button class="ph-cc-close" title="Close" aria-label="Close">✕</button>` +
                 `<div class="ph-sheet-top">` +
-                    `<div class="ph-sheet-head"><h3>${esc(ch ? ch.name : seat.label)}</h3>` +
+                    `<div class="ph-sheet-head${chooser ? ' has-choose' : ''}"><h3>${esc(ch ? ch.name : seat.label)}</h3>` +
                         `<span>${esc(ch ? (ch.color || ch.element || '') : '')}</span>${chooser}${this.losBtn()}</div>` +
                     this.diceBar(seat, ch, false) +
                 `</div>` +
@@ -911,10 +1051,8 @@ class PlayController {
                         `</div>` +
                     `</div>` +
                 `</div>` +
-            `</div>`;
-        pop.style.display = 'flex';
+            `</div>`);
 
-        pop.querySelector('.ph-cc-close').onclick = () => this.closePopover();
         this.wireAttackTarget(pop, seat.id);
         this.wireLosBtn(pop, seat.id);
         this.wireDice(pop, seat);
@@ -955,7 +1093,7 @@ class PlayController {
         if (!this.enemiesOf(me).some(e => e.id === target.id)) return '';
         if (this.walledOff(me, target)) return `<button class="ph-btn" disabled style="width:100%;margin-bottom:8px" title="Attacks can't cross a wall — go round, or through a door.">${gi('wall')} Wall in the way</button>`;
         const col = PH_COLOR[me.color] || '#888';
-        return `<button class="ph-btn ph-btn-warn ph-attack-target" style="width:100%;margin-bottom:8px;background:${col};border-color:${col}">` +
+        return `<button class="ph-btn ph-btn-warn ph-attack-target" style="background:${col};border-color:${col};color:${me.color === 'YELLOW' || me.color === 'GREEN' ? '#14181b' : '#fff'}">` +
             `⚔ Attack with ${esc(me.label)}</button>`;
     }
     wireAttackTarget(pop, targetId) {
@@ -986,10 +1124,13 @@ class PlayController {
         return window.GameLogic.wallBetween(this.gs.state.board, ent.x, ent.y, o.x, o.y);
     }
     attackRow(ent) {
-        const enemies = this.enemiesOf(ent).filter(o => !this.walledOff(ent, o));
-        const opts = enemies.map(o => `<option value="${o.id}">${esc(o.label)} · ${this.dist(ent, o)} away</option>`).join('')
+        // nearest first; the last pick is kept across re-renders while it is still a target
+        const reach = this.effectiveCombat(ent).reach || 1, away = o => { const d = this.dist(ent, o); return d === '?' ? 99 : d; };
+        const enemies = this.enemiesOf(ent).filter(o => !this.walledOff(ent, o)).sort((a, b) => away(a) - away(b));
+        const last = this.atkTarget[ent.id];
+        const opts = enemies.map(o => `<option value="${o.id}"${o.id === last ? ' selected' : ''}>${esc(o.label)} · ${this.dist(ent, o)} away${ent.kind !== 'monster' && !ent.clone && away(o) > reach ? ' (too far)' : ''}</option>`).join('')
             || '<option value="">no targets (walls block attacks)</option>';
-        return `<div class="ph-atk-row"><select class="ph-atk-target" title="Pick a target within your reach">${opts}</select>` +
+        return `<div class="ph-atk-row"><select class="ph-atk-target" data-by="${ent.id}" aria-label="Target" title="Pick a target within your reach">${opts}</select>` +
             this.attackPreview(ent) +
             `<button class="ph-btn ph-btn-warn ph-atk-go" title="Resolve one exchange — both sides roll at once"${enemies.length ? '' : ' disabled'}>Attack ⚔</button></div>`;
     }
@@ -1050,10 +1191,9 @@ class PlayController {
             `<button class="ph-btn ph-stat-up" data-stat="${stat}">+</button></div>`;
     }
     renderMinionSheet(m) {
-        const pop = document.getElementById('ph-pop');
-        pop.innerHTML =
-            `<div class="ph-sheet" style="--c:#9b2d2d;max-width:360px">` +
-                `<button class="ph-cc-close" title="Close">✕</button>` +
+        const pop = this.showPop('sheet',
+            `<div class="ph-sheet ph-sheet-minion" style="--c:#9b2d2d">` +
+                `<button class="ph-cc-close" title="Close" aria-label="Close">✕</button>` +
                 `<div class="ph-sheet-top"><div class="ph-sheet-head"><h3>${gi(m.pet ? 'pet' : m.barrier ? 'barrier' : 'minion')} ${esc(m.label)}</h3><span>${m.pet ? 'hawk' : m.barrier ? 'barrier' : 'minion'}</span>${this.losBtn()}</div></div>` +
                 `<div class="ph-sheet-body" style="display:block"><div class="ph-sheet-info">` +
                     this.attackTargetBtn(m) +
@@ -1071,9 +1211,7 @@ class PlayController {
                     `</div>` +
                     `<div class="ph-cc-block"><h4>Combat — ⚔ ${m.attack} / 🛡 ${m.defense}</h4>${this.attackRow(m)}</div>` +
                 `</div></div>` +
-            `</div>`;
-        pop.style.display = 'flex';
-        pop.querySelector('.ph-cc-close').onclick = () => this.closePopover();
+            `</div>`);
         this.wireAttackTarget(pop, m.id);
         this.wireLosBtn(pop, m.id);
         pop.querySelector('.ph-hp-dn').onclick = () => this.gs.adjustHp(m.id, -1);
@@ -1162,13 +1300,17 @@ class PlayController {
     }
     wireGridControl(container, seat) {
         const rnd = container.querySelector('.ph-grid-rand');
-        if (rnd) rnd.onclick = () => this.gs.rollGrid(seat.id, this.app.board.cols, this.app.board.rows);
+        const roll = (axis, val) => {
+            if (this.smallScreen()) { this.closePopover(); this.app.dock.close(); }   // the landing square lights up on the board
+            this.gs.rollGrid(seat.id, this.app.board.cols, this.app.board.rows, axis, val);
+        };
+        if (rnd) rnd.onclick = () => roll();
         const go = container.querySelector('.ph-grid-go');
         if (go) go.onclick = () => {
             const axisEl = container.querySelector('.ph-grid-axis'), valEl = container.querySelector('.ph-grid-val');
             const axis = axisEl ? axisEl.value : 'x';
             const val = parseInt(valEl && valEl.value, 10) || 1;
-            this.gs.rollGrid(seat.id, this.app.board.cols, this.app.board.rows, axis, val);
+            roll(axis, val);
         };
     }
     // Monster strike-type toggle (grid-roll attack vs the weaker/other move attack).
@@ -1226,7 +1368,7 @@ class PlayController {
     // The monster's own portrait for "find the monster" buttons (icon fallback).
     monsterFace(mon) {
         const ch = mon && this.gs.character(mon);
-        return ch && ch.art ? `<img class="ph-mon-face" src="${esc(ch.art)}" alt="">` : gi('monster');
+        return ch && ch.art ? Art.img(ch.art, 'ph-mon-face') : gi('monster');
     }
     // The colour's shared quirk (both heroes of a colour have it).
     quirkBlock(seat) {
@@ -1283,19 +1425,17 @@ class PlayController {
         const cards = d.discard.slice().reverse().map(inst => {
             const c = this.gs.card(inst.cid); return c ? `<div class="ph-card">${this.cardFace(c)}</div>` : '';
         }).join('');
-        const pop = document.getElementById('ph-pop');
-        pop.innerHTML = `<div class="ph-discard-view"><div class="ph-dv-head"><b>${name} discard (${d.discard.length})</b>` +
-            `<button class="ph-cc-close">✕</button></div><div class="ph-cards">${cards}</div></div>`;
-        pop.style.display = 'flex';
-        pop.querySelector('.ph-cc-close').onclick = () => this.closePopover();
+        this.popKind = 'discard'; this.openSeatId = null;
+        this.showPop('discard', `<div class="ph-discard-view"><div class="ph-dv-head"><b>${name === 'White' ? 'Hero' : 'Monster'} discard (${d.discard.length})</b>` +
+            `<button class="ph-cc-close" aria-label="Close">✕</button></div><div class="ph-cards">${cards}</div></div>`);
     }
 
     // ---- card + die rendering --------------------------------------------
-    cardArt(c) { return c.art ? `<img class="ph-art" src="${esc(c.art)}" alt="">` : `<div class="ph-noart">${esc(c.name)}</div>`; }   // deck piles still use the name fallback
-    cardFace(c) {
+    cardArt(c, large) { return c.art ? (large ? `<img class="ph-art" src="${esc(c.art)}" alt="">` : Art.img(c.art, 'ph-art')) : `<div class="ph-noart">${esc(c.name)}</div>`; }   // deck piles still use the name fallback
+    cardFace(c, large) {
         const dark = c.deck === 'Black';
         return `<div class="ph-cardface ${dark ? 'blk' : 'wht'}${c.art ? '' : ' noart'}">` +
-            (c.art ? `<div class="ph-cf-art">${this.cardArt(c)}</div>` : '') +
+            (c.art ? `<div class="ph-cf-art">${this.cardArt(c, large)}</div>` : '') +
             `<div class="ph-cf-info"><div class="ph-cf-top"><span class="ph-cf-cost">${icon(c.cost || '0')}</span>` +
                 `<span class="ph-cf-name">${esc(c.name)}</span></div>` +
                 this.cardTiming(c) +
