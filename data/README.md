@@ -112,6 +112,10 @@ Cleric's two dice (6/8) appear as both its action dice *and* movement dice
 ("Both Dice count towards actions OR Movements"); Thief & Ranger get `M1`=d10
 ("D10 can move diagonally"); The Fog's `movementDie`=d6 ("rolls a D6 and creeps that far").
 
+After adding or changing art in `players/` or `cards/`, run `python3 tools/thumbs.py`
+(needs Pillow) to refresh the small copies in `thumbs/` that the game shows on the
+board and in hands. Art without a small copy still works; it just loads the original.
+
 Please still confirm these art guesses:
 
 - **Monster art for Wyht & Oblex** — art was matched to monsters by element.

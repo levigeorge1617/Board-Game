@@ -22,9 +22,10 @@ class Renderer {
     getImg(src) {
         if (!src) return null;
         if (this.imgCache[src]) return this.imgCache[src];
-        const img = new Image();
+        const img = new Image(), small = window.Art ? window.Art.small(src) : src;
         img.onload = () => this.draw();
-        img.src = src;
+        img.onerror = () => { img.onerror = null; if (small !== src) img.src = src; };   // no small copy of this art
+        img.src = small;
         this.imgCache[src] = img;
         return img;
     }
@@ -49,6 +50,10 @@ class Renderer {
         const play = window.app && window.app.appMode === 'play' && window.app.play;
         const r = { left: 30, top: (this.topInset || 0) + 30, right: W - 8, bottom: H - 8 };
         if (play && play.boardBottomInset) r.bottom = H - Math.max(8, play.boardBottomInset());
+        if (window.app && window.app.dock) {             // small screens: the open sheet
+            const c = window.app.dock.covers();
+            r.bottom = Math.min(r.bottom, H - c.bottom - 8); r.left += c.left;
+        }
         if (r.bottom - r.top < 80) r.bottom = Math.min(H, r.top + 80);
         return r;
     }
@@ -60,13 +65,25 @@ class Renderer {
         this.viewTo(z, px, py, animate);
         this._fitView = { z, px, py };
     }
-    // Is the view still exactly where the last fit left it (the user hasn't panned/zoomed)?
-    isFitted() { const v = this._fitView; return !!v && Math.abs(v.z - this.zoom) < 1e-6 && Math.abs(v.px - this.panX) < 0.5 && Math.abs(v.py - this.panY) < 0.5; }
+    // Is the view where the last fit left it, or gliding there (the user hasn't panned/zoomed)?
+    isFitted() {
+        const v = this._fitView, at = this._glide ? this._goal : { z: this.zoom, px: this.panX, py: this.panY };
+        return !!v && Math.abs(v.z - at.z) < 1e-6 && Math.abs(v.px - at.px) < 0.5 && Math.abs(v.py - at.py) < 0.5;
+    }
+    // Fit again after a panel opened or closed over the board. If that would shrink the board
+    // to a thumbnail (short screens), leave it where it is, under the panel, until it closes.
+    refit(animate) {
+        const f = this.freeRect(), s = this.state.cellSize, now = this._fitView ? this._fitView.z : this.zoom;
+        if (Math.min((f.right - f.left) / (this.state.cols * s), (f.bottom - f.top) / (this.state.rows * s)) < now * 0.65) return this.draw();
+        this.fitBoard(animate);
+    }
     // Centre a square in the free area, zooming in to at least `minZoom`.
     centerOn(cx, cy, minZoom, animate) {
         const f = this.freeRect(), s = this.state.cellSize;
         const z = Math.max(this.zoom, Math.min(this.maxZoom, minZoom || 0));
-        this.viewTo(z, (f.left + f.right) / 2 - (cx + 0.5) * s * z, (f.top + f.bottom) / 2 - (cy + 0.5) * s * z, animate);
+        // near the board's edge, stop at the edge instead of showing empty space beyond it
+        const place = (lo, hi, c, n) => { const len = n * s * z, p = (lo + hi) / 2 - (c + 0.5) * s * z; return len > hi - lo ? Math.min(lo, Math.max(hi - len, p)) : p; };
+        this.viewTo(z, place(f.left, f.right, cx, this.state.cols), place(f.top, f.bottom, cy, this.state.rows), animate);
     }
     // Is a square's centre inside the free area?
     cellOnScreen(cx, cy) {
@@ -79,6 +96,7 @@ class Renderer {
         if (this._glide) cancelAnimationFrame(this._glide);
         this._glide = null;
         if (!animate) { this.zoom = z; this.panX = px; this.panY = py; this.draw(); return; }
+        this._goal = { z, px, py };
         const z0 = this.zoom, x0 = this.panX, y0 = this.panY, t0 = performance.now(), dur = 280;
         let last = { z: z0, x: x0, y: y0 };
         const step = (now) => {
@@ -104,6 +122,12 @@ class Renderer {
         };
     }
 
+    // One redraw per frame, however fast touch events arrive.
+    drawSoon(selectionBox) {
+        this._soonBox = selectionBox || null;
+        if (!this._soon) this._soon = requestAnimationFrame(() => { this._soon = null; this.draw(null, 0, 0, this._soonBox); });
+    }
+
     draw(stampTemplate = null, stampX = 0, stampY = 0, selectionBox = null) {
         const ctx = this.ctx;
         const dpr = this.dpr || 1;
@@ -122,8 +146,12 @@ class Renderer {
             'tile': '#94442a', 'wood': '#9a5a32', 'stone': '#5b5e62'
         };
 
-        for (let r = 0; r < this.state.rows; r++) {
-            for (let c = 0; c < this.state.cols; c++) {
+        // only the squares in view: zoomed in on a phone that is a small part of the board
+        const cell = size * this.zoom, clampTo = (v, hi) => Math.max(0, Math.min(hi, v));
+        const c0 = clampTo(Math.floor(-this.panX / cell), this.state.cols), c1 = clampTo(Math.ceil(((this.cssW || this.canvas.width) - this.panX) / cell), this.state.cols);
+        const r0 = clampTo(Math.floor(-this.panY / cell), this.state.rows), r1 = clampTo(Math.ceil(((this.cssH || this.canvas.height) - this.panY) / cell), this.state.rows);
+        for (let r = r0; r < r1; r++) {
+            for (let c = c0; c < c1; c++) {
                 const terrainType = this.state.floors[`${c},${r}`];
                 const x = c * size, y = r * size;
                 if (terrainType && tilesetColors[terrainType]) {
@@ -241,7 +269,29 @@ class Renderer {
         ctx.restore();
 
         this.drawLabels();
+        this.drawDragReadout();
         if (this.onAfterDraw) this.onAfterDraw();
+    }
+
+    // While a piece is held: where it is ("7-G") and how many steps that is from where it
+    // started, in a bubble above it, clear of the finger.
+    drawDragReadout() {
+        const play = window.app && window.app.play, d = play && play.dragPiece;
+        if (!d || (d.x === d.sx && d.y === d.sy)) return;
+        const ent = play.gs.combatant(d.seatId); if (!ent) return;
+        const key = [d.seatId, d.x, d.y].join();
+        if (this._dragKey !== key) { this._dragKey = key; this._dragSteps = this.pathDistance(ent, d.x, d.y).dist; }
+        const n = this._dragSteps, text = `${d.x + 1}-${String.fromCharCode(65 + d.y)}  ·  ${n == null ? 'no way through' : n + (n === 1 ? ' step' : ' steps')}`;
+        const ctx = this.ctx, s = this.state.cellSize * this.zoom, W = this.cssW || this.canvas.width;
+        ctx.save();
+        ctx.font = 'bold 14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+        const w = ctx.measureText(text).width + 22, h = 28;
+        const x = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, this.panX + (d.x + 0.5) * s));
+        const y = Math.max((this.topInset || 0) + h, this.panY + d.y * s - Math.max(26, 54 - s));
+        ctx.fillStyle = n == null ? '#7a2c2c' : '#0f1214'; ctx.strokeStyle = n == null ? '#ff8a8a' : '#00ccff'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 14); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + 0.5);
+        ctx.restore();
     }
 
     // Light surface detail drawn over a floor square's base color.
