@@ -9,6 +9,11 @@
 //   seven=next|now  aoe=flat|falloff|gradient  hand=N  obj=2d6  sight=+N
 //   goal=N  grid=+N (extra grid rolls)  ramp=2-4-6 (+1 grid roll / Fog move at each)  own=drop  aim=1 (every monster aims one axis)  down=N
 //   only=id-id (monsters to run)  set=combat.attack:6+stats.sight:7+blast:1@1/2@4 (test overrides)  aimAt=N (first meteor steers from N◆)
+//   table=1 (the cardboard rules proposed in docs/tabletop-review.md)  careful=1 (heroes end turns indoors when they can)
+//   team=front|back  and the parts of table=1 one by one: cols=N rows=N bld=N (board), reach1=1 (one distance rule: diagonals
+//   are 1 step for everyone), doors=1 (a door is a normal step and blocks attacks like sight), clear=1 (pieces don't block sight),
+//   track=1 (every threshold sits on 2/4/6), minions=N (pieces in the box), minmove=N (each minion moves N free), monmove=N,
+//   objdie=N, clock=N (monster wins after N rounds), deck=1 (small decks), mdraw=N (extra monster cards per turn)
 // Prints win rates, per-game numbers and every edge case it ran into.
 // Plays full games with simple bots on random 36x24 city boards built from the
 // game's own prefab buildings, using the game's own hero/monster data. Its main
@@ -22,7 +27,18 @@ const MONSTERS = JSON.parse(fs.readFileSync(ROOT + '/data/monsters.json', 'utf8'
 const CARDS = JSON.parse(fs.readFileSync(ROOT + '/data/cards.json', 'utf8'));
 const COLORS = JSON.parse(fs.readFileSync(ROOT + '/data/colors.json', 'utf8'));   // per-colour hero quirks
 const quirk = h => (h && COLORS[h.color]) || {};
-function buildDeck(name, monId) { const p = []; CARDS.filter(c => c.deck === name && (!c.monster || c.monster === monId)).forEach(c => { for (let i = 0; i < (c.copies || 1); i++) p.push(c.name); }); return p; }
+// the small decks of table=1: name -> copies (signature cards are added on top)
+const SMALL = {
+    White: { 'Boots +4': 3, 'Focus': 3, 'Whetstone': 3, 'Flank': 2, 'Shield Bash': 2, 'Cleave': 2, 'Brace': 4, 'Riposte': 2, 'Last Stand': 2, 'Bodyguard': 3, 'Sidestep': 3, 'First Aid': 4, 'Revive': 3, 'Smoke Bomb': 2, 'Blink': 2, 'HideOut': 2, 'Distraction': 3, 'Beacon': 2, 'Counter Spell': 2, 'Scavenge': 3 },
+    Black: { 'Empowered': 3, 'Savage Blow': 2, 'Thick Hide': 2, 'Retaliate': 2, 'Summon X Minions': 4, 'Creeping Death': 2, 'Surprise Attack': 3, 'Ambush': 3, 'Relentless': 2, 'Crush Forward': 2, 'Wall of Bone': 2, 'Lock and Key': 2, 'Mind Fog': 2, 'Terrify': 2, 'Scatter': 2, 'Snare': 2 },
+};
+// rule switches the board helpers need; set once per run
+const GL = {};
+const TH = n => !GL.track ? n : n <= 2 ? 2 : n <= 4 ? 4 : 6;   // track=1: every objective threshold moves to 2, 4 or 6
+const TEAMS = { front: { RED: 'paladin', YELLOW: 'hunter', BLUE: 'wizard', GREEN: 'thief', PURPLE: 'druid' }, back: { RED: 'barbarian', YELLOW: 'scout', BLUE: 'enchantress', GREEN: 'ranger', PURPLE: 'cleric' } };
+function buildDeck(name, monId) { const p = [];
+    if (GL.deck) { Object.entries(SMALL[name]).forEach(([n, k]) => { if (!CARDS.some(c => c.name === n)) throw new Error('no such card: ' + n); for (let i = 0; i < k; i++) p.push(n); }); CARDS.filter(c => c.deck === name && c.monster && c.monster === monId).forEach(c => { for (let i = 0; i < (c.copies || 1); i++) p.push(c.name); }); return p; }
+    CARDS.filter(c => c.deck === name && (!c.monster || c.monster === monId)).forEach(c => { for (let i = 0; i < (c.copies || 1); i++) p.push(c.name); }); return p; }
 vm.runInThisContext(fs.readFileSync(ROOT + '/js/prefabs.js', 'utf8') + ';globalThis.__PB = PREFAB_BUILDINGS;');
 const PREFABS = globalThis.__PB;
 
@@ -37,7 +53,7 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 const rollPool = (n, reroll) => { let sk = 0, sh = 0; for (let i = 0; i < n; i++) { let f = d(6); if (f === 6 && reroll) f = d(6); if (f <= 3) sk++; else if (f <= 5) sh++; } return { sk, sh }; };   // reroll: Lucky Charm re-rolls blanks once
 
 // ---------- board ----------
-const COLS = 36, ROWS = 24;
+let COLS = 36, ROWS = 24;
 const K = (x, y) => x + ',' + y;
 function makeBoard(nBuildings) {
     const edges = {}, indoor = new Set(), occupiedFoot = new Set();
@@ -86,7 +102,7 @@ function losBlocked(B, x0, y0, x1, y1, occ) {
 function crossesWall(B, a, b) { return losBlocked(B, a.x, a.y, b.x, b.y, new Set()); }
 // attacks: only WALLS block (doors are open doorways; pieces don't block an attack)
 function wallBlocks(B, a, b) {
-    const W = { edges: {} }; Object.keys(B.edges).forEach(k => { const e = B.edges[k]; W.edges[k] = { top: e.top === 1 ? 1 : 0, left: e.left === 1 ? 1 : 0 }; });
+    const W = { edges: {} }; Object.keys(B.edges).forEach(k => { const e = B.edges[k]; W.edges[k] = { top: e.top === 1 || (GL.doors && e.top) ? 1 : 0, left: e.left === 1 || (GL.doors && e.left) ? 1 : 0 }; });
     return losBlocked(W, a.x, a.y, b.x, b.y, new Set());
 }
 
@@ -95,7 +111,7 @@ function wallBlocks(B, a, b) {
 function costMap(B, sx, sy, opts) {
     const dist = new Map([[K(sx, sy), 0]]);
     const buckets = [[[sx, sy]]];
-    const dirs = opts.diag ? [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] : [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const dirs = (opts.diag || GL.reach1) ? [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] : [[1, 0], [-1, 0], [0, 1], [0, -1]];
     const maxC = opts.max == null ? 999 : opts.max;
     for (let c = 0; c < buckets.length && c <= maxC; c++) {
         const b = buckets[c]; if (!b) continue;
@@ -104,7 +120,7 @@ function costMap(B, sx, sy, opts) {
             for (const [dx, dy] of dirs) {
                 const nx = x + dx, ny = y + dy; if (!inB(nx, ny)) continue;
                 let extra = 0, ok = true;
-                const step = (ax, ay, bx2, by2) => { const e = edgeBetween(B, ax, ay, bx2, by2); if (e === 1 && !opts.throughWalls) return -1; if (e === 2) { if (opts.noDoors) return -1; return 1; } return 0; };
+                const step = (ax, ay, bx2, by2) => { const e = edgeBetween(B, ax, ay, bx2, by2); if (e === 1 && !opts.throughWalls) return -1; if (e === 2) { if (opts.noDoors) return -1; return GL.doors ? 0 : 1; } return 0; };
                 if (dx && dy) {   // diagonal: either L route clear
                     const r1a = step(x, y, nx, y), r1b = r1a < 0 ? -1 : step(nx, y, nx, ny);
                     const r2a = step(x, y, x, ny), r2b = r2a < 0 ? -1 : step(x, ny, nx, ny);
@@ -124,12 +140,14 @@ function costMap(B, sx, sy, opts) {
 }
 
 // ---------- game ----------
-const lad = (base, ladder, L, key) => { let v = base; (ladder || []).forEach(s => { if (L >= s.at) v = s[key]; }); return v; };
+const lad = (base, ladder, L, key) => { let v = base; (ladder || []).forEach(s => { if (L >= TH(s.at)) v = s[key]; }); return v; };
 
 function newGame(monId, opt) {
     const B = makeBoard(opt.buildings || 9);
     const mon = JSON.parse(JSON.stringify(MONSTERS.find(m => m.id === monId)));
     const R = opt.rule || {};
+    if (R.table && monId === 'ghathag') mon.stats.sight = 4;
+    if (R.table && monId === 'oblex') mon.combat.attack = 4;
     if (R.sightPlus && mon.stats.sight && monId !== 'thefog') mon.stats.sight += R.sightPlus;
     (R.set || []).forEach(([path, v]) => {   // test overrides: blast:1@1/2@4  or  combat.attack:5
         if (path === 'blast') { mon.combat.blastLadder = v.split('/').map(s => { const [r, at] = s.split('@').map(Number); return { at, radius: r }; }); return; }
@@ -161,7 +179,7 @@ function newGame(monId, opt) {
             const s = Math.min(...heroes.map(h => cheb(h, { x, y })), ...g.objs.map(o => cheb(o, { x, y }) * 1.5));
             if (s > bs) { bs = s; best = { x, y }; }
         }
-        g.objs.push({ x: best.x, y: best.y, v: R.obj2d6 ? d(6) + d(6) : d(6), worked: false });
+        g.objs.push({ x: best.x, y: best.y, v: R.obj2d6 ? d(6) + d(6) : d(R.objdie || 6), worked: false });
     }
     // monster starts on a grid roll
     let mx, my; do { mx = Math.floor(rnd() * COLS); my = Math.floor(rnd() * ROWS); } while (!free(mx, my) || (mon.combat.buildingsSafe || monId === 'ghathag') && B.indoor.has(K(mx, my)));
@@ -261,8 +279,8 @@ function heroTurn(g, h, plan) {
     const ch = h.ch, L = g.L, rule = g.rule;
     h.mods.iron = 0; h.mods.smoke = false; h.snared = false;   // "until your next turn" effects end now
     if (h.mods.paralyzed) { h.mods.paralyzed = false; g.S.paralyzedTurns++; return; }
-    let A = h.revivedThisRound ? 0 : d(ch.stats.a1) + (L >= 7 && ch.stats.ba ? d(ch.stats.ba) : 0);
-    let Mv = d(ch.stats.m1) + (L >= 4 && ch.stats.bm ? d(ch.stats.bm) : 0);
+    let A = h.revivedThisRound ? 0 : d(ch.stats.a1) + (L >= TH(7) && ch.stats.ba ? d(ch.stats.ba) : 0);
+    let Mv = d(ch.stats.m1) + (L >= TH(4) && ch.stats.bm ? d(ch.stats.bm) : 0);
     if (h.mods.curseA || h.mods.curseM) { A = Math.max(0, A - (h.mods.curseA || 0)); Mv = Math.max(0, Mv - (h.mods.curseM || 0)); h.mods.curseA = h.mods.curseM = 0; }
     if (h.revivedThisRound && h.hand.length) E(g, 'revived_hero_holds_cards_but_cannot_play');
     // --- play cards (bot): revive first, then heals, then roll boosts, then protection
@@ -273,7 +291,7 @@ function heroTurn(g, h, plan) {
         if (h.max - h.hp >= 3 && h.hand.includes('First Aid') && pay(1)) { useCard(g, h, 'First Aid'); h.hp = Math.min(h.max, h.hp + 3); }
         if (h.max - h.hp >= 2 && h.hand.includes('Second Wind') && pay(2)) { useCard(g, h, 'Second Wind'); h.hp = Math.min(h.max, h.hp + 2); heroDraw(g, h, 1); }
         if (h.hand.includes('Scavenge') && pay(1)) { useCard(g, h, 'Scavenge'); heroDraw(g, h, 2); }
-        for (const [n, c, a, m] of [['Focus', 1, 3, 0], ['SpellBook +2', 1, 2, 0], ['Aggressive Sprint', 0, 2, 2], ['Boots +6', 2, 0, 6], ['Boots +4', 1, 0, 4], ['Boots +2', 0, 0, 2]])
+        for (const [n, c, a, m] of GL.deck ? [['Focus', 0, 2, 0], ['Boots +4', 0, 0, 4]] : [['Focus', 1, 3, 0], ['SpellBook +2', 1, 2, 0], ['Aggressive Sprint', 0, 2, 2], ['Boots +6', 2, 0, 6], ['Boots +4', 1, 0, 4], ['Boots +2', 0, 0, 2]])
             while (h.hand.includes(n) && A >= c) { pay(c); useCard(g, h, n); A += a; Mv += m; }
     }
     if (ch.id === 'cleric') { /* both dice count as actions or movement */ }
@@ -293,6 +311,11 @@ function heroTurn(g, h, plan) {
         // walk partway: furthest cell on the way within budget (greedy: the reachable cell closest to target)
         let pb = null, pd = Infinity;
         cm.forEach((c, k) => { if (c > budget) return; const [x, y] = k.split(',').map(Number); if (occupied(g, x, y, h)) return; const dd = Math.abs(x - best[0]) + Math.abs(y - best[1]); if (dd < pd) { pd = dd; pb = [x, y, c]; } });
+        if (rule.careful) {   // a careful player stops indoors when that costs no more than 4 squares of progress
+            let ib = null, id2 = Infinity;
+            cm.forEach((c, k) => { if (c > budget || !g.B.indoor.has(k)) return; const [x, y] = k.split(',').map(Number); if (occupied(g, x, y, h)) return; const dd = Math.abs(x - best[0]) + Math.abs(y - best[1]); if (dd < id2) { id2 = dd; ib = [x, y, c]; } });
+            if (ib && id2 <= pd + 4) pb = ib;
+        }
         if (pb) { spendMove(pb[2]); h.x = pb[0]; h.y = pb[1]; }
         return { reached: false };
     };
@@ -416,6 +439,11 @@ function heroTurn(g, h, plan) {
         if (h.hand.includes('Iron Skin') && A >= 1) { A -= 1; useCard(g, h, 'Iron Skin'); h.mods.iron = 1; }
         if (h.hp <= 3 && h.hand.includes('Smoke Bomb') && A >= 2) { A -= 2; useCard(g, h, 'Smoke Bomb'); h.mods.smoke = true; }
     }
+    if (rule.careful && !h.dead && A + Mv > 0 && !g.B.indoor.has(K(h.x, h.y)) && !g.objs.some(o => o.worked && cheb(h, o) <= 1)) {   // ...and uses spare steps to get indoors
+        let ib = null, ic = Infinity;
+        costMap(g.B, h.x, h.y, { diag, block: moveBlock(g, h), max: A + Mv }).forEach((c, k) => { const [x, y] = k.split(',').map(Number); if (g.B.indoor.has(k) && c < ic && !occupied(g, x, y, h)) { ic = c; ib = [x, y]; } });
+        if (ib) { h.x = ib[0]; h.y = ib[1]; }
+    }
     // Paladin: end beside an ally → +2 life
     if (ch.id === 'paladin' && living(g).some(o => o !== h && cheb(o, h) === 1)) h.hp = Math.min(h.max, h.hp + 2);
     // Cleric: 4☼ restore 3 to a hurt ally (no range in the text)
@@ -426,22 +454,22 @@ function onObjective(g) {
     const L = g.L, id = g.monId;
     const once = (tag, fn) => { if (!g.fired.has(tag)) { g.fired.add(tag); fn(); } };
     if (id === 'thefog') {
-        if (L >= 2) once('fog2', () => { g.fogNoWork = true; });
-        if (L >= 7) once('fog7', () => { g.pending7 = true; if (g.rule.seven === 'now') resolveSeven(g); });
+        if (L >= TH(2)) once('fog2', () => { g.fogNoWork = true; });
+        if (L >= TH(7)) once('fog7', () => { g.pending7 = true; if (g.rule.seven === 'now') resolveSeven(g); });
     }
     if (id === 'wyhtthetrickster') {
-        if (L >= 1) once('w1', () => { addObjective(g); g.goal++; });
-        if (L >= 3) once('w3', () => { g.objs.forEach(o => { relocate(g, o, true); }); E(g, 'wyht_relocates_all_objectives_incl_partly_worked'); });
-        if (L >= 5) once('w5', () => { addObjective(g); g.goal++; });
-        if (L >= 7) once('w7', () => { g.pending7 = true; if (g.rule.seven === 'now') resolveSeven(g); });
+        if (L >= TH(1)) once('w1', () => { addObjective(g); g.goal++; });
+        if (L >= TH(3)) once('w3', () => { g.objs.forEach(o => { relocate(g, o, true); }); E(g, 'wyht_relocates_all_objectives_incl_partly_worked'); });
+        if (L >= TH(5)) once('w5', () => { addObjective(g); g.goal++; });
+        if (L >= TH(7)) once('w7', () => { g.pending7 = true; if (g.rule.seven === 'now') resolveSeven(g); });
     }
     if (id === 'oblex') {
-        [[1, 2], [3, 3], [5, 4]].forEach(([at, n]) => { if (L >= at) once('o' + at, () => { for (let i = 0; i < n; i++) summon(g); }); });
-        if (L >= 7) once('o7', () => { const n = g.minions.length; for (let i = 0; i < n; i++) summon(g); g.S.maxMinions = Math.max(g.S.maxMinions, g.minions.length); });
+        [[1, 2], [3, 3], [5, 4]].forEach(([at, n]) => { if (L >= TH(at)) once('o' + at, () => { for (let i = 0; i < n; i++) summon(g); }); });
+        if (L >= TH(7)) once('o7', () => { const n = g.minions.length; for (let i = 0; i < n; i++) summon(g); g.S.maxMinions = Math.max(g.S.maxMinions, g.minions.length); });
     }
     if (id === 'ghathag') {
-        if (L >= 5) once('g5', () => { placeBarrier(g); placeBarrier(g); });
-        if (L >= 7) once('g7', () => { const n = g.barriers.length; g.S.barriersToMinions = Math.max(g.S.barriersToMinions, n); g.barriers.forEach(b => g.minions.push({ x: b.x, y: b.y, hp: d(4), atk: 2, def: 1, reach: 1 })); g.barriers = []; });
+        if (L >= TH(5)) once('g5', () => { placeBarrier(g); placeBarrier(g); });
+        if (L >= TH(7)) once('g7', () => { const n = g.barriers.length; g.S.barriersToMinions = Math.max(g.S.barriersToMinions, n); g.barriers.forEach(b => g.minions.push({ x: b.x, y: b.y, hp: d(4), atk: 2, def: 1, reach: 1 })); g.barriers = []; });
     }
     if (id === 'maraurnzol') {
         if (L >= 6) once('m6', () => { const c = freeNear(g, g.M); g.clone = { x: c[0], y: c[1] }; });
@@ -456,13 +484,13 @@ function resolveSeven(g) {
     g.S.sevenFired++;
     if (g.over === 'monster') { g.S.sevenWins++; E(g, 'seven_diamond_kill_wins_the_game_' + id, 'dead before: ' + deadBefore); }
 }
-function summonNear(g, p) { const [x, y] = freeNear(g, p); const L = g.L; g.minions.push({ x, y, hp: 4, atk: 2, def: 1, reach: 1 }); g.S.maxMinions = Math.max(g.S.maxMinions, g.minions.length); }
+function summonNear(g, p) { if (noMinionsLeft(g)) return; const [x, y] = freeNear(g, p); const L = g.L; g.minions.push({ x, y, hp: 4, atk: 2, def: 1, reach: 1 }); g.S.maxMinions = Math.max(g.S.maxMinions, g.minions.length); }
 function minionPhase(g, budget, rule) {
-    let mp = budget;
+    let mp = GL.minmove ? 999 : budget;   // minmove=N: every minion moves N for free
     for (const mi of g.minions.slice()) {
         if (g.over || mp <= 0) break;
         const t = living(g).filter(h => !h.mods.smoke).sort((a, b) => cheb(a, mi) - cheb(b, mi))[0]; if (!t) break;
-        if (cheb(mi, t) > mi.reach) { const before = { x: mi.x, y: mi.y }; moveToward(g, mi, Math.min(mp, 6), {}); mp -= Math.max(1, Math.abs(mi.x - before.x) + Math.abs(mi.y - before.y)); }
+        if (cheb(mi, t) > mi.reach) { const before = { x: mi.x, y: mi.y }; moveToward(g, mi, GL.minmove ? GL.minmove + (g.tb.hive || 0) : Math.min(mp, 6), {}); mp -= Math.max(1, Math.abs(mi.x - before.x) + Math.abs(mi.y - before.y)); }
         const tt = living(g).filter(h => !h.mods.smoke && cheb(h, mi) <= mi.reach && !wallBlocks(g.B, h, mi))[0];
         if (tt) monsterStrike(g, mi, tt, mi.atk, 'minion', rule);
     }
@@ -480,7 +508,8 @@ function relocate(g, o, random, within) {
         const s = Math.min(...living(g).map(h => cheb(h, { x, y }))); if (s > bs) { bs = s; best = [x, y]; } }
     o.x = best[0]; o.y = best[1];
 }
-function summon(g) {   // minions placed randomly (grid roll)
+const noMinionsLeft = g => GL.minions && g.minions.length >= GL.minions;
+function summon(g) {   if (noMinionsLeft(g)) return;   // minions placed randomly (grid roll)
     const x = Math.floor(rnd() * COLS), y = Math.floor(rnd() * ROWS);
     const o = occupied(g, x, y);
     if (o === 'hero' && g.heroes.some(h => !h.dead && h.x === x && h.y === y)) E(g, 'minion_summoned_onto_a_hero');
@@ -598,7 +627,7 @@ function nearestOutdoor(g, x, y) { for (let r = 1; r < 10; r++) for (let dy = -r
 
 function sightTargets(g, P, sight) {
     const occ = occSet(g, { withMonster: true });
-    return living(g).filter(h => !h.mods.smoke && cheb(h, P) <= sight && !losBlocked(g.B, P.x, P.y, h.x, h.y, occ));
+    return living(g).filter(h => !h.mods.smoke && cheb(h, P) <= sight && !losBlocked(g.B, P.x, P.y, h.x, h.y, GL.clear ? new Set() : occ));
 }
 function moveToward(g, P, budget, opts) {   // walk toward the nearest reachable living hero; returns spent
     const cm = costMap(g.B, P.x, P.y, { block: moveBlock(g, null), noDoors: opts.noDoors, max: budget + 40, throughWalls: opts.throughWalls });
@@ -621,7 +650,7 @@ function monsterTurn(g, rule) {
     const ramp = track.filter(n => L >= n).length;
     g.tb = { extraGrid: (rule.gridPlus || 0) + (id === 'thefog' ? 0 : ramp), fogMoves: id === 'thefog' ? ramp : 0 };
     const every = rule.own === 'drop' ? 0 : (ms.gridRollsEvery || 0), perEvery = every ? Math.floor(L / every) : 0;
-    monsterDraw(g, id === 'wyhtthetrickster' ? 2 : 1);
+    monsterDraw(g, (id === 'wyhtthetrickster' ? 2 : 1) + (rule.mdraw || 0));
     let pool = d(6);
     g.M.mirror = false;   // Mirror Image lasts until the monster's next turn
     // COUNTER SPELL (free, any time): a hero cancels a big monster card as it is played
@@ -665,7 +694,7 @@ function monsterTurn(g, rule) {
     if (pool > 0 && g.mhand.includes('Curse of Shadows')) { const x = pool; useM(g, 'Curse of Shadows'); pool = 0; const t = living(g)[0]; if (t) { t.mods.curseA = (t.mods.curseA || 0) + x + 1; t.mods.curseM = (t.mods.curseM || 0) + x + 1; } }
     if (pool > 0 && g.mhand.includes('Summon X Minions')) { const x = pool; useM(g, 'Summon X Minions'); pool = 0; for (let i = 0; i < x; i++) summon(g); }
     g.minionBudget = pool + (g.mhand.includes('Creeping Death') && useM(g, 'Creeping Death') ? 0 : 0);
-    const strikeAll = (P, list, atk, how) => list.forEach(h => { if (!g.over) monsterStrike(g, P, h, atk, how, rule); });
+    const strikeAll = (P, list, atk, how) => { if (how !== 'move') { g.S.landings++; if (!list.length) g.S.emptyLandings++; } list.forEach(h => { if (!g.over) monsterStrike(g, P, h, atk, how, rule); }); };
     if (g.tb.hive) g.minionBudget += g.tb.hive * g.minions.length;
     if (id !== 'oblex' && g.minions.length) { minionPhase(g, g.minionBudget, rule); if (g.over) return; }
     const landed = (P) => { if (g.landedOn && !g.landedOn.dead) { const h = g.landedOn; g.landedOn = null; E(g, 'landing_on_hero_becomes_a_strike'); monsterStrike(g, P, h, (g.mon.combat.attack || 2) + 2, 'landing', rule); } g.landedOn = null; };
@@ -693,7 +722,7 @@ function monsterTurn(g, rule) {
         }
         // move: distance unwritten — assume the monster die (d6), then weak melee strike
         E(g, 'monster_move_distance_unwritten_' + id);
-        moveToward(g, g.M, d(6), {}); const t = living(g).filter(h => cheb(h, g.M) <= 1 && !wallBlocks(g.B, h, g.M))[0];
+        moveToward(g, g.M, GL.monmove || d(6), {}); const t = living(g).filter(h => cheb(h, g.M) <= 1 && !wallBlocks(g.B, h, g.M))[0];
         if (t) strikeAll(g.M, [t], c.moveAttack || 2, 'move');
     } else if (id === 'ghathag') {
         const atk = lad(c.attack, c.attackLadder, L, 'attack');
@@ -728,7 +757,7 @@ function monsterTurn(g, rule) {
       }
     } else if (id === 'oblex') {
         // ◆ summons each turn, minions move (monster die), then grid roll + own strike
-        if (L >= 1) for (let i = 0; i < 1 + Math.floor(L / 3); i++) summon(g);
+        if (L >= TH(1)) for (let i = 0; i < 1 + (GL.track ? (L >= 4 ? 1 : 0) + (L >= 6 ? 1 : 0) : Math.floor(L / 3)); i++) summon(g);
         minionPhase(g, g.minionBudget + d(6) + (L >= 5 ? 2 * g.minions.length : 0), rule); if (g.over) return;
         for (let i = 0; i < 1 + (g.tb.extraGrid || 0); i++) { gridLanding(g, g.M, 'x'); if (g.over) return; landed(g.M); if (g.over) return;
         strikeAll(g.M, sightTargets(g, g.M, st.sight), c.attack, 'sight'); if (g.over) return; }
@@ -753,11 +782,13 @@ function monsterTurnEnd(g, rule) {
 }
 function play(monId, rule, opt) {
     const g = newGame(monId, Object.assign({ E: opt.E, rule }, opt));
+    if (rule.table) rule = Object.assign({}, rule, { own: 'drop' }, ['maraurnzol', 'thefog', 'ghathag'].includes(monId) ? { ramp: [4, 6] } : {});   // these three grow at 4 and 6 only
     g.rule = rule; g.tb = {};
     g.S = { deaths: 0, revives: 0, reviveActions: 0, collected: 0, strikes: 0, wounds: 0, heroAttacks: 0, pushes: 0, counterWounds: 0, minionsKilled: 0,
         gridRolls: 0, followUpWounds: 0, handDiscards: 0, heroCards: 0, monCards: 0, paralyzedTurns: 0, braceWasted: 0, cardRevives: 0, fleeChances: 0, fleeWithSteps: 0, fleeSteps: 0, paidFleeLife: 0, paidFleeUses: 0, heroActions: 0, heroTurns: 0, objActions: 0,
         maxMinions: 0, maxBarriers: 0, barriersToMinions: 0, sevenFired: 0, sevenWins: 0, relocations: 0, heals: 0, monsterPushedByCounter: 0, bigLeftover: 0, maxDownAtOnce: 0,
-        hawks: 0, hawkKills: 0, bodyguards: 0, lastStands: 0, ripostePushes: 0, counterSpells: 0, mirrorMisses: 0, misdirections: 0 };
+        hawks: 0, hawkKills: 0, bodyguards: 0, lastStands: 0, ripostePushes: 0, counterSpells: 0, mirrorMisses: 0, misdirections: 0,
+        landings: 0, emptyLandings: 0, turnsTaken: 0, walkOnly: 0, monTurns: 0, quietMon: 0 };
     for (g.turn = 1; g.turn <= (opt.maxTurns || 30) && !g.over; g.turn++) {
         // heroes' turn: the closest hero to a grave revives; others chase objectives (nearest-first order)
         const dead = g.heroes.filter(h => h.dead);
@@ -766,10 +797,14 @@ function play(monId, rule, opt) {
         living(g).forEach(h => heroDraw(g, h, 1));
         if (g.L >= 2) living(g)[0] && heroDraw(g, living(g)[0], 0);
         for (const h of living(g).sort((a, b) => Math.min(...g.objs.map(o => cheb(a, o)), 99) - Math.min(...g.objs.map(o => cheb(b, o)), 99))) {
-            if (g.over) break; if (!h.dead) heroTurn(g, h, plan);
+            if (g.over) break; if (h.dead) continue;
+            const done = () => g.S.objActions + g.S.reviveActions + g.S.heroAttacks + g.S.heals, before = done();
+            heroTurn(g, h, plan); g.S.turnsTaken++; if (done() === before) g.S.walkOnly++;
         }
         if (g.over) break;
-        monsterTurn(g, rule); monsterTurnEnd(g, rule);
+        const hurt = g.S.strikes + g.S.deaths; monsterTurn(g, rule); monsterTurnEnd(g, rule);
+        g.S.monTurns++; if (g.S.strikes + g.S.deaths === hurt) g.S.quietMon++;
+        if (rule.clock && g.turn >= rule.clock && !g.over) g.over = 'monster';
         g.S.maxDownAtOnce = Math.max(g.S.maxDownAtOnce, g.heroes.filter(h => h.dead).length);
     }
     return { winner: g.over || 'timeout', turns: g.turn, S: g.S, L: g.L, goal: g.goal };
@@ -779,16 +814,21 @@ module.exports = { play, setSeed: s => { seed = s; }, MONSTERS, HEROES, fight, r
 
 if (require.main === module) {
     const N = Number(process.argv[2] || 200);
+    const TABLE = { cols: 20, rows: 20, bld: 5, reach1: 1, doors: 1, clear: 1, track: 1, minions: 8, minmove: 3, monmove: 3, objdie: 10, clock: 10, deck: 1, mdraw: 1 };   // docs/tabletop-review.md
+    const NUM = Object.keys(TABLE).concat('table', 'careful');
     const ruleName = process.argv[3] || 'current';
     // rule string: comma list, e.g. "current" or "flee=paid,landing=strike,brace=fix,seven=now,aoe=falloff"
     const rule = { flee: 'current', landing: 'kill', braceFix: false, seven: 'next', aoe: 'flat', wyht: 'guard' };   // wyht=free: old unguarded relocation
-    ruleName.split(',').forEach(kv => { const [k, v] = kv.split('='); if (k === 'flee') rule.flee = v; if (k === 'landing') rule.landing = v; if (k === 'brace') rule.braceFix = v === 'fix'; if (k === 'seven') rule.seven = v; if (k === 'aoe') rule.aoe = v; if (k === 'hand') rule.handLimit = Number(v); if (k === 'obj') rule.obj2d6 = v === '2d6'; if (k === 'sight') rule.sightPlus = Number(v); if (k === 'goal') rule.goal = Number(v); if (k === 'grid') rule.gridPlus = Number(v); if (k === 'aim') rule.aim = v === '1'; if (k === 'down') rule.down = Number(v); if (k === 'ramp') rule.ramp = v.split('-').map(Number); if (k === 'own') rule.own = v; if (k === 'set') rule.set = v.split('+').map(s => s.split(':')); if (k === 'only') rule.only = v.split('-'); if (k === 'aimAt') rule.aimAt = Number(v); if (k === 'wyht') rule.wyht = v; if (k === 'mhp') rule.mhp = Number(v); if (k === 'nocard') rule.nocard = v.split('/'); if (k === 'seed') rule.seed = Number(v); });
+    ruleName.split(',').forEach(kv => { const [k, v] = kv.split('='); if (k === 'flee') rule.flee = v; if (k === 'landing') rule.landing = v; if (k === 'brace') rule.braceFix = v === 'fix'; if (k === 'seven') rule.seven = v; if (k === 'aoe') rule.aoe = v; if (k === 'hand') rule.handLimit = Number(v); if (k === 'obj') rule.obj2d6 = v === '2d6'; if (k === 'sight') rule.sightPlus = Number(v); if (k === 'goal') rule.goal = Number(v); if (k === 'grid') rule.gridPlus = Number(v); if (k === 'aim') rule.aim = v === '1'; if (k === 'down') rule.down = Number(v); if (k === 'ramp') rule.ramp = v.split('-').map(Number); if (k === 'own') rule.own = v; if (k === 'set') rule.set = v.split('+').map(s => s.split(':')); if (k === 'only') rule.only = v.split('-'); if (k === 'aimAt') rule.aimAt = Number(v); if (k === 'wyht') rule.wyht = v; if (k === 'mhp') rule.mhp = Number(v); if (k === 'nocard') rule.nocard = v.split('/'); if (k === 'seed') rule.seed = Number(v); if (k === 'team') rule.team = v; if (NUM.includes(k)) rule[k] = Number(v); });
+    if (rule.table) Object.entries(TABLE).forEach(([k, v]) => { if (rule[k] == null) rule[k] = v; });
+    ['deck', 'reach1', 'doors', 'track', 'minions', 'minmove', 'monmove', 'clear'].forEach(k => { GL[k] = rule[k]; });
+    COLS = rule.cols || COLS; ROWS = rule.rows || ROWS;
     const all = {};
     for (const m of MONSTERS.filter(m => !rule.only || rule.only.includes(m.id))) {
         const Ev = { _ex: {} }; const res = { heroes: 0, monster: 0, timeout: 0, turns: 0 }; const agg = {};
         seed = rule.seed || 1000;
         for (let i = 0; i < N; i++) {
-            const r = play(m.id, rule, { E: Ev, maxTurns: 30 });
+            const r = play(m.id, rule, { E: Ev, maxTurns: 30, buildings: rule.bld, heroPick: TEAMS[rule.team] });
             res[r.winner]++; res.turns += r.turns;
             Object.entries(r.S).forEach(([k, v]) => { agg[k] = (agg[k] || 0) + v; if (k.startsWith('max')) agg[k + '_peak'] = Math.max(agg[k + '_peak'] || 0, v); });
         }
@@ -797,6 +837,7 @@ if (require.main === module) {
         console.log(`heroes ${(100 * res.heroes / N).toFixed(0)}%  monster ${(100 * res.monster / N).toFixed(0)}%  timeout ${(100 * res.timeout / N).toFixed(0)}%  avg turns ${(res.turns / N).toFixed(1)}`);
         const per = k => (agg[k] / N).toFixed(2);
         console.log(`per game: deaths ${per('deaths')} revives ${per('revives')} strikes ${per('strikes')} wounds ${per('wounds')} gridRolls ${per('gridRolls')} heroAttacks ${per('heroAttacks')} pushes ${per('pushes')} minionsKilled ${per('minionsKilled')}`);
+        console.log(`pace: walk-only hero turns ${(100 * agg.walkOnly / agg.turnsTaken).toFixed(0)}%  monster turns that hurt nobody ${(100 * agg.quietMon / agg.monTurns).toFixed(0)}%  empty landings ${(100 * agg.emptyLandings / Math.max(1, agg.landings)).toFixed(0)}% of ${(agg.landings / agg.monTurns).toFixed(1)} per turn`);
         console.log(`deaths by: ${Object.keys(agg).filter(k => k.startsWith('death_')).map(k => k.slice(6) + ' ' + per(k)).join(', ')}`);
         console.log(`follow-up wounds (after a hero's first fight in the same monster turn): ${per('followUpWounds')} of ${per('wounds')}`);
         console.log(`flee: chances ${per('fleeChances')} withSteps ${per('fleeWithSteps')} squares ${per('fleeSteps')} paidLife ${per('paidFleeLife')} paidUses ${per('paidFleeUses')}`);
