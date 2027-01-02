@@ -1,6 +1,10 @@
 # Tabletop review: fun, simple, and ready for cardboard
 
-**Status: proposal.** Nothing in the game data, cards or guidebook has changed.
+**Status: proposal, except the rule gaps.** `guidebook.txt` now answers everything in
+"Must fix before printing", using the current rules (36 × 24 board and all). The game
+data, cards and every design change below are untouched. "Today" in this review means
+before that guidebook edit.
+
 This review asks one question of every rule: *would it still be fun and obvious
 with no app doing the work?*
 
@@ -146,6 +150,14 @@ for human players.
 
 These are gaps the app covers for you, or rules that contradict each other.
 
+**The guidebook now covers all of these.** It differs from the suggestions below where
+they would have changed cards, data or balance: Focus and Boots keep their cost and bonus
+but add to this turn's roll straight away; the monster die is rolled separately for cards,
+minions and each move; Ghathag's barriers keep the app's 2, 4 and 6 life. It also sets the
+box at 30 minion dice, close to today's balance (Oblex won 33–36% in 600 test games,
+against 40% with no limit). **Still to do on the cards themselves:** the "next roll"
+wording, the button wording, and Ghathag's barrier life.
+
 | Problem | Suggested rule |
 |---|---|
 | Focus and SpellBook cost 1☼ *from your action roll* but add to your *next* action roll, which has already happened | Make them free: "Gain 2☼ now." Same for Boots: "Gain 4֍ now." |
@@ -193,7 +205,7 @@ These are gaps the app covers for you, or rules that contradict each other.
 >
 > **Free cards** can be played any time. Cards with a cost only on your own turn.
 
-Your guidebook is about 3,700 words. This is the core in about 260; each monster's card
+Your guidebook is about 4,600 words. This is the core in about 260; each monster's card
 carries its own exceptions.
 
 ## Settings used in the test
@@ -261,6 +273,7 @@ Plain d6s are fine for combat to begin with. Order custom dice last.
 ## Suggested order
 
 1. Fix the "must fix before printing" table. Those are needed whatever you decide.
+   (Guidebook done; card wording still to do.)
 2. Play two games in the app on a 20 × 20 board with today's cards. This tests the
    biggest change for free.
 3. If it feels better, apply the rest to the data and guidebook.
