@@ -1,9 +1,9 @@
 # Tabletop review: fun, simple, and ready for cardboard
 
 **Status: proposal, except the rule gaps.** `guidebook.txt` now answers everything in
-"Must fix before printing", using the current rules (36 × 24 board and all). The game
-data, cards and every design change below are untouched. "Today" in this review means
-before that guidebook edit.
+"Must fix before printing", using the current rules (36 × 24 board and all). The card
+and monster text matches it. No numbers changed, and every design change below is still
+only a proposal. "Today" in this review means before those edits.
 
 This review asks one question of every rule: *would it still be fun and obvious
 with no app doing the work?*
@@ -155,8 +155,8 @@ they would have changed cards, data or balance: Focus and Boots keep their cost 
 but add to this turn's roll straight away; the monster die is rolled separately for cards,
 minions and each move; Ghathag's barriers keep the app's 2, 4 and 6 life. It also sets the
 box at 30 minion dice, close to today's balance (Oblex won 33–36% in 600 test games,
-against 40% with no limit). **Still to do on the cards themselves:** the "next roll"
-wording, the button wording, and Ghathag's barrier life.
+against 40% with no limit). The cards and monster sheets now say
+the same: no "next roll", no button names, and Ghathag's barrier life is printed.
 
 | Problem | Suggested rule |
 |---|---|
@@ -273,7 +273,7 @@ Plain d6s are fine for combat to begin with. Order custom dice last.
 ## Suggested order
 
 1. Fix the "must fix before printing" table. Those are needed whatever you decide.
-   (Guidebook done; card wording still to do.)
+   (Done, in the guidebook and on the cards.)
 2. Play two games in the app on a 20 × 20 board with today's cards. This tests the
    biggest change for free.
 3. If it feels better, apply the rest to the data and guidebook.

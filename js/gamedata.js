@@ -251,8 +251,8 @@ window.GAME_DATA = {
     {
       "id": "maraurnzol",
       "name": "Maraurn'Zol",
-      "abilities": "GRID ROLL: strike every hero in sight. First roll each turn: choose the row or column.\nBlast: also hits every hero within the blast radius, through walls.\nMOVE instead: weak strike (⚔2).\n\nGrows: +1 grid roll at 2◆, 4◆, 6◆.\nx◆: +1 grid roll per 3 objectives.\n2◆: Blast radius 1.\n5◆: Blast radius 2.",
-      "objectiveAbilities": "6◇: Add a clone (✚ button). It takes its own grid roll after her and can only be shoved.\n7◇: +1 grid roll every turn.",
+      "abilities": "GRID ROLL: strike every hero in sight. First roll each turn: choose the row or column.\nBlast: also hits every hero within the blast radius, through walls.\nMOVE: weak strike (⚔2, not ⚔7).\n\nGrows: +1 grid roll at 2◆, 4◆, 6◆.\nx◆: +1 grid roll per 3 objectives.\n2◆: Blast radius 1.\n5◆: Blast radius 2.",
+      "objectiveAbilities": "6◇: Add a clone next to her. It takes its own grid roll after her and can only be shoved.\n7◇: +1 grid roll every turn.",
       "element": "Fire",
       "art": "players/bad5.jpg",
       "stats": {
@@ -347,7 +347,7 @@ window.GAME_DATA = {
     {
       "id": "ghathag",
       "name": "Ghathag",
-      "abilities": "GRID ROLL (blink): strike every hero in sight. First blink each turn: choose the row or column.\nThen STALK 3 and strike one hero within reach.\nCan't enter buildings.\n\nGrows: +1 grid roll at 2◆, 4◆, 6◆.\nx◆: +1 move per 4 objectives.\n3◆: Place a barrier (barrier button).\n4◆: Enraged: ⚔6.\n4◆: Stalk 5.",
+      "abilities": "GRID ROLL (blink): strike every hero in sight. First blink each turn: choose the row or column.\nThen STALK 3 and strike one hero within reach.\nCan't enter buildings.\n\nGrows: +1 grid roll at 2◆, 4◆, 6◆.\nx◆: +1 move per 4 objectives.\n3◆: Place a barrier (❤2; ❤4 from 4◆; ❤6 from 7◆).\n4◆: Enraged: ⚔6.\n4◆: Stalk 5.",
       "objectiveAbilities": "5◇: Place 2 barriers.\n7◇: Every barrier becomes a minion (roll d4 for each one's life).",
       "element": "Claw",
       "art": "players/bad2.jpg",
@@ -440,7 +440,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 2,
       "cost": "1☼",
-      "text": "Add +2 to your next action roll (this turn).",
+      "text": "Add +2 to this turn's action roll, even if you already rolled.",
       "art": "cards/spell2.png",
       "effect": {
         "flat": 2,
@@ -456,7 +456,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 2,
       "cost": "1☼",
-      "text": "Add +3 to your next action roll (this turn).",
+      "text": "Add +3 to this turn's action roll, even if you already rolled.",
       "art": "cards/spell1.png",
       "effect": {
         "flat": 3,
@@ -472,7 +472,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 1,
       "cost": "0",
-      "text": "Add +2 to your next movement roll (this turn).",
+      "text": "Add +2 to this turn's movement roll, even if you already rolled.",
       "art": "cards/bootG.png",
       "effect": {
         "flat": 2,
@@ -488,7 +488,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 2,
       "cost": "1☼",
-      "text": "Add +4 to your next movement roll (this turn).",
+      "text": "Add +4 to this turn's movement roll, even if you already rolled.",
       "art": "cards/bootB.png",
       "effect": {
         "flat": 4,
@@ -504,7 +504,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 1,
       "cost": "2☼",
-      "text": "Add +6 to your next movement roll (this turn).",
+      "text": "Add +6 to this turn's movement roll, even if you already rolled.",
       "art": "cards/bootR.png",
       "effect": {
         "flat": 6,
@@ -520,7 +520,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 2,
       "cost": "0",
-      "text": "Add +2 to your next action AND your next movement roll (this turn).",
+      "text": "Add +2 to this turn's action roll AND movement roll, even if you already rolled.",
       "art": "cards/sprint.png"
     },
     {
@@ -677,7 +677,7 @@ window.GAME_DATA = {
       "timing": "hand",
       "copies": 2,
       "cost": "0",
-      "text": "Give a card to an ally (use the Give button), then draw a card.",
+      "text": "Give a card to an ally, then draw a card.",
       "art": "cards/trade-secrets.jpg"
     },
     {

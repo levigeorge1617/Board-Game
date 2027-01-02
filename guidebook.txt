@@ -153,7 +153,7 @@ THE MONSTER DIE (d6) is rolled separately for each job: once for the ☼ you can
 - MOVE and attack: move the monster up to the roll of its monster die (d6), unless its card gives it a different move (Ghathag stalks 3 or 5; The Fog rolls its own die); if it ends with a hero within its REACH, it may Strike that hero. 
 - Move its minions, and use its abilities (summon minions, place barriers, buffs, and so on).
 
-Every turn a monster gets ALL its grid rolls AND its move, not one or the other (The Fog has no grid roll). "MOVE instead: weak strike" on Maraurn'Zol's card means her move strikes with ⚔2 instead of ⚔7.
+Every turn a monster gets ALL its grid rolls AND its move, not one or the other (The Fog has no grid roll). Maraurn'Zol's move strikes with ⚔2 instead of ⚔7.
 
 Grid-roll attacks reach as far as the monster's SIGHT; move attacks reach as far as its REACH — both use the same combat (below). Monsters grow stronger as objectives are collected: every monster gets +1 grid roll at 2, 4 and 6 objectives (The Fog: +1 move), and its card adds more — bigger sight, reach or blast, extra moves (see each monster's ◆ lines).
 
@@ -385,7 +385,7 @@ Playing a card:
 
 Pay the Action☼ or Movement֍ cost in the bottom left corner (only on your own turn). 0 means it costs nothing and can be played any time. Resolve the effects of the card, and then place it in the appropriate discard pile.
 
-Some cards buff a ROLL. SpellBook, Focus, Boots and Aggressive Sprint say "your next roll (this turn)": that is the roll you make this turn, even if you have already made it. Roll first, pay the card's cost out of that roll, then add the bonus straight away. 
+Some cards buff a ROLL. SpellBook, Focus, Boots and Aggressive Sprint add to the roll you make this turn, even if you have already made it. Roll first, pay the card's cost out of that roll, then add the bonus straight away. 
 
 Others add COMBAT dice to your next fight (Whetstone +2 attack dice, Brace +2 defense dice, Called Shot +1 automatic skull; the monster's Empowered/Thick Hide do the same for it). 
 
@@ -400,6 +400,6 @@ You don't need the app to play. If you use it, it does some of this for you:
 - It rolls the grid, deals the signature cards (marked ★ with the monster's name) and marks every card ⚡ ANY TIME (free) or ⏳ YOUR TURN (has a cost). 
 - It keeps track of waiting effects (see the "Active effects" chips), so you don't need to leave cards out. 
 - Play roll cards (Focus, Boots...) just BEFORE you roll, so the app adds the bonus. Then take the card's cost off the total. 
-- A few cards mention a button. Without the app, do it by hand: Trade Secrets' "Give button" means hand the card over, Maraurn'Zol's "✚ button" means place the clone, and Ghathag's "barrier button" means place a barrier. 
+- It has buttons for giving a card to an ally (on the card, or under its ⋯ on a phone), and for placing Maraurn'Zol's clone and Ghathag's barriers (on the monster's sheet). 
 - Right-click (or touch-and-hold) a piece to light up its reach (red — squares behind a wall aren't lit) — and, for a monster, its sight (amber) — with a distance number on every enemy. GREEN's outline shows a square and a diamond. 
 - With a piece lit, right-click / hold an empty square to print the shortest steps to walk there (✕ if walled off). This count walks around allies and doesn't add the door cost. 

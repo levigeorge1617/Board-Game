@@ -7,7 +7,7 @@
     "timing": "hand",
     "copies": 2,
     "cost": "1☼",
-    "text": "Add +2 to your next action roll (this turn).",
+    "text": "Add +2 to this turn's action roll, even if you already rolled.",
     "art": "cards/spell2.png",
     "effect": {
       "flat": 2,
@@ -23,7 +23,7 @@
     "timing": "hand",
     "copies": 2,
     "cost": "1☼",
-    "text": "Add +3 to your next action roll (this turn).",
+    "text": "Add +3 to this turn's action roll, even if you already rolled.",
     "art": "cards/spell1.png",
     "effect": {
       "flat": 3,
@@ -39,7 +39,7 @@
     "timing": "hand",
     "copies": 1,
     "cost": "0",
-    "text": "Add +2 to your next movement roll (this turn).",
+    "text": "Add +2 to this turn's movement roll, even if you already rolled.",
     "art": "cards/bootG.png",
     "effect": {
       "flat": 2,
@@ -55,7 +55,7 @@
     "timing": "hand",
     "copies": 2,
     "cost": "1☼",
-    "text": "Add +4 to your next movement roll (this turn).",
+    "text": "Add +4 to this turn's movement roll, even if you already rolled.",
     "art": "cards/bootB.png",
     "effect": {
       "flat": 4,
@@ -71,7 +71,7 @@
     "timing": "hand",
     "copies": 1,
     "cost": "2☼",
-    "text": "Add +6 to your next movement roll (this turn).",
+    "text": "Add +6 to this turn's movement roll, even if you already rolled.",
     "art": "cards/bootR.png",
     "effect": {
       "flat": 6,
@@ -87,7 +87,7 @@
     "timing": "hand",
     "copies": 2,
     "cost": "0",
-    "text": "Add +2 to your next action AND your next movement roll (this turn).",
+    "text": "Add +2 to this turn's action roll AND movement roll, even if you already rolled.",
     "art": "cards/sprint.png"
   },
   {
@@ -244,7 +244,7 @@
     "timing": "hand",
     "copies": 2,
     "cost": "0",
-    "text": "Give a card to an ally (use the Give button), then draw a card.",
+    "text": "Give a card to an ally, then draw a card.",
     "art": "cards/trade-secrets.jpg"
   },
   {
